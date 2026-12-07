@@ -1,0 +1,30 @@
+import { unstable_rethrow } from "next/navigation";
+import { getCaller } from "@/lib/server/auth";
+import { apiError, serverError } from "@/lib/server/http";
+import { getAdminClient } from "@/lib/supabase/admin";
+
+/** GET /api/me: the caller's own role, nickname and points. Never another user's. */
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const caller = await getCaller(request);
+    if (!caller) {
+      return apiError("unauthorized");
+    }
+    const { data, error } = await getAdminClient()
+      .from("profiles")
+      .select("role, nickname, points")
+      .eq("id", caller.userId)
+      .maybeSingle();
+    if (error) {
+      return serverError("GET /api/me profile", error);
+    }
+    if (!data) {
+      return apiError("unauthorized");
+    }
+    return Response.json({ role: data.role, nickname: data.nickname, points: data.points });
+  } catch (error) {
+    // Let Next.js's prerender bail-out (from reading request headers) through untouched.
+    unstable_rethrow(error);
+    return serverError("GET /api/me", error);
+  }
+}

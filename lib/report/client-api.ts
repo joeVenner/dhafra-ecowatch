@@ -83,6 +83,9 @@ export function messageForError(status: number, error: string | undefined, detai
         return "errorRetake";
     }
   }
+  if (error === "forbidden" && detail === "wrong_code") {
+    return "errorWrongCode";
+  }
   if (error === "rate_limited" || status === 429) {
     return "errorRateLimited";
   }
@@ -92,7 +95,8 @@ export function messageForError(status: number, error: string | undefined, detai
   return "errorGeneric";
 }
 
-async function call<T>(input: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> {
+/** Fetches a JSON API route, maps errors to messages and validates the success body. */
+export async function callApi<T>(input: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> {
   let response: Response;
   try {
     response = await fetch(input, init);
@@ -121,11 +125,11 @@ export function submitReport(token: string, photo: Blob, meta: CaptureMeta): Pro
   form.append("accuracy_m", String(Math.round(meta.accuracyM * 10) / 10));
   form.append("captured_at", meta.capturedAt.toISOString());
   form.append("ui_language", meta.uiLanguage);
-  return call<SubmitResult>("/api/reports", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form }, submitResultSchema);
+  return callApi<SubmitResult>("/api/reports", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form }, submitResultSchema);
 }
 
 export function confirmReport(token: string, reportId: string, input: ConfirmInput): Promise<ConfirmResult> {
-  return call<ConfirmResult>(`/api/reports/${encodeURIComponent(reportId)}/confirm`, {
+  return callApi<ConfirmResult>(`/api/reports/${encodeURIComponent(reportId)}/confirm`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
