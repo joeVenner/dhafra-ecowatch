@@ -1,0 +1,73 @@
+import type { AiClient, AiResult } from "./client";
+import type { VerifyAnalysis, VisionAnalysis, VoiceSlots } from "./schemas";
+
+/**
+ * Deterministic stand-in for the AI provider, used when DEMO_MODE=true and in
+ * end-to-end tests. Its outputs are clearly fake and never reach real users.
+ */
+
+const MOCK_META = { model: "mock", latencyMs: 0, inputTokens: null, outputTokens: null } as const;
+
+function result<T>(output: T): AiResult<T> {
+  return { output, meta: MOCK_META };
+}
+
+export const MOCK_VISION: VisionAnalysis = {
+  waste_present: true,
+  plausibility: "ok",
+  waste_types: ["plastic_bag", "food_waste"],
+  hazard_detail: "none",
+  amount: "small",
+  animal_risk: "high",
+  scene: "campsite",
+  lighting: "day",
+  boxes: [{ label: "plastic bag", x: 0.3, y: 0.4, w: 0.2, h: 0.2 }],
+  confidence: "high",
+  title_en: "Plastic bags at a camp (demo)",
+  title_ar: "أكياس بلاستيكية في مخيم (تجريبي)",
+  reason_en: "Demo mode: this is a fixed example answer, not a real analysis.",
+  reason_ar: "الوضع التجريبي: هذه إجابة ثابتة للعرض وليست تحليلاً حقيقياً.",
+};
+
+/** The verify mock returns "partial" for the first call on a spot, then "cleaned". */
+export function createMockAiClient(): AiClient {
+  const verifyCallsBySpotKey = new Map<string, number>();
+
+  return {
+    analysePhoto: async () => result(MOCK_VISION),
+    verifyCleanup: async ({ spotWasteTypes }) => {
+      const key = spotWasteTypes.join(",");
+      const calls = (verifyCallsBySpotKey.get(key) ?? 0) + 1;
+      verifyCallsBySpotKey.set(key, calls);
+      const isFirstAttempt = calls === 1;
+      const output: VerifyAnalysis = isFirstAttempt
+        ? {
+            verdict: "partial",
+            same_location_likely: true,
+            remaining: [{ label: "plastic bag", x: 0.6, y: 0.5, w: 0.15, h: 0.15 }],
+            confidence: "high",
+            reason_en: "Demo mode: one plastic bag is still visible.",
+            reason_ar: "الوضع التجريبي: ما زال كيس بلاستيكي واحد ظاهراً.",
+          }
+        : {
+            verdict: "cleaned",
+            same_location_likely: true,
+            remaining: [],
+            confidence: "high",
+            reason_en: "Demo mode: no waste is visible.",
+            reason_ar: "الوضع التجريبي: لا توجد نفايات ظاهرة.",
+          };
+      return result(output);
+    },
+    transcribe: async () => result({ text: "There are bags near the camels.", language: "en" }),
+    extractVoiceSlots: async (): Promise<AiResult<VoiceSlots>> =>
+      result({
+        still_there: true,
+        animals_nearby: true,
+        how_long: "today",
+        extra_notes: "",
+        text_en: "There are bags near the camels.",
+        text_ar: "توجد أكياس قرب الإبل.",
+      }),
+  };
+}
