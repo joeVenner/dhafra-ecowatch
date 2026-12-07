@@ -42,6 +42,7 @@ test("report to verified clean-up", async ({ browser, request }) => {
   const mine = publicBody.spots.find((item) => item.lat === rounded.lat && item.lng === rounded.lng);
   expect(mine).toBeDefined();
   // Only public fields: no ids, people, photos or claim data.
+  expect(mine?.firstReportedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/); // dates only, never times
   expect(Object.keys(mine ?? {}).sort()).toEqual(
     ["amount", "animalRisk", "bagsFilled", "cleanedAt", "firstReportedAt", "kgRemoved", "lat", "lng", "priorityLevel", "reportCount", "status", "wasteTypes"].sort(),
   );
