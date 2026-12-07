@@ -10,6 +10,15 @@ describe("location rounding", () => {
     expect(roundLatLng({ lat: 23.123456, lng: 53.987654 })).toEqual({ lat: 23.123, lng: 53.988 });
   });
 
+  it("rounds negative coordinates and supports 0 to 4 decimals", () => {
+    expect(roundLatLng({ lat: -33.86787, lng: -151.20732 }, 4)).toEqual({ lat: -33.8679, lng: -151.2073 });
+    expect(roundCoordinate(23.6, 0)).toBe(24);
+  });
+
+  it("rejects out-of-range points", () => {
+    expect(() => roundLatLng({ lat: 200, lng: 0 })).toThrow(RangeError);
+  });
+
   it("never returns negative zero", () => {
     expect(Object.is(roundCoordinate(-0.0001), 0)).toBe(true);
   });

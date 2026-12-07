@@ -65,6 +65,10 @@ describe("computePriority", () => {
     expect(codes(input)).toContain("animals_nearby");
   });
 
+  it("escalates an AI high risk to critical when animals are nearby", () => {
+    expect(computePriority({ ...base, animalRisk: "high", animalsNearby: true }).level).toBe("critical");
+  });
+
   it("does not escalate for animals nearby below high", () => {
     const result = computePriority({ ...base, animalRisk: "medium", animalsNearby: true });
     expect(result.level).toBe("medium");
@@ -141,5 +145,10 @@ describe("priorityScore", () => {
     expect(priorityScore("low", 0)).toBe(10);
     expect(priorityScore("low", -5)).toBe(10);
     expect(priorityScore("low", 2.9)).toBe(13);
+  });
+
+  it("never returns NaN for a NaN or infinite count", () => {
+    expect(priorityScore("high", Number.NaN)).toBe(60);
+    expect(priorityScore("high", Number.POSITIVE_INFINITY)).toBe(60);
   });
 });

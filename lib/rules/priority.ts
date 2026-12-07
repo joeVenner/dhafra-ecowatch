@@ -85,7 +85,9 @@ export function levelLabel(level: PriorityLevel): BilingualText {
 
 /** Score for sorting within a level, 0 to 100. */
 export function priorityScore(level: PriorityLevel, reportCount: number): number {
-  const extraReports = Math.max(0, Math.floor(reportCount) - 1);
+  // A bad count (NaN from a null column) must not produce a NaN score, which breaks sorting.
+  const safeCount = Number.isFinite(reportCount) ? Math.floor(reportCount) : 1;
+  const extraReports = Math.max(0, safeCount - 1);
   const bonus = Math.min(extraReports * POINTS_PER_EXTRA_REPORT, MAX_EXTRA_REPORT_BONUS);
   return Math.min(100, LEVEL_BASE_SCORE[level] + bonus);
 }

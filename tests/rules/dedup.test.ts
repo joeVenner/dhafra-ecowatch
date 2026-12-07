@@ -46,6 +46,13 @@ describe("selectDedupTarget", () => {
     expect(selectDedupTarget(candidates, ["plastic_bag"], 50)?.id).toBe("near");
   });
 
+  it("breaks equal-distance ties by id, whatever the input order", () => {
+    const a = spot({ id: "a", distanceM: 20 });
+    const b = spot({ id: "b", distanceM: 20 });
+    expect(selectDedupTarget([b, a], ["plastic_bag"], 50)?.id).toBe("a");
+    expect(selectDedupTarget([a, b], ["plastic_bag"], 50)?.id).toBe("a");
+  });
+
   it("does not merge a report with no waste types", () => {
     expect(selectDedupTarget([spot({})], [], 50)).toBeNull();
   });

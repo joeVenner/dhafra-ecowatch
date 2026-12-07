@@ -43,7 +43,12 @@ export function selectDedupTarget(
   if (eligible.length === 0) {
     return null;
   }
-  return eligible.reduce((nearest, spot) => (spot.distanceM < nearest.distanceM ? spot : nearest));
+  // Ties on distance break on id, so the result never depends on database row order.
+  return eligible.reduce((nearest, spot) =>
+    spot.distanceM < nearest.distanceM || (spot.distanceM === nearest.distanceM && spot.id < nearest.id)
+      ? spot
+      : nearest,
+  );
 }
 
 /** Union of waste types in the canonical schema order, without duplicates. */

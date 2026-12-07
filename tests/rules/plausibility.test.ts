@@ -29,6 +29,13 @@ describe("checkCapture", () => {
 
   it("rejects an invalid date", () => {
     expect(checkCapture({ ...valid, capturedAt: new Date("not a date") }, config)).toEqual({ ok: false, reason: "invalid_capture_time" });
+    expect(checkCapture({ ...valid, receivedAt: new Date("not a date") }, config)).toEqual({ ok: false, reason: "invalid_capture_time" });
+  });
+
+  it("throws instead of failing open on a bad config", () => {
+    expect(() => checkCapture(valid, { ...config, maxCaptureAgeS: Number.NaN })).toThrow(RangeError);
+    expect(() => checkCapture(valid, { ...config, maxGpsAccuracyM: Number.NaN })).toThrow(RangeError);
+    expect(() => checkCapture(valid, { ...config, maxGpsAccuracyM: 0 })).toThrow(RangeError);
   });
 
   it("rejects missing or invalid GPS", () => {
@@ -36,6 +43,7 @@ describe("checkCapture", () => {
     expect(checkCapture({ ...valid, gpsAccuracyM: null }, config)).toEqual({ ok: false, reason: "gps_missing" });
     expect(checkCapture({ ...valid, location: { lat: 91, lng: 0 } }, config)).toEqual({ ok: false, reason: "gps_missing" });
     expect(checkCapture({ ...valid, gpsAccuracyM: -1 }, config)).toEqual({ ok: false, reason: "gps_missing" });
+    expect(checkCapture({ ...valid, gpsAccuracyM: Number.NaN }, config)).toEqual({ ok: false, reason: "gps_missing" });
   });
 
   it("accepts accuracy at the limit and rejects worse", () => {

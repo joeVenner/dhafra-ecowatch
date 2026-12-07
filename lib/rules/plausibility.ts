@@ -32,7 +32,19 @@ export type CaptureCheckResult =
 /** Phone clocks drift; allow this much "future" before rejecting. */
 const CLOCK_SKEW_TOLERANCE_MS = 60_000;
 
+function assertValidConfig(config: CaptureCheckConfig): void {
+  // Fail fast: a NaN limit (unparsed env var) would make every comparison false and let every photo pass.
+  if (!Number.isFinite(config.maxCaptureAgeS) || config.maxCaptureAgeS <= 0) {
+    throw new RangeError(`maxCaptureAgeS must be a positive number, got ${config.maxCaptureAgeS}`);
+  }
+  if (!Number.isFinite(config.maxGpsAccuracyM) || config.maxGpsAccuracyM <= 0) {
+    throw new RangeError(`maxGpsAccuracyM must be a positive number, got ${config.maxGpsAccuracyM}`);
+  }
+}
+
+/** @throws RangeError when the config limits are not positive finite numbers. */
 export function checkCapture(input: CaptureCheckInput, config: CaptureCheckConfig): CaptureCheckResult {
+  assertValidConfig(config);
   const capturedMs = input.capturedAt.getTime();
   const receivedMs = input.receivedAt.getTime();
   if (Number.isNaN(capturedMs) || Number.isNaN(receivedMs)) {
@@ -44,10 +56,13 @@ export function checkCapture(input: CaptureCheckInput, config: CaptureCheckConfi
   if (receivedMs - capturedMs > config.maxCaptureAgeS * 1000) {
     return { ok: false, reason: "capture_too_old" };
   }
-  if (input.location === null || !isValidLatLng(input.location) || input.gpsAccuracyM === null) {
-    return { ok: false, reason: "gps_missing" };
-  }
-  if (!Number.isFinite(input.gpsAccuracyM) || input.gpsAccuracyM < 0) {
+  const hasUsableFix =
+    input.location !== null &&
+    isValidLatLng(input.location) &&
+    input.gpsAccuracyM !== null &&
+    Number.isFinite(input.gpsAccuracyM) &&
+    input.gpsAccuracyM >= 0;
+  if (!hasUsableFix || input.gpsAccuracyM === null) {
     return { ok: false, reason: "gps_missing" };
   }
   if (input.gpsAccuracyM > config.maxGpsAccuracyM) {

@@ -51,6 +51,7 @@ export function transition(from: SpotStatus, event: SpotEvent): TransitionResult
   }
 }
 
+/** Flagged is terminal in the MVP: the spec defines no un-flag transition; an admin fixes it in SQL. */
 export function isClosed(status: SpotStatus): boolean {
   return status === "cleaned" || status === "flagged";
 }

@@ -1,4 +1,4 @@
-import type { LatLng } from "@/lib/rules/geo";
+import { isValidLatLng, type LatLng } from "@/lib/rules/geo";
 
 /**
  * Location rounding for every public output (map, insights, export).
@@ -27,6 +27,10 @@ export function roundCoordinate(value: number, decimals: number = DEFAULT_PUBLIC
   return rounded === 0 ? 0 : rounded;
 }
 
+/** @throws RangeError when the point is outside valid latitude/longitude ranges. */
 export function roundLatLng(point: LatLng, decimals: number = DEFAULT_PUBLIC_DECIMALS): LatLng {
+  if (!isValidLatLng(point)) {
+    throw new RangeError("Point is outside valid latitude/longitude ranges");
+  }
   return { lat: roundCoordinate(point.lat, decimals), lng: roundCoordinate(point.lng, decimals) };
 }

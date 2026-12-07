@@ -24,7 +24,8 @@ export function compareWorklistItems(a: WorklistItem, b: WorklistItem): number {
     return byAge;
   }
   // Stable, deterministic tie-break so the list never reshuffles between refreshes.
-  return a.id.localeCompare(b.id);
+  // Plain code-unit comparison: identical on server and client, unlike localeCompare.
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 export function sortWorklist<T extends WorklistItem>(items: readonly T[]): readonly T[] {
