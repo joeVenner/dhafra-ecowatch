@@ -1,0 +1,56 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { LanguageToggle } from "@/components/language-toggle";
+import { useI18n } from "@/lib/i18n/i18n-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
+import { ReportApiError } from "@/lib/report/client-api";
+import { getMe, isResponderRole, type Role } from "@/lib/responders/client-api";
+import { getAccessToken } from "@/lib/supabase/browser";
+import { ResponderSignIn } from "./responder-sign-in";
+
+type State = { readonly kind: "loading" } | { readonly kind: "error"; readonly message: MessageKey } | { readonly kind: "ready"; readonly role: Role };
+
+export function ResponderScreen() {
+  const { t } = useI18n();
+  const [state, setState] = useState<State>({ kind: "loading" });
+
+  useEffect(() => {
+    let isCancelled = false;
+    getAccessToken()
+      .then(getMe)
+      .then((me) => !isCancelled && setState({ kind: "ready", role: me.role }))
+      .catch((error: unknown) => {
+        if (!isCancelled) {
+          setState({ kind: "error", message: error instanceof ReportApiError ? error.messageKey : "errorGeneric" });
+        }
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 p-4">
+      <header className="flex items-center justify-between gap-4">
+        <Link href="/" className="min-h-12 content-center text-lg font-bold underline-offset-4 hover:underline">
+          {t("appName")}
+        </Link>
+        <LanguageToggle />
+      </header>
+      {state.kind === "loading" && <p role="status">{t("loading")}</p>}
+      {state.kind === "error" && (
+        <p role="alert" className="text-lg font-semibold">
+          {t(state.message)}
+        </p>
+      )}
+      {state.kind === "ready" && !isResponderRole(state.role) && <ResponderSignIn onSignedIn={(role) => setState({ kind: "ready", role })} />}
+      {state.kind === "ready" && isResponderRole(state.role) && (
+        <p role="status" className="text-lg font-semibold">
+          {t("responderWelcome")}
+        </p>
+      )}
+    </main>
+  );
+}
