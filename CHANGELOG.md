@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Report waste with a live photo: camera, GPS and capture time, with faces blurred on the phone before upload (fails closed).
+- AI suggestion of waste type, amount, hazard and risk to animals with boxes and a reason, which the reporter confirms or corrects with one tap.
+- Safety screen for hazardous waste, and priority rules that rank spots by risk to animals, hazard and repeat reports.
+- Duplicate merge: a new report within 50 m of a matching open spot joins it.
+- Arabic (right to left, default) and English interface.
+- Demo mode with fixed AI answers, for demos and tests without an AI key.
+- Responder sign-in with an invite code, a worklist sorted by priority with photos, distance and directions, and claim/release.
+- Clean-up check: after photo at the spot, AI before/after comparison, and a human decision; "partly cleaned" keeps the spot open.
+- Points for reporters and responders, and an audit trail of every status change.
+- Public map with locations rounded to about 100 m.
+- Insights page: open and cleaned spots, waste types, reports by day and hour, time to clean-up, kg removed, hotspots, languages and channels.
+- Public anonymised export as CSV and GeoJSON.
+- "Your reports" and points on the home screen for returning reporters.
+- Optional voice note in any language, transcribed and translated to Arabic and English for responders.
+- End-to-end tests of the full loop against a local database.
+- Offline AI evaluation harness with metrics by source and lighting, before/after accuracy and label agreement.
+- Documentation: privacy, model card, datasheet, field-test log and decisions log.
+
+### Changed
+
+- Public map, insights and export share one cached data source (`PUBLIC_CACHE_SECONDS`).
+- Face detection scans the full frame plus four overlapping tiles, and frees memory after each photo.
+
+### Fixed
+
+- One browser no longer creates two anonymous accounts when two requests start at once.
+- The saved language now applies before the first paint, without a flash of the wrong language.
+- The report flow survives double taps, camera restarts and stale GPS fixes.
+
+### Security
+
+- Every paid AI call counts against per-user hourly and global daily limits, reserved atomically.
+- Rate limits and a minimum code length protect responder invite codes from guessing.
+- Points cannot be farmed by cleaning your own reports, and each point award is limited to 0–100 in the database.
+- Public data never includes spot ids, people, photos or exact locations; public dates are cut to the day.
+- Voice notes: audio type is checked by content, phone numbers and emails are removed, and attempts per report are capped.
+- Row-level security denies the browser direct database access; photos and audio are in private buckets.
