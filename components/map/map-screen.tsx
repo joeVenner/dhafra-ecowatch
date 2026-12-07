@@ -132,6 +132,11 @@ export function MapScreen() {
           </details>
         </>
       )}
+      <footer className="flex flex-wrap gap-6 pb-4">
+        <Link href="/insights" className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4">
+          {t("insightsLink")}
+        </Link>
+      </footer>
     </main>
   );
 }

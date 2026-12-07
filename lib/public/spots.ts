@@ -22,6 +22,8 @@ export const publicSpotSchema = z.object({
   lng: z.number(),
   firstReportedAt: z.string(),
   cleanedAt: z.string().nullable(),
+  kgRemoved: z.number().nonnegative().nullable(),
+  bagsFilled: z.number().int().nonnegative().nullable(),
 });
 export type PublicSpot = z.infer<typeof publicSpotSchema>;
 
@@ -39,7 +41,13 @@ export interface PublicSpotRow {
   readonly lng: number | string;
   readonly first_reported_at: string;
   readonly cleaned_at: string | null;
+  readonly kg_removed: number | string | null;
+  readonly bags_filled: number | null;
 }
+
+/** Columns read from `public_spots`; shared by the map, insights and export routes. */
+export const PUBLIC_SPOT_COLUMNS =
+  "id, status, waste_types, amount, animal_risk, priority_level, report_count, lat, lng, first_reported_at, cleaned_at, kg_removed, bags_filled";
 
 /** Maps view rows to public spots, dropping flagged or malformed rows. */
 export function toPublicSpots(rows: readonly PublicSpotRow[], decimals: number): readonly PublicSpot[] {
@@ -70,6 +78,8 @@ export function toPublicSpots(rows: readonly PublicSpotRow[], decimals: number):
       lng: rounded.lng,
       firstReportedAt: row.first_reported_at,
       cleanedAt: row.cleaned_at,
+      kgRemoved: row.kg_removed === null ? null : Number(row.kg_removed),
+      bagsFilled: row.bags_filled,
     });
     if (parsed.success) {
       spots.push(parsed.data);

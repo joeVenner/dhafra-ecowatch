@@ -12,6 +12,8 @@ const row = (overrides: Partial<PublicSpotRow> & { id: string }): PublicSpotRow 
   lng: "53.796",
   first_reported_at: "2026-12-07T10:00:00Z",
   cleaned_at: null,
+  kg_removed: null,
+  bags_filled: null,
   ...overrides,
 });
 
