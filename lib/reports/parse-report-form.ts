@@ -11,7 +11,7 @@ const MIN_IMAGE_BYTES = 1024;
 const JPEG_MAGIC = [0xff, 0xd8, 0xff] as const;
 
 /** A required numeric field: an empty string must fail, not coerce to 0. */
-const numberField = (min: number, max: number) =>
+export const numberField = (min: number, max: number) =>
   z.string().trim().min(1).transform(Number).pipe(z.number().finite().min(min).max(max));
 
 const fieldsSchema = z.object({
