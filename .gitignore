@@ -49,3 +49,6 @@ CLAUDE.md
 # playwright
 /test-results/
 /playwright-report/
+
+# supabase cli
+supabase/.temp/
