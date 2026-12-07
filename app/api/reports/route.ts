@@ -1,0 +1,139 @@
+import { AiError } from "@/lib/ai/client";
+import { PROMPT_VERSION } from "@/lib/ai/prompts";
+import { parseReportForm, toEwktPoint } from "@/lib/reports/parse-report-form";
+import { aiPlausibilityAction, checkCapture } from "@/lib/rules/plausibility";
+import { getAiClient } from "@/lib/server/ai";
+import { getCaller } from "@/lib/server/auth";
+import { getServerConfig } from "@/lib/server/config";
+import { apiError, serverError } from "@/lib/server/http";
+import { getAdminClient } from "@/lib/supabase/admin";
+
+/** 30 s AI timeout plus one retry, plus upload and database time. */
+export const maxDuration = 75;
+
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * POST /api/reports: a reporter submits a blurred photo with GPS and time.
+ * Order matters: cheap checks first, the paid AI call next, and storage last,
+ * so a rejected or failed report leaves nothing behind.
+ */
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const caller = await getCaller(request);
+    if (!caller) {
+      return apiError("unauthorized");
+    }
+
+    const parsed = await parseReportForm(await request.formData());
+    if (!parsed.ok) {
+      return apiError("invalid_request", parsed.problems.join("; "));
+    }
+    const submission = parsed.value;
+    const config = getServerConfig();
+
+    const capture = checkCapture(
+      {
+        capturedAt: submission.capturedAt,
+        receivedAt: new Date(),
+        location: submission.location,
+        gpsAccuracyM: submission.gpsAccuracyM,
+      },
+      { maxCaptureAgeS: config.maxCaptureAgeS, maxGpsAccuracyM: config.maxGpsAccuracyM },
+    );
+    if (!capture.ok) {
+      return apiError("retake_photo", capture.reason);
+    }
+
+    const admin = getAdminClient();
+    const since = new Date(Date.now() - ONE_HOUR_MS).toISOString();
+    const { count, error: countError } = await admin
+      .from("reports")
+      .select("id", { count: "exact", head: true })
+      .eq("reporter_id", caller.userId)
+      .gte("created_at", since);
+    if (countError) {
+      return serverError("count recent reports", countError);
+    }
+    if ((count ?? 0) >= config.reportsPerUserPerHour) {
+      return apiError("rate_limited");
+    }
+
+    const { data: isReserved, error: reserveError } = await admin.rpc("reserve_ai_call", {
+      daily_cap: config.ai.dailyCallCap,
+    });
+    if (reserveError) {
+      return serverError("reserve AI call", reserveError);
+    }
+    if (isReserved !== true) {
+      return apiError("ai_unavailable", "daily_cap_reached");
+    }
+
+    let analysis;
+    try {
+      analysis = await getAiClient().analysePhoto({ imageJpeg: submission.imageJpeg, uiLanguage: submission.uiLanguage });
+    } catch (error) {
+      if (error instanceof AiError) {
+        console.error(`[api] vision analysis failed (${error.code})`, error.cause);
+        return apiError("ai_unavailable", error.code);
+      }
+      throw error;
+    }
+
+    const action = aiPlausibilityAction(analysis.output.plausibility, analysis.output.waste_present);
+    if (action === "retake") {
+      return apiError("retake_photo", analysis.output.plausibility);
+    }
+
+    const reportId = crypto.randomUUID();
+    const photoPath = `reports/${reportId}.jpg`;
+    const { error: uploadError } = await admin.storage
+      .from("photos")
+      .upload(photoPath, submission.imageJpeg, { contentType: "image/jpeg", upsert: false });
+    if (uploadError) {
+      return serverError("upload photo", uploadError);
+    }
+
+    const { error: insertError } = await admin.from("reports").insert({
+      id: reportId,
+      reporter_id: caller.userId,
+      photo_path: photoPath,
+      captured_at: submission.capturedAt.toISOString(),
+      gps_accuracy_m: submission.gpsAccuracyM,
+      location: toEwktPoint(submission.location),
+      channel: submission.channel,
+      ui_language: submission.uiLanguage,
+    });
+    if (insertError) {
+      await admin.storage.from("photos").remove([photoPath]);
+      return serverError("insert report", insertError);
+    }
+
+    const { error: analysisError } = await admin.from("ai_analyses").insert({
+      report_id: reportId,
+      kind: "vision",
+      model: analysis.meta.model,
+      prompt_version: PROMPT_VERSION,
+      output: analysis.output,
+      latency_ms: analysis.meta.latencyMs,
+      input_tokens: analysis.meta.inputTokens,
+      output_tokens: analysis.meta.outputTokens,
+    });
+    if (analysisError) {
+      // The report is usable without the audit copy; log loudly rather than fail the reporter.
+      console.error("[api] failed to store AI analysis", analysisError);
+    }
+
+    return Response.json(
+      {
+        reportId,
+        analysis: analysis.output,
+        needsReview: action === "accept_flagged",
+        isDemo: config.isDemoMode,
+      },
+      { status: 201 },
+    );
+  } catch (error) {
+    return serverError("POST /api/reports", error);
+  }
+}
