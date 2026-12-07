@@ -33,7 +33,7 @@ export function SpotCard({ spot, distanceM, now, isBusy, onClaim, onRelease }: S
   const headingId = `spot-${spot.id}`;
 
   return (
-    <article aria-labelledby={headingId} className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-3">
+    <article aria-labelledby={headingId} className="flex flex-col gap-3 card p-3">
       <div className="flex gap-3">
         {spot.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
