@@ -49,3 +49,8 @@ Decisions taken where the spec (`docs/spec.md`) was unclear, impossible, or need
 - **Accepted for the MVP:**
   - No per-IP limit. Festival visitors on mobile networks often share one public IP, and a per-IP cap would block real reporters. Abuse via many anonymous accounts is bounded by Supabase's per-IP sign-up limit (30/hour) and the global daily AI cap. CAPTCHA at sign-in is a later option.
   - Two different reports confirmed at the same instant with no existing spot nearby can create two neighbouring spots. They are rare and harmless, and later reports merge into the nearest one.
+
+## 2026-12-07 Report UI: accepted limitations
+- **Face blur is client-side only.** The server cannot prove a photo was blurred, so a modified client could upload an unblurred image. Accepted for the MVP: the official app always blurs and fails closed, photos stay in a private bucket, and public pages never show report photos.
+- **Short-range face model.** BlazeFace short-range misses small, distant or profile faces. Mitigated by detecting on the full frame plus four overlapping tiles with a 20% box margin; the residual risk is stated in the privacy doc.
+- **Model fetched from Google at runtime.** The wasm is self-hosted, but the 230 KB model loads from storage.googleapis.com, so blur (and therefore reporting) fails closed offline. Follow-up: self-host the model next to the wasm.
