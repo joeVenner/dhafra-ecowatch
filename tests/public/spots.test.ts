@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarise, toPublicSpots, type PublicSpotRow } from "@/lib/public/spots";
+import { summarise, toPublicSpots, withPublicDates, type PublicSpotRow } from "@/lib/public/spots";
 
 const row = (overrides: Partial<PublicSpotRow> & { id: string }): PublicSpotRow => ({
   status: "open",
@@ -77,5 +77,13 @@ describe("markerKind", () => {
   it("gives every marker a distinct symbol", () => {
     const symbols = Object.values(MARKER_STYLES).map((style) => style.symbol);
     expect(new Set(symbols).size).toBe(symbols.length);
+  });
+});
+
+describe("withPublicDates", () => {
+  it("cuts timestamps to the UTC day", () => {
+    const [spot] = toPublicSpots([row({ id: "a", status: "cleaned", first_reported_at: "2026-12-07T10:42:13Z", cleaned_at: "2026-12-08T23:59:00+04:00" })], 3);
+    expect(withPublicDates(spot)).toMatchObject({ firstReportedAt: "2026-12-07", cleanedAt: "2026-12-08" });
+    expect(withPublicDates({ ...spot, cleanedAt: null }).cleanedAt).toBeNull();
   });
 });

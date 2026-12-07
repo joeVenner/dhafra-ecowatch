@@ -47,7 +47,7 @@ Decisions taken where the spec (`docs/spec.md`) was unclear, impossible, or need
   - Spot creation refuses a report that already has a spot.
   - The client no longer sees AI error codes or the daily-cap state.
 - **Accepted for the MVP:**
-  - No per-IP limit. Festival visitors on mobile networks often share one public IP, and a per-IP cap would block real reporters. Abuse via many anonymous accounts is bounded by Supabase's per-IP sign-up limit (30/hour) and the global daily AI cap. CAPTCHA at sign-in is a later option.
+  - No per-IP limit. Festival visitors on mobile networks often share one public IP, and a per-IP cap would block real reporters. Abuse via many anonymous accounts is bounded by Supabase's per-IP anonymous sign-up limit (30/hour in `supabase/config.jsonc`; to be confirmed in the production dashboard) and the global daily AI cap. CAPTCHA at sign-in is a later option.
   - Two different reports confirmed at the same instant with no existing spot nearby can create two neighbouring spots. They are rare and harmless, and later reports merge into the nearest one.
 
 ## 2026-12-07 Report UI: accepted limitations
@@ -58,7 +58,7 @@ Decisions taken where the spec (`docs/spec.md`) was unclear, impossible, or need
 ## 2026-12-08 Decided overnight (autonomous run; review welcome)
 - **Responder sign-in = invite code on the anonymous session.** Redeeming `RESPONDER_INVITE_CODE` raises the profile from reporter to responder on the server and writes an audit row. Admin is never reachable this way. Trade-off: clearing browser storage loses the role (redeem again); a stolen session carries it. Demote with SQL: `update profiles set role='reporter' where id=…`, and rotate the code if it leaks.
 - **Brute force (security audit 8 Dec):** 5 attempts per user per hour plus 30 per hour across everyone, because anonymous users are cheap to create. The configured code must be at least 12 characters or sign-in is disabled. A determined attacker can block responder sign-in for up to an hour; accepted for the MVP. Follow-up: enable Supabase captcha on anonymous sign-in.
-- **Production migrations need Yassir.** The agent's auto-mode safety check blocks `supabase db push` to production, so overnight migrations are written and unit-tested but applied in the morning; features needing them are merged but not deployed.
+- **Production migrations need a person.** The agent's auto-mode safety check blocks `supabase db push` to production, so overnight migrations are written and unit-tested but applied in the morning; features needing them are merged but not deployed.
 - **GET route handlers call `unstable_rethrow`** in their catch block: with Cache Components, reading request headers throws a prerender bail-out that a plain try/catch would swallow.
 - **Worklist order:** a responder's own claimed spots are pinned above everything else (they are the work in hand), then priority level, score and age per US-5. The list shows the 200 most urgent spots; truncation happens after sorting, so a critical spot is never cut.
 - **Spot status changes go through one database function** (`apply_spot_change`) that updates the spot only if it is still as read, and writes the audit row in the same transaction. Two responders cannot both claim a spot, and no change goes unaudited.

@@ -1,6 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { fetchPublicSpots } from "@/lib/public/fetch-public-spots";
+import { withPublicDates } from "@/lib/public/spots";
 import { serverError } from "@/lib/server/http";
 
 /**
@@ -14,7 +15,7 @@ export async function GET(): Promise<Response> {
     await connection();
     const spots = await fetchPublicSpots();
     return Response.json(
-      { spots },
+      { spots: spots.map(withPublicDates) },
       {
         headers: {
           "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",

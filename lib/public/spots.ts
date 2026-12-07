@@ -113,3 +113,13 @@ export function summarise(spots: readonly PublicSpot[]): SpotSummary {
   }
   return { open, inProgress, cleaned, reports };
 }
+
+/**
+ * Public responses carry dates, not times: a minute-precise time on a single-report spot,
+ * with a ~110 m location, could tell someone who saw a person there that they reported it.
+ * Server-side aggregates (median time to clean-up) still use the full timestamps.
+ */
+export function withPublicDates(spot: PublicSpot): PublicSpot {
+  const day = (value: string) => (Number.isNaN(Date.parse(value)) ? value.slice(0, 10) : new Date(value).toISOString().slice(0, 10));
+  return { ...spot, firstReportedAt: day(spot.firstReportedAt), cleanedAt: spot.cleanedAt === null ? null : day(spot.cleanedAt) };
+}
