@@ -12,6 +12,7 @@ import { confirmReport, ReportApiError, submitReport, type ConfirmResult, type S
 import { getAccessToken } from "@/lib/supabase/browser";
 import { HazardAlert } from "./hazard-alert";
 import { LabelEditor, type EditableLabels } from "./label-editor";
+import { VoiceNote } from "./voice-note";
 import { PhotoWithBoxes } from "./photo-with-boxes";
 
 /** Mirrors the server default (MAX_GPS_ACCURACY_M); the server stays the authority. */
@@ -226,6 +227,7 @@ export function ReportFlow() {
             <dd>{LEVEL_LABELS[step.submitted.analysis.confidence][language]}</dd>
           </dl>
           <LabelEditor value={labels} onChange={setLabels} />
+          <VoiceNote reportId={step.submitted.reportId} />
           <label className="flex min-h-12 items-center gap-3 text-base">
             <input type="checkbox" checked={useForTraining} onChange={(event) => setUseForTraining(event.target.checked)} className="h-6 w-6 accent-ink" />
             {t("keepForTraining")}
