@@ -79,6 +79,9 @@ function findFaces(detector: FaceDetector, source: HTMLCanvasElement): Rect[] {
         faces.push(toImageCoordinates({ x: box.originX, y: box.originY, width: box.width, height: box.height }, region));
       }
     }
+    // Free the tile's backing store at once; iOS limits total canvas memory.
+    tile.width = 0;
+    tile.height = 0;
   }
   return faces;
 }
@@ -99,6 +102,8 @@ function pixelate(context: CanvasRenderingContext2D, box: Rect): void {
   context.imageSmoothingEnabled = false;
   context.drawImage(small, 0, 0, smallWidth, smallHeight, box.x, box.y, box.width, box.height);
   context.restore();
+  small.width = 0;
+  small.height = 0;
 }
 
 /**
