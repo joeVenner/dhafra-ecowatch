@@ -21,10 +21,17 @@ export const viewport: Viewport = {
   themeColor: "#f7f1e3",
 };
 
+// Runs before first paint so a saved English choice never flashes as right-to-left Arabic.
+// Static string with no user input; storage errors fall back to the Arabic default.
+const APPLY_SAVED_LANGUAGE = `try{var l=localStorage.getItem("dhafra.language");if(l==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr"}}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // Arabic is the default language; the provider switches lang/dir on the client.
-    <html lang="ar" dir="rtl" className={`${plexArabic.variable} h-full antialiased`}>
+    // Arabic is the default; the inline script and the provider may switch lang/dir on the client.
+    <html lang="ar" dir="rtl" suppressHydrationWarning className={`${plexArabic.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: APPLY_SAVED_LANGUAGE }} />
+      </head>
       <body className="min-h-full">
         <I18nProvider>{children}</I18nProvider>
       </body>

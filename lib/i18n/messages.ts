@@ -74,6 +74,9 @@ const en = {
   errorNetwork: "No connection. Check your signal and try again.",
   errorGeneric: "Something went wrong. Please try again.",
   demoBadge: "Demo mode: AI answers are fixed examples",
+  photoAlt: "Your photo of the reported place, with faces blurred",
+  reportTime: "Report took {seconds} s",
+  confirmFailed: "Couldn't save your confirmation. Your report is kept: try again.",
 } as const;
 
 type Messages = { readonly [K in keyof typeof en]: string };
@@ -139,6 +142,9 @@ const ar: Messages = {
   errorNetwork: "لا يوجد اتصال. تحقق من الشبكة وحاول مجدداً.",
   errorGeneric: "حدث خطأ ما. يرجى المحاولة مجدداً.",
   demoBadge: "الوضع التجريبي: إجابات الذكاء الاصطناعي أمثلة ثابتة",
+  photoAlt: "صورتك للمكان المُبلَّغ عنه، مع تمويه الوجوه",
+  reportTime: "استغرق البلاغ {seconds} ث",
+  confirmFailed: "تعذّر حفظ تأكيدك. بلاغك محفوظ: حاول مجدداً.",
 };
 
 export type MessageKey = keyof typeof en;
