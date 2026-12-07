@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { directionOf, format, MESSAGES, type Language, type MessageKey } from "./messages";
 
-const STORAGE_KEY = "dhafra.language";
+export const LANGUAGE_STORAGE_KEY = "dhafra.language";
+const STORAGE_KEY = LANGUAGE_STORAGE_KEY;
 const DEFAULT_LANGUAGE: Language = "ar";
 
 interface I18nValue {
@@ -24,9 +25,15 @@ function subscribe(listener: () => void): () => void {
     window.removeEventListener("storage", listener);
   };
 }
+// Storage can be blocked (private browsing, strict privacy settings); fall back to memory.
+let memoryLanguage: Language = DEFAULT_LANGUAGE;
 function readLanguage(): Language {
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  return stored === "en" || stored === "ar" ? stored : DEFAULT_LANGUAGE;
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    return stored === "en" || stored === "ar" ? stored : memoryLanguage;
+  } catch {
+    return memoryLanguage;
+  }
 }
 
 export function I18nProvider({ children }: { readonly children: ReactNode }) {
@@ -38,7 +45,12 @@ export function I18nProvider({ children }: { readonly children: ReactNode }) {
   }, [language]);
 
   const setLanguage = useCallback((next: Language) => {
-    window.localStorage.setItem(STORAGE_KEY, next);
+    memoryLanguage = next;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // Storage blocked: the in-memory choice still applies for this visit.
+    }
     listeners.forEach((listener) => listener());
   }, []);
 

@@ -11,7 +11,11 @@ export interface LocationFix {
   readonly lat: number;
   readonly lng: number;
   readonly accuracyM: number;
+  readonly timestamp: number;
 }
+
+/** A better but older fix is kept only this long, so a walking reporter never sends stale coordinates. */
+const KEEP_BETTER_FIX_MS = 15_000;
 
 export type LocationState =
   | { readonly status: "waiting" }
@@ -35,9 +39,11 @@ export function useLocation(): LocationState {
             lat: position.coords.latitude,
             lng: position.coords.longitude,
             accuracyM: position.coords.accuracy,
+            timestamp: position.timestamp,
           };
-          // Keep the better fix unless the new one is clearly fresh and comparable.
-          if (previous.status === "fix" && next.accuracyM > previous.fix.accuracyM * 2) {
+          // Keep a much better recent fix over a poor new one, but never past KEEP_BETTER_FIX_MS.
+          const isPreviousRecent = previous.status === "fix" && next.timestamp - previous.fix.timestamp < KEEP_BETTER_FIX_MS;
+          if (previous.status === "fix" && isPreviousRecent && next.accuracyM > previous.fix.accuracyM * 2) {
             return previous;
           }
           return { status: "fix", fix: next };

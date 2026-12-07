@@ -22,8 +22,7 @@ const JPEG_QUALITY = 0.8;
 type Step =
   | { readonly kind: "camera" }
   | { readonly kind: "working"; readonly message: MessageKey }
-  | { readonly kind: "review"; readonly photoUrl: string; readonly submitted: SubmitResult }
-  | { readonly kind: "saving"; readonly photoUrl: string; readonly submitted: SubmitResult }
+  | { readonly kind: "review"; readonly photoUrl: string; readonly submitted: SubmitResult; readonly error: MessageKey | null }
   | { readonly kind: "done"; readonly result: ConfirmResult; readonly durationMs: number }
   | { readonly kind: "error"; readonly message: MessageKey };
 
@@ -31,6 +30,7 @@ const primaryButton =
   "min-h-14 w-full rounded-2xl bg-ink px-6 text-xl font-bold text-sand disabled:opacity-40 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const secondaryButton =
   "min-h-14 w-full rounded-2xl border-2 border-ink px-6 text-lg font-semibold text-ink focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const heading = "outline-none";
 
 function toJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
   const size = fitWithin(canvas.width, canvas.height, MAX_PHOTO_SIDE);
@@ -58,25 +58,50 @@ function sameLabels(a: EditableLabels, b: EditableLabels): boolean {
 
 export function ReportFlow() {
   const { t, language } = useI18n();
-  const { videoRef, status: cameraStatus } = useCamera();
-  const location = useLocation();
   const [step, setStep] = useState<Step>({ kind: "camera" });
+  // The camera runs only on the camera step; it restarts fresh for each report.
+  const { videoRef, status: cameraStatus } = useCamera(step.kind === "camera");
+  const location = useLocation();
   const [labels, setLabels] = useState<EditableLabels | null>(null);
   const [useForTraining, setUseForTraining] = useState(false);
   const [showHazard, setShowHazard] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  // Synchronous lock: React state updates too late to stop a fast double tap.
+  const isBusyRef = useRef(false);
+  const hasWarnedHazardRef = useRef(false);
   // US-1 acceptance: time from opening the report screen to submitting.
   const openedAt = useRef(0);
   const photoUrlRef = useRef<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+
+  const releasePhotoUrl = useCallback(() => {
+    if (photoUrlRef.current) {
+      URL.revokeObjectURL(photoUrlRef.current);
+      photoUrlRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     openedAt.current = performance.now();
     void preloadFaceDetector().catch(() => undefined); // the capture step reports failures
-    return () => {
-      if (photoUrlRef.current) {
-        URL.revokeObjectURL(photoUrlRef.current);
-      }
-    };
+    return releasePhotoUrl;
+  }, [releasePhotoUrl]);
+
+  // Move focus to the new step's heading so screen readers and keyboards follow along.
+  useEffect(() => {
+    if (step.kind !== "camera" && step.kind !== "working") {
+      headingRef.current?.focus();
+    }
+  }, [step.kind]);
+
+  const warnIfHazard = useCallback((isHazard: boolean) => {
+    if (isHazard && !hasWarnedHazardRef.current) {
+      hasWarnedHazardRef.current = true;
+      setShowHazard(true);
+    }
   }, []);
+
+  const closeHazard = useCallback(() => setShowHazard(false), []);
 
   const fix: LocationFix | null = location.status === "fix" ? location.fix : null;
   const isFixGood = fix !== null && fix.accuracyM <= MAX_GPS_ACCURACY_M;
@@ -84,16 +109,20 @@ export function ReportFlow() {
 
   const capture = useCallback(async () => {
     const video = videoRef.current;
-    if (!video || !fix) {
+    if (!video || !fix || isBusyRef.current) {
       return;
     }
+    isBusyRef.current = true;
     const capturedAt = new Date();
     const at = fix;
     try {
+      // Blur happens on the full-resolution frame, before any resize or upload.
       const frame = captureFrame(video);
       setStep({ kind: "working", message: "protectingPrivacy" });
       await blurFacesInPlace(frame);
       const photo = await toJpeg(frame);
+      frame.width = 0;
+      frame.height = 0;
       setStep({ kind: "working", message: "analysing" });
       const token = await getAccessToken();
       const submitted = await submitReport(token, photo, {
@@ -103,9 +132,7 @@ export function ReportFlow() {
         capturedAt,
         uiLanguage: language,
       });
-      if (photoUrlRef.current) {
-        URL.revokeObjectURL(photoUrlRef.current);
-      }
+      releasePhotoUrl();
       const photoUrl = URL.createObjectURL(photo);
       photoUrlRef.current = photoUrl;
       setLabels({
@@ -113,8 +140,8 @@ export function ReportFlow() {
         wasteTypes: submitted.analysis.waste_types,
         amount: submitted.analysis.amount,
       });
-      setShowHazard(submitted.analysis.waste_types.includes("hazardous"));
-      setStep({ kind: "review", photoUrl, submitted });
+      warnIfHazard(submitted.analysis.waste_types.includes("hazardous"));
+      setStep({ kind: "review", photoUrl, submitted, error: null });
     } catch (error) {
       if (error instanceof PrivacyError) {
         console.error("[report] privacy step failed; nothing uploaded", error);
@@ -125,29 +152,37 @@ export function ReportFlow() {
         console.error("[report] capture failed", error);
         setStep({ kind: "error", message: "errorGeneric" });
       }
+    } finally {
+      isBusyRef.current = false;
     }
-  }, [fix, language, videoRef]);
+  }, [fix, language, videoRef, releasePhotoUrl, warnIfHazard]);
 
   const confirm = useCallback(async () => {
-    if ((step.kind !== "review" && step.kind !== "saving") || !labels) {
+    if (step.kind !== "review" || !labels || isBusyRef.current) {
       return;
     }
-    const { photoUrl, submitted } = step;
-    setStep({ kind: "saving", photoUrl, submitted });
+    isBusyRef.current = true;
+    setIsSaving(true);
     try {
       const token = await getAccessToken();
-      const result = await confirmReport(token, submitted.reportId, { ...labels, useForTraining });
-      if (result.isHazard) {
-        setShowHazard(true);
-      }
+      const result = await confirmReport(token, step.submitted.reportId, { ...labels, useForTraining });
+      warnIfHazard(result.isHazard === true);
+      releasePhotoUrl();
       setStep({ kind: "done", result, durationMs: Math.round(performance.now() - openedAt.current) });
     } catch (error) {
-      setStep({ kind: "error", message: error instanceof ReportApiError ? error.messageKey : "errorGeneric" });
+      // Stay on the review step: the report exists on the server, so retrying confirm is enough.
+      const message: MessageKey = error instanceof ReportApiError && error.messageKey === "errorNetwork" ? "errorNetwork" : "confirmFailed";
+      setStep({ ...step, error: message });
+    } finally {
+      isBusyRef.current = false;
+      setIsSaving(false);
     }
-  }, [labels, step, useForTraining]);
+  }, [labels, step, useForTraining, releasePhotoUrl, warnIfHazard]);
 
   const restart = () => {
+    releasePhotoUrl();
     openedAt.current = performance.now();
+    hasWarnedHazardRef.current = false;
     setLabels(null);
     setShowHazard(false);
     setStep({ kind: "camera" });
@@ -155,10 +190,10 @@ export function ReportFlow() {
 
   return (
     <div className="flex flex-col gap-4">
-      {showHazard && <HazardAlert onClose={() => setShowHazard(false)} />}
+      {showHazard && <HazardAlert onClose={closeHazard} />}
 
-      {/* Always mounted so the camera stream stays attached; hidden outside the camera step. */}
-      <section aria-labelledby="camera-heading" hidden={step.kind !== "camera"} className="flex flex-col gap-4">
+      {step.kind === "camera" && (
+        <section aria-labelledby="camera-heading" className="flex flex-col gap-4">
           <h1 id="camera-heading" className="sr-only">
             {t("reportWaste")}
           </h1>
@@ -174,13 +209,20 @@ export function ReportFlow() {
             {location.status === "waiting" && t("locationWaiting")}
             {(location.status === "denied" || location.status === "unavailable") && t("locationDenied")}
             {fix && !isFixGood && t("locationPoor", { accuracy: Math.round(fix.accuracyM) })}
-            {fix && isFixGood && `✓ ${t("locationReady", { accuracy: Math.round(fix.accuracyM) })}`}
+            {fix && isFixGood && (
+              <>
+                <span aria-hidden="true">✓ </span>
+                {t("locationReady", { accuracy: Math.round(fix.accuracyM) })}
+              </>
+            )}
           </p>
           <button type="button" onClick={() => void capture()} disabled={!canCapture} className={primaryButton}>
-            📷 {t("capture")}
+            <span aria-hidden="true">📷 </span>
+            {t("capture")}
           </button>
           <p className="text-sm">{t("privacyNote")}</p>
-      </section>
+        </section>
+      )}
 
       {step.kind === "working" && (
         <div role="status" aria-live="polite" className="flex min-h-64 flex-col items-center justify-center gap-4 text-center">
@@ -189,19 +231,17 @@ export function ReportFlow() {
         </div>
       )}
 
-      {(step.kind === "review" || step.kind === "saving") && labels && (
+      {step.kind === "review" && labels && (
         <section aria-labelledby="review-heading" className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 id="review-heading" className="text-2xl font-extrabold">
+            <h1 id="review-heading" ref={headingRef} tabIndex={-1} className={`text-2xl font-extrabold ${heading}`}>
               {language === "ar" ? step.submitted.analysis.title_ar : step.submitted.analysis.title_en}
             </h1>
             <span className="rounded-full bg-warn px-3 py-1 text-sm font-bold text-ink">{t("aiSuggestion")}</span>
           </div>
           {step.submitted.isDemo && <p className="rounded-lg bg-ink/10 p-2 text-sm font-semibold">{t("demoBadge")}</p>}
-          <PhotoWithBoxes src={step.photoUrl} boxes={step.submitted.analysis.boxes} alt={t("aiSuggestion")} />
-          <p className="text-lg">
-            {language === "ar" ? step.submitted.analysis.reason_ar : step.submitted.analysis.reason_en}
-          </p>
+          <PhotoWithBoxes src={step.photoUrl} boxes={step.submitted.analysis.boxes} alt={t("photoAlt")} />
+          <p className="text-lg">{language === "ar" ? step.submitted.analysis.reason_ar : step.submitted.analysis.reason_en}</p>
           <dl className="grid grid-cols-2 gap-2 text-base">
             <dt className="font-semibold">{t("riskToAnimals")}</dt>
             <dd>{LEVEL_LABELS[step.submitted.analysis.animal_risk][language]}</dd>
@@ -213,21 +253,31 @@ export function ReportFlow() {
             <input type="checkbox" checked={useForTraining} onChange={(event) => setUseForTraining(event.target.checked)} className="h-6 w-6 accent-ink" />
             {t("keepForTraining")}
           </label>
-          <button type="button" onClick={() => void confirm()} disabled={step.kind === "saving"} className={primaryButton}>
+          {step.error && (
+            <p role="alert" className="rounded-lg border-2 border-danger p-3 font-semibold text-danger">
+              {t(step.error)}
+            </p>
+          )}
+          <button type="button" onClick={() => void confirm()} disabled={isSaving} aria-busy={isSaving} className={primaryButton}>
             {sameLabels(labels, {
               wastePresent: step.submitted.analysis.waste_present,
               wasteTypes: step.submitted.analysis.waste_types,
               amount: step.submitted.analysis.amount,
-            })
-              ? `✓ ${t("correct")}`
-              : t("confirm")}
+            }) ? (
+              <>
+                <span aria-hidden="true">✓ </span>
+                {t("correct")}
+              </>
+            ) : (
+              t("confirm")
+            )}
           </button>
         </section>
       )}
 
       {step.kind === "done" && (
         <section aria-labelledby="done-heading" className="flex flex-col gap-4 text-center">
-          <h1 id="done-heading" className="text-3xl font-extrabold">
+          <h1 id="done-heading" ref={headingRef} tabIndex={-1} className={`text-3xl font-extrabold ${heading}`}>
             {t("thanksTitle")}
           </h1>
           <p className="text-xl">
@@ -252,7 +302,7 @@ export function ReportFlow() {
             </div>
           )}
           {step.result.pointsAwarded > 0 && <p className="text-2xl font-extrabold">{t("pointsEarned", { points: step.result.pointsAwarded })}</p>}
-          <p className="text-sm opacity-70">{Math.round(step.durationMs / 1000)} s</p>
+          <p className="text-sm opacity-70">{t("reportTime", { seconds: Math.round(step.durationMs / 1000) })}</p>
           <button type="button" onClick={restart} className={primaryButton}>
             {t("reportAnother")}
           </button>
@@ -263,8 +313,10 @@ export function ReportFlow() {
       )}
 
       {step.kind === "error" && (
-        <section role="alert" className="flex flex-col gap-4 text-center">
-          <p className="text-xl font-semibold">{t(step.message)}</p>
+        <section role="alert" aria-labelledby="error-heading" className="flex flex-col gap-4 text-center">
+          <h1 id="error-heading" ref={headingRef} tabIndex={-1} className={`text-xl font-semibold ${heading}`}>
+            {t(step.message)}
+          </h1>
           <button type="button" onClick={restart} className={primaryButton}>
             {t("retry")}
           </button>

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { messageForError } from "@/lib/report/client-api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { confirmReport, messageForError, ReportApiError, type ConfirmInput } from "@/lib/report/client-api";
 
 describe("messageForError", () => {
   it.each([
@@ -21,5 +21,35 @@ describe("messageForError", () => {
   it("falls back to a generic message", () => {
     expect(messageForError(500, "server_error", undefined)).toBe("errorGeneric");
     expect(messageForError(400, undefined, undefined)).toBe("errorGeneric");
+  });
+});
+
+describe("confirmReport response handling", () => {
+  const input: ConfirmInput = { wastePresent: true, wasteTypes: ["plastic_bag"], amount: "small", useForTraining: false };
+  const respond = (status: number, body: unknown) =>
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(body), { status }));
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("returns a valid result", async () => {
+    respond(200, { spotId: "s1", merged: false, reportCount: 1, isHazard: false, pointsAwarded: 10 });
+    await expect(confirmReport("tok", "r1", input)).resolves.toMatchObject({ spotId: "s1", pointsAwarded: 10 });
+  });
+
+  it("rejects a malformed success body with a generic error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    respond(200, { spotId: 42 });
+    await expect(confirmReport("tok", "r1", input)).rejects.toMatchObject({ messageKey: "errorGeneric", status: 200 });
+  });
+
+  it("maps a server error code", async () => {
+    respond(429, { error: "rate_limited" });
+    await expect(confirmReport("tok", "r1", input)).rejects.toMatchObject({ messageKey: "errorRateLimited" });
+  });
+
+  it("reports a network failure", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("offline"));
+    await expect(confirmReport("tok", "r1", input)).rejects.toBeInstanceOf(ReportApiError);
+    await expect(confirmReport("tok", "r1", input)).rejects.toMatchObject({ messageKey: "errorNetwork", status: 0 });
   });
 });
