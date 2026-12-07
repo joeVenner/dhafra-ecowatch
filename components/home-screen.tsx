@@ -39,6 +39,9 @@ export function HomeScreen() {
         <Link href="/map" className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4">
           {t("viewMap")}
         </Link>
+        <Link href="/insights" className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4">
+          {t("insightsLink")}
+        </Link>
         <Link href="/responder" className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4">
           {t("responderLink")}
         </Link>
