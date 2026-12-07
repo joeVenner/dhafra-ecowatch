@@ -1,4 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
+import { latestVoiceNotes, type VoiceNote, type VoiceNoteRow } from "@/lib/voice/notes";
 import { buildWorklist, WORKLIST_FETCH_LIMIT, WORKLIST_STATUSES, type Coordinates, type SpotRow } from "@/lib/responders/worklist";
 import { getCaller, hasRole } from "@/lib/server/auth";
 import { apiError, serverError } from "@/lib/server/http";
@@ -76,7 +77,24 @@ export async function GET(request: Request): Promise<Response> {
     if (skippedIds.length > 0) {
       console.error("[api] worklist skipped malformed spots", skippedIds);
     }
-    return Response.json({ spots, isTruncated });
+
+    // Voice notes for the listed spots only; a failure here should not hide the worklist.
+    let voiceNotes: ReadonlyMap<string, VoiceNote> = new Map();
+    if (spots.length > 0) {
+      const { data: noteRows, error: notesError } = await admin
+        .from("reports")
+        .select("spot_id, transcript_original, transcript_en, transcript_ar")
+        .in("spot_id", spots.map((spot) => spot.id))
+        .not("transcript_original", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(WORKLIST_FETCH_LIMIT);
+      if (notesError) {
+        console.error("[api] worklist voice notes failed", notesError);
+      } else {
+        voiceNotes = latestVoiceNotes((noteRows ?? []) as VoiceNoteRow[]);
+      }
+    }
+    return Response.json({ spots: spots.map((spot) => ({ ...spot, voiceNote: voiceNotes.get(spot.id) ?? null })), isTruncated });
   } catch (error) {
     unstable_rethrow(error);
     return serverError("GET /api/responder/worklist", error);
