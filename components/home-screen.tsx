@@ -34,7 +34,10 @@ export function HomeScreen() {
         <p className="text-sm">{t("privacyNote")}</p>
       </section>
 
-      <footer className="pb-4">
+      <footer className="flex flex-wrap gap-6 pb-4">
+        <Link href="/map" className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4">
+          {t("viewMap")}
+        </Link>
         <Link href="/responder" className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4">
           {t("responderLink")}
         </Link>
