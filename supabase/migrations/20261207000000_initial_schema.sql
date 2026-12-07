@@ -174,6 +174,10 @@ as $$
 declare
   new_count int;
 begin
+  -- A zero, negative or null cap (misconfigured env var) allows no calls.
+  if daily_cap is null or daily_cap <= 0 then
+    return false;
+  end if;
   insert into public.ai_usage_daily as u (day, calls)
   values ((now() at time zone 'utc')::date, 1)
   on conflict (day) do update set calls = u.calls + 1
@@ -190,7 +194,7 @@ create function public.find_dedup_candidates(lat double precision, lng double pr
 returns table (id uuid, status text, waste_types text[], distance_m double precision)
 language sql
 stable
-set search_path = ''
+set search_path = extensions, pg_temp
 as $$
   select s.id, s.status, s.waste_types,
          extensions.st_distance(s.location, extensions.st_setsrid(extensions.st_makepoint(lng, lat), 4326)::extensions.geography) as distance_m
@@ -206,7 +210,7 @@ create function public.spot_coordinates(spot_ids uuid[])
 returns table (id uuid, lat double precision, lng double precision)
 language sql
 stable
-set search_path = ''
+set search_path = extensions, pg_temp
 as $$
   select s.id, extensions.st_y(s.location::extensions.geometry), extensions.st_x(s.location::extensions.geometry)
   from public.spots s
@@ -247,14 +251,22 @@ create policy "read own reports" on public.reports
   for select to authenticated using (reporter_id = (select auth.uid()));
 grant select on public.profiles, public.reports to authenticated;
 
--- The public view runs with its owner's rights (it bypasses RLS on spots by design)
+-- The public view runs with its owner's rights (it bypasses RLS on spots by design;
+-- the Supabase advisor will warn about a security-definer view, which is intended)
 -- and exposes only rounded locations and non-personal fields. It is read by the
 -- server's public routes; browsers get no direct grant, so every read is rate-limitable.
 revoke all on public.public_spots from anon, authenticated;
 
--- New tables in later migrations must not inherit browser access by default.
+revoke all on all sequences in schema public from anon, authenticated;
+
+-- New objects in later migrations must not inherit browser access by default.
+-- The global (not schema-scoped) revoke is needed to remove Postgres's implicit
+-- EXECUTE to PUBLIC on new functions.
 alter default privileges in schema public revoke all on tables from anon, authenticated;
-alter default privileges in schema public revoke execute on functions from anon, authenticated, public;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
+alter default privileges for role postgres revoke execute on functions from public;
+alter default privileges for role postgres in schema public revoke execute on functions from anon, authenticated;
+grant execute on all functions in schema public to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Storage: private buckets; images are served through short-lived signed URLs
