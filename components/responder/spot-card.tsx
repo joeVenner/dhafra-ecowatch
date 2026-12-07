@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import { AMOUNT_LABELS, LEVEL_LABELS, WASTE_TYPE_LABELS } from "@/lib/i18n/messages";
 import { formatAge, formatDistance } from "@/lib/responders/format";
@@ -81,6 +82,12 @@ export function SpotCard({ spot, distanceM, now, isBusy, onClaim, onRelease }: S
           <button type="button" onClick={onClaim} disabled={isBusy} className={`${actionButton} bg-ink text-sand`}>
             {t("claim")}
           </button>
+        )}
+        {spot.isClaimedByMe && (spot.status === "claimed" || spot.status === "pending_review") && (
+          <Link href={`/responder/cleanup/${spot.id}`} className={`${actionButton} flex items-center justify-center bg-leaf text-white`}>
+            {spot.status === "claimed" && <span aria-hidden="true">📷 </span>}
+            {spot.status === "claimed" ? t("takeAfterPhoto") : t("continueReview")}
+          </Link>
         )}
         {spot.canRelease && (
           <button type="button" onClick={onRelease} disabled={isBusy} className={`${actionButton} border-2 border-ink text-ink`}>

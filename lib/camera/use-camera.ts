@@ -65,6 +65,8 @@ export function useCamera(isActive: boolean): { readonly videoRef: RefObject<HTM
     void start();
     return () => {
       isCancelled = true;
+      // Next activation starts from "starting", so capture is never enabled on a dead stream.
+      setStatus("starting");
       document.removeEventListener("visibilitychange", restartIfEnded);
       stream?.getTracks().forEach((track) => track.stop());
       if (video) {

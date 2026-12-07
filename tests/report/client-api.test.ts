@@ -53,3 +53,14 @@ describe("confirmReport response handling", () => {
     await expect(confirmReport("tok", "r1", input)).rejects.toMatchObject({ messageKey: "errorNetwork", status: 0 });
   });
 });
+
+describe("clean-up retake reasons", () => {
+  it("maps distance and same-place problems", () => {
+    expect(messageForError(422, "retake_photo", "too_far_from_spot")).toBe("errorTooFar");
+    expect(messageForError(422, "retake_photo", "not_same_place")).toBe("errorNotSamePlace");
+  });
+
+  it("maps conflicts", () => {
+    expect(messageForError(409, "conflict", "already_decided")).toBe("errorConflict");
+  });
+});

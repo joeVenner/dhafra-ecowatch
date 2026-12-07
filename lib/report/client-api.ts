@@ -79,6 +79,10 @@ export function messageForError(status: number, error: string | undefined, detai
         return "errorScreen";
       case "too_blurry":
         return "errorBlurry";
+      case "too_far_from_spot":
+        return "errorTooFar";
+      case "not_same_place":
+        return "errorNotSamePlace";
       default:
         return "errorRetake";
     }
