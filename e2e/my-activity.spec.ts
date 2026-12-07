@@ -13,6 +13,7 @@ test("home shows my points and reports only after I have reported", async ({ bro
 
   await reportSpot(person.page);
   await person.page.goto("/");
+  await expect(person.page.getByText(/Reports so far: \d+ · Spots cleaned: \d+/)).toBeVisible();
   const activity = person.page.getByRole("region", { name: "Your reports" });
   await expect(activity).toBeVisible();
   await expect(activity.locator("p", { hasText: "Your points" })).toContainText("10");
