@@ -72,6 +72,8 @@ export interface OpenAiClientConfig {
   readonly visionModel: string;
   readonly textModel: string;
   readonly transcribeModel: string;
+  /** For reasoning models only; omitted from requests when null (other providers reject it). */
+  readonly reasoningEffort: "minimal" | "low" | "medium" | "high" | null;
 }
 
 const TIMEOUT_MS = 30_000;
@@ -104,6 +106,7 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
       completion = await openai.chat.completions.create({
         model,
         messages,
+        ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
         response_format: {
           type: "json_schema",
           json_schema: { name: schemaName, strict: true, schema: { ...jsonSchema } },

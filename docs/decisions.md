@@ -22,3 +22,17 @@ Decisions taken where the spec (`docs/spec.md`) was unclear, impossible, or need
 
 ## 2026-12-06: Responder sign-in by invite code
 - Responders redeem `RESPONDER_INVITE_CODE` from an anonymous session; the server upgrades their role. Email magic link is optional and not required for the MVP.
+
+## 2026-12-07: AI models chosen by spike, not by guess
+- **Method:** `scripts/spike-models.mts` sends the app's exact vision prompt and strict schema to four candidate models, using two public test photos: balloon litter beside a desert tortoise (public domain, US government), and a clean Liwa dune (CC BY-SA 4.0, Wikimedia Commons). It was run once on this date; one call per model per photo, so the latencies are indicative only.
+- **Results (waste photo):**
+
+  | Model | Strict schema | Correct on both photos | Latency | Boxes |
+  |---|---|---|---|---|
+  | gpt-4.1-mini | yes | yes | 5.8 s | evenly spaced, look invented |
+  | gpt-5.4-mini (reasoning low) | yes | yes | 4.0 s | close to gpt-5.5's |
+  | gpt-5.4-nano (reasoning low) | yes | yes | 4.7 s | coarse |
+  | gpt-5.5 (reasoning low) | yes | yes | 8.6 s | detailed |
+
+- **Decision:** `AI_VISION_MODEL=gpt-5.4-mini` (vision and before/after check), `AI_TEXT_MODEL=gpt-5.4-nano` (translation and voice slots), `AI_TRANSCRIBE_MODEL=gpt-4o-transcribe`, `AI_REASONING_EFFORT=low`.
+- **Not yet verified:** box placement was judged by agreement between models, not by eye. It is to be checked on real field photos, and the full evaluation (spec 11.3) may change the choice. Transcription is untested until the voice feature is built.
