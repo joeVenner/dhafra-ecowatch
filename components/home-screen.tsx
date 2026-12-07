@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { MyActivity } from "@/components/home/my-activity";
 import { LanguageToggle } from "@/components/language-toggle";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import { preloadFaceDetector } from "@/lib/privacy/face-blur";
@@ -42,6 +43,9 @@ export function HomeScreen() {
           {t("responderLink")}
         </Link>
       </footer>
+
+      {/* Below the links: it loads after first paint and must not push them under a thumb. */}
+      <MyActivity />
     </main>
   );
 }

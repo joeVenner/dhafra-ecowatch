@@ -22,6 +22,15 @@ function getBrowserClient(): SupabaseClient {
   return client;
 }
 
+/**
+ * The current access token if this browser already has a session, else null.
+ * Never signs in: just looking at a page must not create an account.
+ */
+export async function getExistingAccessToken(): Promise<string | null> {
+  const { data } = await getBrowserClient().auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
 let pendingSignIn: Promise<string> | null = null;
 
 const SIGN_IN_LOCK = "dhafra-anonymous-sign-in";
