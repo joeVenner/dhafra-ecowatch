@@ -27,3 +27,37 @@ body {
 [hidden] {
   display: none !important;
 }
+
+/* One card look for every screen: white panel, ink border, generous radius. */
+@utility card {
+  border-radius: var(--radius-2xl);
+  border: 2px solid var(--color-ink);
+  background: white;
+}
+
+/* Screens fade and rise in slightly. Movement only for people who have not asked for less. */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility screen-in {
+  animation: screen-in 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

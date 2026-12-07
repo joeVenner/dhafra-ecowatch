@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n/i18n-provider";
 import { WASTE_TYPE_LABELS, type MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
 import { BarList, ColumnChart } from "./bar-list";
+import { BrandMark } from "@/components/brand/brand-mark";
 
 type State =
   | { readonly kind: "loading" }
@@ -19,7 +20,7 @@ const HOURS_PER_DAY = 24;
 
 function Panel({ id, title, children }: { readonly id: string; readonly title: string; readonly children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-4">
+    <section aria-labelledby={id} className="flex flex-col gap-3 card p-4">
       <h2 id={id} className="text-lg font-bold">
         {title}
       </h2>
@@ -59,9 +60,10 @@ export function InsightsScreen() {
     new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-4xl flex-col gap-5 p-4">
+    <main className="screen-in mx-auto flex min-h-dvh max-w-4xl flex-col gap-5 p-4">
       <header className="flex items-center justify-between gap-4">
-        <Link href="/" className="min-h-12 content-center text-lg font-bold underline-offset-4 hover:underline">
+        <Link href="/" className="flex min-h-12 items-center gap-2 text-lg font-bold underline-offset-4 hover:underline">
+          <BrandMark className="h-8 w-8" />
           {t("appName")}
         </Link>
         <LanguageToggle />
@@ -132,7 +134,7 @@ function InsightsBody({
     <>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map(([label, value]) => (
-          <div key={label} className="rounded-2xl border-2 border-ink bg-white p-3">
+          <div key={label} className="card p-3">
             <dt className="text-sm font-semibold">{t(label)}</dt>
             <dd className="text-2xl font-extrabold">{value}</dd>
           </div>

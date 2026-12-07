@@ -10,6 +10,7 @@ import { MARKER_STYLES, type MarkerKind } from "@/lib/public/marker";
 import { summarise, type PublicSpot } from "@/lib/public/spots";
 import { ReportApiError } from "@/lib/report/client-api";
 import { SpotMap } from "./spot-map";
+import { BrandMark } from "@/components/brand/brand-mark";
 
 type State =
   | { readonly kind: "loading" }
@@ -52,9 +53,10 @@ export function MapScreen() {
   const summary = state.kind === "ready" ? summarise(state.spots) : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-4xl flex-col gap-5 p-4">
+    <main className="screen-in mx-auto flex min-h-dvh max-w-4xl flex-col gap-5 p-4">
       <header className="flex items-center justify-between gap-4">
-        <Link href="/" className="min-h-12 content-center text-lg font-bold underline-offset-4 hover:underline">
+        <Link href="/" className="flex min-h-12 items-center gap-2 text-lg font-bold underline-offset-4 hover:underline">
+          <BrandMark className="h-8 w-8" />
           {t("appName")}
         </Link>
         <LanguageToggle />
@@ -79,7 +81,7 @@ export function MapScreen() {
               ["totalReports", summary.reports],
             ] as const
           ).map(([label, value]) => (
-            <div key={label} className="rounded-2xl border-2 border-ink bg-white p-3">
+            <div key={label} className="card p-3">
               <dt className="text-sm font-semibold">{t(label)}</dt>
               <dd className="text-3xl font-extrabold">{value.toLocaleString(language === "ar" ? "ar-AE" : "en-AE")}</dd>
             </div>
@@ -112,7 +114,7 @@ export function MapScreen() {
               })}
             </ul>
           </section>
-          <details className="rounded-2xl border-2 border-ink bg-white p-3">
+          <details className="card p-3">
             <summary className="min-h-12 cursor-pointer content-center text-lg font-bold">{t("spotsList", { count: state.spots.length })}</summary>
             {state.spots.length === 0 ? (
               <p className="mt-2">{t("mapEmpty")}</p>
