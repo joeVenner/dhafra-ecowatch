@@ -3,11 +3,31 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 
-/** Full-screen safety message for hazardous waste (US-9). Never asks anyone to handle it. */
+/**
+ * Full-screen safety message for hazardous waste (US-9). Never asks anyone to handle it.
+ * Modal: focus moves in, stays on the single button, Escape closes, focus returns after.
+ */
 export function HazardAlert({ onClose }: { readonly onClose: () => void }) {
   const { t } = useI18n();
   const buttonRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => buttonRef.current?.focus(), []);
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    buttonRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      } else if (event.key === "Tab") {
+        event.preventDefault();
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [onClose]);
 
   return (
     <div
@@ -17,7 +37,9 @@ export function HazardAlert({ onClose }: { readonly onClose: () => void }) {
       aria-describedby="hazard-body"
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-danger p-8 text-center text-white"
     >
-      <div aria-hidden="true" className="text-8xl">⚠</div>
+      <div aria-hidden="true" className="text-8xl">
+        ⚠
+      </div>
       <h2 id="hazard-title" className="text-4xl font-extrabold">
         {t("hazardTitle")}
       </h2>

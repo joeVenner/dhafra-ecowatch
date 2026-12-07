@@ -5,7 +5,7 @@ import { useI18n } from "@/lib/i18n/i18n-provider";
 
 /**
  * The blurred photo with numbered AI boxes (normalised 0..1 coordinates).
- * Each box has a screen-reader label ("Box 1: plastic bag"), per spec 13.
+ * Each box carries screen-reader text ("Box 1: plastic bag"), per spec 13.
  */
 export function PhotoWithBoxes({ src, boxes, alt }: { readonly src: string; readonly boxes: readonly Box[]; readonly alt: string }) {
   const { t } = useI18n();
@@ -18,7 +18,6 @@ export function PhotoWithBoxes({ src, boxes, alt }: { readonly src: string; read
         {boxes.map((box, index) => (
           <li
             key={`${index}-${box.label}`}
-            aria-label={t("boxLabel", { n: index + 1, label: box.label })}
             className="absolute rounded-md border-[3px] border-warn shadow-[0_0_0_2px_rgba(0,0,0,0.6)]"
             style={{
               left: `${box.x * 100}%`,
@@ -27,8 +26,14 @@ export function PhotoWithBoxes({ src, boxes, alt }: { readonly src: string; read
               height: `${box.h * 100}%`,
             }}
           >
-            <span aria-hidden="true" className="absolute -left-[3px] -top-7 rounded bg-warn px-2 text-sm font-bold text-ink">
+            {/* Badge sits inside the box so it is never clipped at the photo edge. */}
+            <span aria-hidden="true" className="absolute left-0 top-0 rounded-br bg-warn px-2 text-sm font-bold text-ink">
               {index + 1}
+            </span>
+            <span className="sr-only">
+              {/* AI box labels are English nouns; marking them avoids Arabic pronunciation. */}
+              {t("boxLabel", { n: index + 1, label: "" })}
+              <span lang="en">{box.label}</span>
             </span>
           </li>
         ))}
