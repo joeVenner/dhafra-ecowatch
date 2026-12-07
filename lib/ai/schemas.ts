@@ -1,0 +1,165 @@
+import { z } from "zod";
+import {
+  AMOUNTS,
+  ANIMAL_RISKS,
+  CLEANUP_VERDICTS,
+  CONFIDENCE,
+  HAZARD_DETAILS,
+  LIGHTING,
+  PLAUSIBILITY,
+  SCENES,
+  WASTE_TYPES,
+} from "@/lib/rules/types";
+
+/**
+ * Output schemas for every AI call (spec sections 8.2 to 8.4).
+ *
+ * Each schema exists twice on purpose:
+ * - a JSON Schema sent to the model in strict mode (every property listed in
+ *   "required", additionalProperties false, as strict mode demands), and
+ * - a Zod schema that re-validates the reply, so a provider that ignores strict
+ *   mode can never put unchecked data into the database.
+ * Both are shared by the app and the evaluation script.
+ */
+
+type JsonSchema = Readonly<Record<string, unknown>>;
+
+const enumOf = (values: readonly string[]): JsonSchema => ({ type: "string", enum: [...values] });
+
+const BOX_JSON_SCHEMA: JsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["label", "x", "y", "w", "h"],
+  properties: {
+    label: { type: "string" },
+    x: { type: "number" },
+    y: { type: "number" },
+    w: { type: "number" },
+    h: { type: "number" },
+  },
+};
+
+export const VISION_JSON_SCHEMA: JsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "waste_present",
+    "plausibility",
+    "waste_types",
+    "hazard_detail",
+    "amount",
+    "animal_risk",
+    "scene",
+    "lighting",
+    "boxes",
+    "confidence",
+    "title_en",
+    "title_ar",
+    "reason_en",
+    "reason_ar",
+  ],
+  properties: {
+    waste_present: { type: "boolean" },
+    plausibility: enumOf(PLAUSIBILITY),
+    waste_types: { type: "array", items: enumOf(WASTE_TYPES) },
+    hazard_detail: enumOf(HAZARD_DETAILS),
+    amount: enumOf(AMOUNTS),
+    animal_risk: enumOf(ANIMAL_RISKS),
+    scene: enumOf(SCENES),
+    lighting: enumOf(LIGHTING),
+    boxes: { type: "array", items: BOX_JSON_SCHEMA },
+    confidence: enumOf(CONFIDENCE),
+    title_en: { type: "string" },
+    title_ar: { type: "string" },
+    reason_en: { type: "string" },
+    reason_ar: { type: "string" },
+  },
+};
+
+export const VERIFY_JSON_SCHEMA: JsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["verdict", "same_location_likely", "remaining", "confidence", "reason_en", "reason_ar"],
+  properties: {
+    verdict: enumOf(CLEANUP_VERDICTS),
+    same_location_likely: { type: "boolean" },
+    remaining: { type: "array", items: BOX_JSON_SCHEMA },
+    confidence: enumOf(CONFIDENCE),
+    reason_en: { type: "string" },
+    reason_ar: { type: "string" },
+  },
+};
+
+export const VOICE_SLOTS_JSON_SCHEMA: JsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["still_there", "animals_nearby", "how_long", "extra_notes", "text_en", "text_ar"],
+  properties: {
+    still_there: { type: ["boolean", "null"] },
+    animals_nearby: { type: ["boolean", "null"] },
+    how_long: enumOf(["today", "days", "weeks", "unknown"]),
+    extra_notes: { type: "string" },
+    text_en: { type: "string" },
+    text_ar: { type: "string" },
+  },
+};
+
+const MAX_TEXT = 400;
+const shortText = z.string().max(MAX_TEXT);
+
+/** Boxes are normalised to 0..1; values the model rounds slightly outside are clamped. */
+const unit = z.number().finite().transform((n) => Math.min(1, Math.max(0, n)));
+
+export const boxSchema = z
+  .object({ label: z.string().max(80), x: unit, y: unit, w: unit, h: unit })
+  .strict();
+export type Box = z.infer<typeof boxSchema>;
+
+export const visionAnalysisSchema = z
+  .object({
+    waste_present: z.boolean(),
+    plausibility: z.enum(PLAUSIBILITY),
+    waste_types: z.array(z.enum(WASTE_TYPES)).max(WASTE_TYPES.length),
+    hazard_detail: z.enum(HAZARD_DETAILS),
+    amount: z.enum(AMOUNTS),
+    animal_risk: z.enum(ANIMAL_RISKS),
+    scene: z.enum(SCENES),
+    lighting: z.enum(LIGHTING),
+    boxes: z.array(boxSchema).max(20),
+    confidence: z.enum(CONFIDENCE),
+    title_en: shortText,
+    title_ar: shortText,
+    reason_en: shortText,
+    reason_ar: shortText,
+  })
+  .strict()
+  .transform((analysis) => ({
+    ...analysis,
+    // Keep the list duplicate-free whatever the model returns.
+    waste_types: [...new Set(analysis.waste_types)],
+  }));
+export type VisionAnalysis = z.infer<typeof visionAnalysisSchema>;
+
+export const verifyAnalysisSchema = z
+  .object({
+    verdict: z.enum(CLEANUP_VERDICTS),
+    same_location_likely: z.boolean(),
+    remaining: z.array(boxSchema).max(20),
+    confidence: z.enum(CONFIDENCE),
+    reason_en: shortText,
+    reason_ar: shortText,
+  })
+  .strict();
+export type VerifyAnalysis = z.infer<typeof verifyAnalysisSchema>;
+
+export const voiceSlotsSchema = z
+  .object({
+    still_there: z.boolean().nullable(),
+    animals_nearby: z.boolean().nullable(),
+    how_long: z.enum(["today", "days", "weeks", "unknown"]),
+    extra_notes: z.string().max(1000),
+    text_en: z.string().max(2000),
+    text_ar: z.string().max(2000),
+  })
+  .strict();
+export type VoiceSlots = z.infer<typeof voiceSlotsSchema>;
