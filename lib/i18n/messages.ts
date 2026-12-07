@@ -77,6 +77,15 @@ const en = {
   photoAlt: "Your photo of the reported place, with faces blurred",
   reportTime: "Report took {seconds} s",
   confirmFailed: "Couldn't save your confirmation. Your report is kept: try again.",
+  loading: "Loading…",
+  responderLink: "I'm a responder",
+  responderTitle: "Responder sign-in",
+  responderIntro: "Responders clean up reported spots. Enter the invite code from the EcoWatch team.",
+  inviteCode: "Invite code",
+  nicknameOptional: "Your name (optional, shown to the team)",
+  signIn: "Sign in",
+  errorWrongCode: "That code is not right. Check it and try again.",
+  responderWelcome: "You're signed in as a responder.",
 } as const;
 
 type Messages = { readonly [K in keyof typeof en]: string };
@@ -145,6 +154,15 @@ const ar: Messages = {
   photoAlt: "صورتك للمكان المُبلَّغ عنه، مع تمويه الوجوه",
   reportTime: "استغرق البلاغ {seconds} ث",
   confirmFailed: "تعذّر حفظ تأكيدك. بلاغك محفوظ: حاول مجدداً.",
+  loading: "جارٍ التحميل…",
+  responderLink: "أنا من فريق التنظيف",
+  responderTitle: "دخول فريق التنظيف",
+  responderIntro: "فريق التنظيف ينظّف المواقع المُبلَّغ عنها. أدخل رمز الدعوة من فريق رقابة الظفرة.",
+  inviteCode: "رمز الدعوة",
+  nicknameOptional: "اسمك (اختياري، يظهر للفريق)",
+  signIn: "دخول",
+  errorWrongCode: "الرمز غير صحيح. تحقق منه وحاول مجدداً.",
+  responderWelcome: "دخلت بصفتك من فريق التنظيف.",
 };
 
 export type MessageKey = keyof typeof en;

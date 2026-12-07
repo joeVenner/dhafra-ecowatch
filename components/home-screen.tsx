@@ -33,6 +33,12 @@ export function HomeScreen() {
         </Link>
         <p className="text-sm">{t("privacyNote")}</p>
       </section>
+
+      <footer className="pb-4">
+        <Link href="/responder" className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4">
+          {t("responderLink")}
+        </Link>
+      </footer>
     </main>
   );
 }
