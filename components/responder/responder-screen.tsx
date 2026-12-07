@@ -9,6 +9,7 @@ import { ReportApiError } from "@/lib/report/client-api";
 import { getMe, isResponderRole, type Role } from "@/lib/responders/client-api";
 import { getAccessToken } from "@/lib/supabase/browser";
 import { ResponderSignIn } from "./responder-sign-in";
+import { Worklist } from "./worklist";
 
 type State = { readonly kind: "loading" } | { readonly kind: "error"; readonly message: MessageKey } | { readonly kind: "ready"; readonly role: Role };
 
@@ -46,11 +47,7 @@ export function ResponderScreen() {
         </p>
       )}
       {state.kind === "ready" && !isResponderRole(state.role) && <ResponderSignIn onSignedIn={(role) => setState({ kind: "ready", role })} />}
-      {state.kind === "ready" && isResponderRole(state.role) && (
-        <p role="status" className="text-lg font-semibold">
-          {t("responderWelcome")}
-        </p>
-      )}
+      {state.kind === "ready" && isResponderRole(state.role) && <Worklist />}
     </main>
   );
 }

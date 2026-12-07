@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { callApi } from "@/lib/report/client-api";
+import { worklistResponseSchema, type WorklistEntry } from "./worklist";
 
 /** Browser calls for the caller's profile and responder sign-in. */
 
@@ -30,4 +31,22 @@ export async function redeemInvite(token: string, code: string, nickname: string
     redeemSchema,
   );
   return result.role;
+}
+
+export function getWorklist(token: string): Promise<{ readonly spots: readonly WorklistEntry[]; readonly isTruncated: boolean }> {
+  return callApi("/api/responder/worklist", { headers: { Authorization: `Bearer ${token}` } }, worklistResponseSchema);
+}
+
+const claimResultSchema = z.object({ id: z.string(), status: z.string() });
+
+export async function setClaim(token: string, spotId: string, action: "claim" | "release"): Promise<void> {
+  await callApi(
+    `/api/spots/${encodeURIComponent(spotId)}/claim`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    },
+    claimResultSchema,
+  );
 }
