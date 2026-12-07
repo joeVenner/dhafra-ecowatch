@@ -63,6 +63,11 @@ describe("parseReportForm", () => {
     expect((await parseReportForm(form({ channel: "whatsapp" }))).ok).toBe(false);
   });
 
+  it("rejects empty numeric fields instead of reading them as 0", async () => {
+    expect((await parseReportForm(form({ accuracy_m: "" }))).ok).toBe(false);
+    expect((await parseReportForm(form({ lat: " " }))).ok).toBe(false);
+  });
+
   it("rejects missing fields", async () => {
     const result = await parseReportForm(form({ lat: null, lng: null }));
     expect(result.ok).toBe(false);

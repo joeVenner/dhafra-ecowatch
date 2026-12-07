@@ -36,3 +36,16 @@ Decisions taken where the spec (`docs/spec.md`) was unclear, impossible, or need
 
 - **Decision:** `AI_VISION_MODEL=gpt-5.4-mini` (vision and before/after check), `AI_TEXT_MODEL=gpt-5.4-nano` (translation and voice slots), `AI_TRANSCRIBE_MODEL=gpt-4o-transcribe`, `AI_REASONING_EFFORT=low`.
 - **Not yet verified:** box placement was judged by agreement between models, not by eye. It is to be checked on real field photos, and the full evaluation (spec 11.3) may change the choice. Transcription is untested until the voice feature is built.
+
+## 2026-12-07: Report API security audit follow-ups
+- **Fixed:**
+  - Every paid AI attempt now counts toward the per-user hourly limit. The check is atomic (`reserve_ai_attempt` with a per-user advisory lock), so looping rejected photos no longer bypasses it.
+  - Request bodies over about 2 MB are refused before parsing.
+  - Empty numeric fields are rejected instead of being read as 0.
+  - Merges use optimistic concurrency on `report_count`, re-reading and retrying when another report wins the race.
+  - A failure after a report is claimed releases the claim so the reporter can retry.
+  - Spot creation refuses a report that already has a spot.
+  - The client no longer sees AI error codes or the daily-cap state.
+- **Accepted for the MVP:**
+  - No per-IP limit. Festival visitors on mobile networks often share one public IP, and a per-IP cap would block real reporters. Abuse via many anonymous accounts is bounded by Supabase's per-IP sign-up limit (30/hour) and the global daily AI cap. CAPTCHA at sign-in is a later option.
+  - Two different reports confirmed at the same instant with no existing spot nearby can create two neighbouring spots. They are rare and harmless, and later reports merge into the nearest one.

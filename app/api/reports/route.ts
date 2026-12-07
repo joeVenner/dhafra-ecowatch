@@ -1,6 +1,6 @@
 import { AiError } from "@/lib/ai/client";
 import { PROMPT_VERSION } from "@/lib/ai/prompts";
-import { parseReportForm, toEwktPoint } from "@/lib/reports/parse-report-form";
+import { MAX_IMAGE_BYTES, parseReportForm, toEwktPoint } from "@/lib/reports/parse-report-form";
 import { aiPlausibilityAction, checkCapture } from "@/lib/rules/plausibility";
 import { getAiClient } from "@/lib/server/ai";
 import { getCaller } from "@/lib/server/auth";
@@ -11,7 +11,8 @@ import { getAdminClient } from "@/lib/supabase/admin";
 /** 30 s AI timeout plus one retry, plus upload and database time. */
 export const maxDuration = 75;
 
-const ONE_HOUR_MS = 60 * 60 * 1000;
+/** Room for the text fields and multipart boundaries around the image. */
+const MAX_BODY_BYTES = MAX_IMAGE_BYTES + 16 * 1024;
 
 /**
  * POST /api/reports: a reporter submits a blurred photo with GPS and time.
@@ -25,7 +26,16 @@ export async function POST(request: Request): Promise<Response> {
       return apiError("unauthorized");
     }
 
-    const parsed = await parseReportForm(await request.formData());
+    // Reject oversized bodies before buffering them; Next.js route handlers have no limit of their own.
+    const contentLength = Number(request.headers.get("content-length"));
+    if (!Number.isFinite(contentLength) || contentLength <= 0 || contentLength > MAX_BODY_BYTES) {
+      return apiError("invalid_request", "body_size");
+    }
+    const form = await request.formData().catch(() => null);
+    if (!form) {
+      return apiError("invalid_request", "malformed_form");
+    }
+    const parsed = await parseReportForm(form);
     if (!parsed.ok) {
       return apiError("invalid_request", parsed.problems.join("; "));
     }
@@ -45,28 +55,21 @@ export async function POST(request: Request): Promise<Response> {
       return apiError("retake_photo", capture.reason);
     }
 
+    // Every paid AI attempt counts, whether or not a report is stored (security audit 2026-12-07).
     const admin = getAdminClient();
-    const since = new Date(Date.now() - ONE_HOUR_MS).toISOString();
-    const { count, error: countError } = await admin
-      .from("reports")
-      .select("id", { count: "exact", head: true })
-      .eq("reporter_id", caller.userId)
-      .gte("created_at", since);
-    if (countError) {
-      return serverError("count recent reports", countError);
-    }
-    if ((count ?? 0) >= config.reportsPerUserPerHour) {
-      return apiError("rate_limited");
-    }
-
-    const { data: isReserved, error: reserveError } = await admin.rpc("reserve_ai_call", {
-      daily_cap: config.ai.dailyCallCap,
+    const { data: reservation, error: reserveError } = await admin.rpc("reserve_ai_attempt", {
+      p_user_id: caller.userId,
+      p_hourly_limit: config.reportsPerUserPerHour,
+      p_daily_cap: config.ai.dailyCallCap,
     });
     if (reserveError) {
-      return serverError("reserve AI call", reserveError);
+      return serverError("reserve AI attempt", reserveError);
     }
-    if (isReserved !== true) {
-      return apiError("ai_unavailable", "daily_cap_reached");
+    if (reservation === "user_limit") {
+      return apiError("rate_limited");
+    }
+    if (reservation !== "ok") {
+      return apiError("ai_unavailable");
     }
 
     let analysis;
@@ -75,7 +78,7 @@ export async function POST(request: Request): Promise<Response> {
     } catch (error) {
       if (error instanceof AiError) {
         console.error(`[api] vision analysis failed (${error.code})`, error.cause);
-        return apiError("ai_unavailable", error.code);
+        return apiError("ai_unavailable");
       }
       throw error;
     }

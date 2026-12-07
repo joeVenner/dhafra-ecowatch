@@ -10,10 +10,14 @@ export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MIN_IMAGE_BYTES = 1024;
 const JPEG_MAGIC = [0xff, 0xd8, 0xff] as const;
 
+/** A required numeric field: an empty string must fail, not coerce to 0. */
+const numberField = (min: number, max: number) =>
+  z.string().trim().min(1).transform(Number).pipe(z.number().finite().min(min).max(max));
+
 const fieldsSchema = z.object({
-  lat: z.coerce.number().min(-90).max(90),
-  lng: z.coerce.number().min(-180).max(180),
-  accuracy_m: z.coerce.number().min(0).max(100_000),
+  lat: numberField(-90, 90),
+  lng: numberField(-180, 180),
+  accuracy_m: numberField(0, 100_000),
   captured_at: z.iso.datetime({ offset: true }),
   ui_language: z.enum(["ar", "en"]),
   channel: z.enum(["web", "qr"]).default("web"),
