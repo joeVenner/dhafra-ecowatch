@@ -22,16 +22,43 @@ function getBrowserClient(): SupabaseClient {
   return client;
 }
 
-/** Returns a valid access token, signing in anonymously on first use. */
+let pendingSignIn: Promise<string> | null = null;
+
+const SIGN_IN_LOCK = "dhafra-anonymous-sign-in";
+
+async function signInOnce(supabase: SupabaseClient): Promise<string> {
+  // Another tab may be signing in at the same moment: take a cross-tab lock and check
+  // again for a session (shared via localStorage) before creating a new anonymous user.
+  if (typeof navigator !== "undefined" && navigator.locks) {
+    return navigator.locks.request(SIGN_IN_LOCK, async () => {
+      const { data } = await supabase.auth.getSession();
+      return data.session ? data.session.access_token : createAnonymousSession(supabase);
+    });
+  }
+  return createAnonymousSession(supabase);
+}
+
+async function createAnonymousSession(supabase: SupabaseClient): Promise<string> {
+  const { data: signedIn, error } = await supabase.auth.signInAnonymously();
+  if (error || !signedIn.session) {
+    throw new Error(`Anonymous sign-in failed: ${error?.message ?? "no session"}`);
+  }
+  return signedIn.session.access_token;
+}
+
+/**
+ * Returns a valid access token, signing in anonymously on first use.
+ * Concurrent first calls share one sign-in; otherwise each would create its own
+ * anonymous user, splitting one person's reports and points across accounts.
+ */
 export async function getAccessToken(): Promise<string> {
   const supabase = getBrowserClient();
   const { data } = await supabase.auth.getSession();
   if (data.session) {
     return data.session.access_token;
   }
-  const { data: signedIn, error } = await supabase.auth.signInAnonymously();
-  if (error || !signedIn.session) {
-    throw new Error(`Anonymous sign-in failed: ${error?.message ?? "no session"}`);
-  }
-  return signedIn.session.access_token;
+  pendingSignIn ??= signInOnce(supabase).finally(() => {
+    pendingSignIn = null;
+  });
+  return pendingSignIn;
 }
