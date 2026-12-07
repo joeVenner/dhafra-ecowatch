@@ -1,0 +1,110 @@
+import type { VisionAnalysis } from "@/lib/ai/schemas";
+import type { MessageKey } from "@/lib/i18n/messages";
+import type { Amount, BilingualText, PriorityLevel, WasteType } from "@/lib/rules/types";
+
+/** Typed browser calls to the report API, with errors mapped to translated messages. */
+
+export interface CaptureMeta {
+  readonly lat: number;
+  readonly lng: number;
+  readonly accuracyM: number;
+  readonly capturedAt: Date;
+  readonly uiLanguage: "ar" | "en";
+}
+
+export interface SubmitResult {
+  readonly reportId: string;
+  readonly analysis: VisionAnalysis;
+  readonly needsReview: boolean;
+  readonly isDemo: boolean;
+}
+
+export interface ConfirmInput {
+  readonly wastePresent: boolean;
+  readonly wasteTypes: readonly WasteType[];
+  readonly amount: Amount;
+  readonly useForTraining: boolean;
+}
+
+export interface ConfirmResult {
+  readonly spotId: string | null;
+  readonly merged: boolean;
+  readonly reportCount?: number;
+  readonly priority?: { readonly level: PriorityLevel; readonly reasons: readonly { readonly code: string; readonly text: BilingualText }[] };
+  readonly isHazard?: boolean;
+  readonly pointsAwarded: number;
+}
+
+export class ReportApiError extends Error {
+  constructor(readonly messageKey: MessageKey, readonly status: number) {
+    super(`Report API error ${status}: ${messageKey}`);
+    this.name = "ReportApiError";
+  }
+}
+
+/** Maps a server error code (and optional detail) to the message shown to the user. */
+export function messageForError(status: number, error: string | undefined, detail: string | undefined): MessageKey {
+  if (error === "retake_photo") {
+    switch (detail) {
+      case "capture_too_old":
+      case "capture_in_future":
+      case "invalid_capture_time":
+        return "errorTooOld";
+      case "gps_missing":
+      case "gps_inaccurate":
+        return "errorGps";
+      case "screen_or_print":
+        return "errorScreen";
+      case "too_blurry":
+        return "errorBlurry";
+      default:
+        return "errorRetake";
+    }
+  }
+  if (error === "rate_limited" || status === 429) {
+    return "errorRateLimited";
+  }
+  if (error === "ai_unavailable" || status === 503) {
+    return "errorAiUnavailable";
+  }
+  return "errorGeneric";
+}
+
+async function call<T>(input: string, init: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(input, init);
+  } catch {
+    throw new ReportApiError("errorNetwork", 0);
+  }
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const { error, detail } = (body ?? {}) as { error?: string; detail?: string };
+    throw new ReportApiError(messageForError(response.status, error, detail), response.status);
+  }
+  return body as T;
+}
+
+export function submitReport(token: string, photo: Blob, meta: CaptureMeta): Promise<SubmitResult> {
+  const form = new FormData();
+  form.append("image", photo, "photo.jpg");
+  form.append("lat", String(meta.lat));
+  form.append("lng", String(meta.lng));
+  form.append("accuracy_m", String(Math.round(meta.accuracyM * 10) / 10));
+  form.append("captured_at", meta.capturedAt.toISOString());
+  form.append("ui_language", meta.uiLanguage);
+  return call<SubmitResult>("/api/reports", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+}
+
+export function confirmReport(token: string, reportId: string, input: ConfirmInput): Promise<ConfirmResult> {
+  return call<ConfirmResult>(`/api/reports/${encodeURIComponent(reportId)}/confirm`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      waste_present: input.wastePresent,
+      waste_types: input.wasteTypes,
+      amount: input.amount,
+      use_for_training: input.useForTraining,
+    }),
+  });
+}
