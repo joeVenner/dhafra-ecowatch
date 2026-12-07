@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { captureFrame, useCamera } from "@/lib/camera/use-camera";
+import { captureBlurredPhoto } from "@/lib/camera/capture-blurred-photo";
+import { useCamera } from "@/lib/camera/use-camera";
 import { useLocation, type LocationFix } from "@/lib/camera/use-location";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import { LEVEL_LABELS, type MessageKey } from "@/lib/i18n/messages";
-import { fitWithin } from "@/lib/privacy/face-geometry";
-import { blurFacesInPlace, preloadFaceDetector, PrivacyError } from "@/lib/privacy/face-blur";
+import { preloadFaceDetector, PrivacyError } from "@/lib/privacy/face-blur";
 import { confirmReport, ReportApiError, submitReport, type ConfirmResult, type SubmitResult } from "@/lib/report/client-api";
 import { getAccessToken } from "@/lib/supabase/browser";
 import { HazardAlert } from "./hazard-alert";
@@ -16,9 +16,6 @@ import { PhotoWithBoxes } from "./photo-with-boxes";
 
 /** Mirrors the server default (MAX_GPS_ACCURACY_M); the server stays the authority. */
 const MAX_GPS_ACCURACY_M = 100;
-const MAX_PHOTO_SIDE = 1024;
-const JPEG_QUALITY = 0.8;
-
 type Step =
   | { readonly kind: "camera" }
   | { readonly kind: "working"; readonly message: MessageKey }
@@ -31,21 +28,6 @@ const primaryButton =
 const secondaryButton =
   "min-h-14 w-full rounded-2xl border-2 border-ink px-6 text-lg font-semibold text-ink focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const heading = "outline-none";
-
-function toJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
-  const size = fitWithin(canvas.width, canvas.height, MAX_PHOTO_SIDE);
-  const output = document.createElement("canvas");
-  output.width = size.width;
-  output.height = size.height;
-  const context = output.getContext("2d");
-  if (!context) {
-    return Promise.reject(new Error("Canvas 2D context unavailable"));
-  }
-  context.drawImage(canvas, 0, 0, size.width, size.height);
-  return new Promise((resolve, reject) =>
-    output.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("JPEG encoding failed"))), "image/jpeg", JPEG_QUALITY),
-  );
-}
 
 function sameLabels(a: EditableLabels, b: EditableLabels): boolean {
   return (
@@ -117,12 +99,7 @@ export function ReportFlow() {
     const at = fix;
     try {
       // Blur happens on the full-resolution frame, before any resize or upload.
-      const frame = captureFrame(video);
-      setStep({ kind: "working", message: "protectingPrivacy" });
-      await blurFacesInPlace(frame);
-      const photo = await toJpeg(frame);
-      frame.width = 0;
-      frame.height = 0;
+      const photo = await captureBlurredPhoto(video, () => setStep({ kind: "working", message: "protectingPrivacy" }));
       setStep({ kind: "working", message: "analysing" });
       const token = await getAccessToken();
       const submitted = await submitReport(token, photo, {
