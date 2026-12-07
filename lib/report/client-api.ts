@@ -87,6 +87,9 @@ export function messageForError(status: number, error: string | undefined, detai
         return "errorRetake";
     }
   }
+  if (error === "invalid_request" && detail === "no_speech") {
+    return "errorNoSpeech";
+  }
   if (error === "conflict" || status === 409) {
     return "errorConflict";
   }

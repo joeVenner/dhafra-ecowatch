@@ -64,6 +64,17 @@ export function SpotCard({ spot, distanceM, now, isBusy, onClaim, onRelease }: S
           {spot.status === "pending_review" && <p className="text-sm font-semibold">{t("awaitingReview")}</p>}
         </div>
       </div>
+      {spot.voiceNote && (
+        <blockquote className="rounded-xl border-s-4 border-ink bg-ink/5 p-3 text-sm">
+          <p className="font-semibold">
+            <span aria-hidden="true">🎙 </span>
+            {t("voiceFromReporter")}
+          </p>
+          <p className="text-xs">{t("voiceMachineTranslated")}</p>
+          {/* Shown in the responder's language when a translation exists; dir="auto" handles any script. */}
+          <p dir="auto">{(language === "ar" ? spot.voiceNote.ar : spot.voiceNote.en) ?? spot.voiceNote.original}</p>
+        </blockquote>
+      )}
       {spot.priorityReasons.length > 0 && (
         <ul className="flex flex-wrap gap-1">
           {spot.priorityReasons.map((reason, index) => (

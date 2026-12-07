@@ -4,6 +4,7 @@ import {
   VERIFY_SYSTEM_PROMPT,
   VISION_SYSTEM_PROMPT,
   VOICE_SLOTS_SYSTEM_PROMPT,
+  voiceSlotsUserText,
   verifyUserText,
   visionUserText,
 } from "./prompts";
@@ -170,7 +171,7 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
     extractVoiceSlots: ({ transcript }) =>
       structuredCall(config.textModel, "voice_slots", VOICE_SLOTS_JSON_SCHEMA, voiceSlotsSchema, [
         { role: "system", content: VOICE_SLOTS_SYSTEM_PROMPT },
-        { role: "user", content: transcript },
+        { role: "user", content: voiceSlotsUserText(transcript) },
       ]),
 
     transcribe: async ({ audio, mimeType }) => {

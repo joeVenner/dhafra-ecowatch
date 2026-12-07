@@ -22,7 +22,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
-    permissions: ["camera", "geolocation"],
+    permissions: ["camera", "microphone", "geolocation"],
     geolocation: TEST_LOCATION,
     locale: "en-GB",
   },

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { voiceNoteSchema } from "@/lib/voice/notes";
 import { sortWorklist } from "@/lib/rules/worklist";
 import { AMOUNTS, ANIMAL_RISKS, PRIORITY_LEVELS, SPOT_STATUSES, WASTE_TYPES } from "@/lib/rules/types";
 
@@ -34,6 +35,7 @@ export const worklistEntrySchema = z.object({
   isClaimedByMe: z.boolean(),
   canClaim: z.boolean(),
   canRelease: z.boolean(),
+  voiceNote: voiceNoteSchema.nullable().default(null),
 });
 export type WorklistEntry = z.infer<typeof worklistEntrySchema>;
 
