@@ -43,7 +43,7 @@ test("report to verified clean-up", async ({ browser, request }) => {
   expect(mine).toBeDefined();
   // Only public fields: no ids, people, photos or claim data.
   expect(Object.keys(mine ?? {}).sort()).toEqual(
-    ["amount", "animalRisk", "cleanedAt", "firstReportedAt", "lat", "lng", "priorityLevel", "reportCount", "status", "wasteTypes"].sort(),
+    ["amount", "animalRisk", "bagsFilled", "cleanedAt", "firstReportedAt", "kgRemoved", "lat", "lng", "priorityLevel", "reportCount", "status", "wasteTypes"].sort(),
   );
 
   // --- Responder signs in and claims ----------------------------------------------------

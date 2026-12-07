@@ -21,6 +21,8 @@ const envSchema = z.object({
   AI_DAILY_CALL_CAP: positiveInt.default(500),
   DEDUP_RADIUS_M: positiveInt.default(50),
   PUBLIC_LOCATION_DECIMALS: z.coerce.number().int().min(0).max(4).default(3),
+  // Server-side cache for public aggregates; 0 turns it off (end-to-end tests).
+  PUBLIC_CACHE_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
   MAX_GPS_ACCURACY_M: positiveInt.default(100),
   MAX_CAPTURE_AGE_S: positiveInt.default(120),
   REPORTS_PER_DEVICE_PER_HOUR: positiveInt.default(10),
@@ -42,6 +44,7 @@ export interface ServerConfig {
   };
   readonly dedupRadiusM: number;
   readonly publicLocationDecimals: number;
+  readonly publicCacheSeconds: number;
   readonly maxGpsAccuracyM: number;
   readonly maxCaptureAgeS: number;
   readonly reportsPerUserPerHour: number;
@@ -80,6 +83,7 @@ export function getServerConfig(): ServerConfig {
     },
     dedupRadiusM: env.DEDUP_RADIUS_M,
     publicLocationDecimals: env.PUBLIC_LOCATION_DECIMALS,
+    publicCacheSeconds: env.PUBLIC_CACHE_SECONDS,
     maxGpsAccuracyM: env.MAX_GPS_ACCURACY_M,
     maxCaptureAgeS: env.MAX_CAPTURE_AGE_S,
     reportsPerUserPerHour: env.REPORTS_PER_DEVICE_PER_HOUR,

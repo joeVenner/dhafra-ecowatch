@@ -48,6 +48,7 @@ const childEnv = {
   E2E_SUPABASE_URL: local.API_URL,
   E2E_SERVICE_ROLE_KEY: local.SERVICE_ROLE_KEY,
   DEMO_MODE: "true",
+  PUBLIC_CACHE_SECONDS: "0",
   RESPONDER_INVITE_CODE: "e2e-responder-code-0001",
   E2E_RESPONDER_CODE: "e2e-responder-code-0001",
   AI_API_KEY: "",
