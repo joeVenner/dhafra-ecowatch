@@ -83,6 +83,9 @@ export function messageForError(status: number, error: string | undefined, detai
         return "errorRetake";
     }
   }
+  if (error === "conflict" || status === 409) {
+    return "errorConflict";
+  }
   if (error === "forbidden" && detail === "wrong_code") {
     return "errorWrongCode";
   }

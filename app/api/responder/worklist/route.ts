@@ -1,0 +1,84 @@
+import { unstable_rethrow } from "next/navigation";
+import { buildWorklist, WORKLIST_FETCH_LIMIT, WORKLIST_STATUSES, type Coordinates, type SpotRow } from "@/lib/responders/worklist";
+import { getCaller, hasRole } from "@/lib/server/auth";
+import { apiError, serverError } from "@/lib/server/http";
+import { getAdminClient } from "@/lib/supabase/admin";
+
+/** Signed photo links last long enough to work the list (the page refreshes them), not to be shared around. */
+const PHOTO_URL_TTL_S = 15 * 60;
+
+interface DetailRow {
+  readonly id: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly photo_path: string | null;
+}
+
+/**
+ * GET /api/responder/worklist: active spots for responders, with exact coordinates.
+ * Exact locations never leave the server except through responder-only routes like this.
+ */
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const caller = await getCaller(request);
+    if (!caller) {
+      return apiError("unauthorized");
+    }
+    if (!hasRole(caller, ["responder", "admin"])) {
+      return apiError("forbidden");
+    }
+    const admin = getAdminClient();
+    const { data: rows, error: spotsError } = await admin
+      .from("spots")
+      .select(
+        "id, status, waste_types, amount, animal_risk, priority_level, priority_score, priority_reasons, is_hazard, needs_review, report_count, first_reported_at, claimed_by",
+      )
+      .in("status", [...WORKLIST_STATUSES])
+      .order("priority_score", { ascending: false })
+      .limit(WORKLIST_FETCH_LIMIT);
+    if (spotsError) {
+      return serverError("worklist spots", spotsError);
+    }
+    const spotRows = (rows ?? []) as SpotRow[];
+    if (spotRows.length === WORKLIST_FETCH_LIMIT) {
+      console.error("[api] worklist hit the fetch limit; lowest-score spots are not considered", WORKLIST_FETCH_LIMIT);
+    }
+    if (spotRows.length === 0) {
+      return Response.json({ spots: [], isTruncated: false });
+    }
+
+    const { data: details, error: detailsError } = await admin.rpc("worklist_details", { spot_ids: spotRows.map((row) => row.id) });
+    if (detailsError) {
+      return serverError("worklist details", detailsError);
+    }
+    const detailRows = (details ?? []) as DetailRow[];
+    const coordinates = new Map<string, Coordinates>(detailRows.map((d) => [d.id, { lat: d.lat, lng: d.lng }]));
+
+    const photoUrls = new Map<string, string>();
+    const paths = detailRows.flatMap((d) => (d.photo_path ? [d.photo_path] : []));
+    if (paths.length > 0) {
+      const { data: signed, error: signError } = await admin.storage.from("photos").createSignedUrls(paths, PHOTO_URL_TTL_S);
+      if (signError) {
+        // Photos are helpful, not essential: the list still works without them.
+        console.error("[api] worklist photo signing failed", signError);
+      } else {
+        const urlByPath = new Map((signed ?? []).filter((s) => s.signedUrl).map((s) => [s.path, s.signedUrl]));
+        for (const detail of detailRows) {
+          const url = detail.photo_path ? urlByPath.get(detail.photo_path) : undefined;
+          if (url) {
+            photoUrls.set(detail.id, url);
+          }
+        }
+      }
+    }
+
+    const { spots, skippedIds, isTruncated } = buildWorklist(spotRows, coordinates, photoUrls, caller.userId, caller.role === "admin");
+    if (skippedIds.length > 0) {
+      console.error("[api] worklist skipped malformed spots", skippedIds);
+    }
+    return Response.json({ spots, isTruncated });
+  } catch (error) {
+    unstable_rethrow(error);
+    return serverError("GET /api/responder/worklist", error);
+  }
+}
