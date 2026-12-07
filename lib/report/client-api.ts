@@ -1,6 +1,7 @@
-import type { VisionAnalysis } from "@/lib/ai/schemas";
+import { z } from "zod";
+import { visionAnalysisSchema, type VisionAnalysis } from "@/lib/ai/schemas";
 import type { MessageKey } from "@/lib/i18n/messages";
-import type { Amount, BilingualText, PriorityLevel, WasteType } from "@/lib/rules/types";
+import { PRIORITY_LEVELS, type Amount, type BilingualText, type PriorityLevel, type WasteType } from "@/lib/rules/types";
 
 /** Typed browser calls to the report API, with errors mapped to translated messages. */
 
@@ -34,6 +35,27 @@ export interface ConfirmResult {
   readonly isHazard?: boolean;
   readonly pointsAwarded: number;
 }
+
+const submitResultSchema = z.object({
+  reportId: z.string(),
+  analysis: visionAnalysisSchema,
+  needsReview: z.boolean(),
+  isDemo: z.boolean(),
+});
+
+const confirmResultSchema = z.object({
+  spotId: z.string().nullable(),
+  merged: z.boolean(),
+  reportCount: z.number().int().optional(),
+  priority: z
+    .object({
+      level: z.enum(PRIORITY_LEVELS),
+      reasons: z.array(z.object({ code: z.string(), text: z.object({ en: z.string(), ar: z.string() }) })),
+    })
+    .optional(),
+  isHazard: z.boolean().optional(),
+  pointsAwarded: z.number(),
+});
 
 export class ReportApiError extends Error {
   constructor(readonly messageKey: MessageKey, readonly status: number) {
@@ -70,7 +92,7 @@ export function messageForError(status: number, error: string | undefined, detai
   return "errorGeneric";
 }
 
-async function call<T>(input: string, init: RequestInit): Promise<T> {
+async function call<T>(input: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> {
   let response: Response;
   try {
     response = await fetch(input, init);
@@ -82,7 +104,13 @@ async function call<T>(input: string, init: RequestInit): Promise<T> {
     const { error, detail } = (body ?? {}) as { error?: string; detail?: string };
     throw new ReportApiError(messageForError(response.status, error, detail), response.status);
   }
-  return body as T;
+  // Validate at the boundary: a server or proxy surprise becomes a clear error, not a broken screen.
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    console.error("[report] unexpected API response", parsed.error);
+    throw new ReportApiError("errorGeneric", response.status);
+  }
+  return parsed.data;
 }
 
 export function submitReport(token: string, photo: Blob, meta: CaptureMeta): Promise<SubmitResult> {
@@ -93,7 +121,7 @@ export function submitReport(token: string, photo: Blob, meta: CaptureMeta): Pro
   form.append("accuracy_m", String(Math.round(meta.accuracyM * 10) / 10));
   form.append("captured_at", meta.capturedAt.toISOString());
   form.append("ui_language", meta.uiLanguage);
-  return call<SubmitResult>("/api/reports", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+  return call<SubmitResult>("/api/reports", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form }, submitResultSchema);
 }
 
 export function confirmReport(token: string, reportId: string, input: ConfirmInput): Promise<ConfirmResult> {
@@ -106,5 +134,5 @@ export function confirmReport(token: string, reportId: string, input: ConfirmInp
       amount: input.amount,
       use_for_training: input.useForTraining,
     }),
-  });
+  }, confirmResultSchema);
 }
