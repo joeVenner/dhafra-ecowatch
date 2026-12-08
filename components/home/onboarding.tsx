@@ -1,15 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 export const ONBOARDING_STORAGE_KEY = "dhafra.onboarding.done";
 
-const CARDS: readonly { readonly title: MessageKey; readonly body: MessageKey; readonly icon: string }[] = [
-  { title: "onboarding1Title", body: "onboarding1Body", icon: "📷" },
-  { title: "onboarding2Title", body: "onboarding2Body", icon: "✓" },
-  { title: "onboarding3Title", body: "onboarding3Body", icon: "♻" },
+const CARDS: readonly { readonly title: MessageKey; readonly body: MessageKey; readonly image: string }[] = [
+  { title: "onboarding1Title", body: "onboarding1Body", image: "/illustrations/onboard-photo.webp" },
+  { title: "onboarding2Title", body: "onboarding2Body", image: "/illustrations/onboard-map.webp" },
+  { title: "onboarding3Title", body: "onboarding3Body", image: "/illustrations/onboard-clean.webp" },
 ];
 
 const button =
@@ -68,9 +69,7 @@ export function Onboarding({ returnFocusTo }: { readonly returnFocusTo: RefObjec
     <section aria-label={t("onboardingLabel")} className="card screen-in flex flex-col gap-3 border-dashed p-4">
       <p className="text-sm font-semibold">{t("onboardingProgress", { current: index + 1, total: CARDS.length })}</p>
       <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-warn text-2xl font-bold text-ink">
-          {card.icon}
-        </span>
+        <Image src={card.image} width={640} height={640} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover sm:h-24 sm:w-24" />
         <div className="flex flex-col gap-1">
           <h2 ref={titleRef} tabIndex={-1} className="text-lg font-bold outline-none">
             {t(card.title)}

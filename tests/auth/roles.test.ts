@@ -19,6 +19,6 @@ describe("roles", () => {
   });
 
   it("sends each role to its own panel", () => {
-    expect(ROLES.map(homePathFor)).toEqual(["/me", "/work", "/supervise", "/admin"]);
+    expect(ROLES.map(homePathFor)).toEqual(["/me", "/console/work", "/console", "/console"]);
   });
 });

@@ -17,7 +17,10 @@ test("a worker admin assigns a spot and reviews doubtful items", async ({ browse
 
   const { page } = await newPerson(browser);
   await signIn(page, supervisor.email, supervisor.password);
-  await expect(page).toHaveURL(/\/supervise$/);
+  await expect(page).toHaveURL(/\/console$/);
+  // The overview counts what waits; its card opens the assign page.
+  await page.getByRole("link", { name: /spots without a worker/ }).click();
+  await expect(page).toHaveURL(/\/console\/assign$/);
   await expect(page.getByRole("heading", { name: "Spots to assign" })).toBeVisible();
 
   // Assign the new spot to the worker.
@@ -25,6 +28,7 @@ test("a worker admin assigns a spot and reviews doubtful items", async ({ browse
   await row.getByLabel("Assign to").selectOption(worker.userId);
   await row.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("main").getByRole("status").first()).toHaveText("Assignment saved.");
+  await page.getByRole("navigation", { name: "Console menu" }).getByRole("link", { name: "Team" }).click();
   const team = page.getByRole("region", { name: "Workers" });
   await expect(team.getByRole("listitem").filter({ hasText: worker.email })).toContainText("Assigned: 1");
   const db = adminClient();
@@ -32,7 +36,7 @@ test("a worker admin assigns a spot and reviews doubtful items", async ({ browse
 
   // The AI was unsure: the spot shows in the review queue; hiding takes two taps.
   await db.from("spots").update({ needs_review: true }).eq("id", spotId);
-  await page.reload();
+  await page.goto("/console/review");
   const card = page.getByRole("region", { name: "To review" }).locator(`[data-spot-id="${spotId}"]`);
   await expect(card).toContainText("The AI was unsure");
   await card.getByRole("button", { name: "Hide" }).click();

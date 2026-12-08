@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { LanguageToggle } from "@/components/language-toggle";
 import { getInsights } from "@/lib/insights/client-api";
 import type { Insights } from "@/lib/insights/aggregate";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import { WASTE_TYPE_LABELS, type MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
 import { BarList, ColumnChart } from "./bar-list";
-import { BrandMark } from "@/components/brand/brand-mark";
+import { SampleNote } from "./sample-note";
 
 type State =
   | { readonly kind: "loading" }
@@ -60,14 +59,7 @@ export function InsightsScreen() {
     new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
 
   return (
-    <main className="screen-in mx-auto flex min-h-dvh max-w-4xl flex-col gap-5 p-4">
-      <header className="flex items-center justify-between gap-4">
-        <Link href="/" className="flex min-h-12 items-center gap-2 text-lg font-bold underline-offset-4 hover:underline">
-          <BrandMark className="h-8 w-8" />
-          {t("appName")}
-        </Link>
-        <LanguageToggle />
-      </header>
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <h1 className="text-3xl font-extrabold">{t("insightsTitle")}</h1>
       <p className="text-base">{t("insightsIntro")}</p>
 
@@ -78,6 +70,9 @@ export function InsightsScreen() {
         </p>
       )}
 
+      {state.kind === "ready" && (
+        <SampleNote count={state.insights.totals.sampleSpots} />
+      )}
       {state.kind === "ready" && (
         <InsightsBody insights={state.insights} number={number} duration={duration} dayLabel={dayLabel} />
       )}
@@ -102,7 +97,7 @@ export function InsightsScreen() {
           {t("viewMap")}
         </Link>
       </footer>
-    </main>
+    </div>
   );
 }
 

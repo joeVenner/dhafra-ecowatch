@@ -15,6 +15,7 @@ const spot: PublicSpot = {
   cleanedAt: "2026-12-07T14:00:00Z",
   kgRemoved: 2.5,
   bagsFilled: null,
+  isSample: false,
 };
 
 describe("csvCell", () => {
@@ -37,7 +38,7 @@ describe("toCsv", () => {
   it("writes a header and one row per spot", () => {
     const lines = toCsv([spot]).trimEnd().split("\r\n");
     expect(lines[0]).toBe(EXPORT_COLUMNS.join(","));
-    expect(lines[1]).toBe("cleaned,23.041,53.796,plastic_bag;glass,small,high,high,2,2026-12-07,2026-12-07,2.5,");
+    expect(lines[1]).toBe("cleaned,23.041,53.796,plastic_bag;glass,small,high,high,2,2026-12-07,2026-12-07,2.5,,no");
   });
   it("writes only the header for no spots", () => {
     expect(toCsv([])).toBe(`${EXPORT_COLUMNS.join(",")}\r\n`);

@@ -33,10 +33,14 @@ export const insightsSchema = z.object({
     reports: countSchema,
     kgRemoved: z.number().nonnegative(),
     bagsFilled: countSchema,
+    /** How many of the spots are generated sample history (labelled on every page that shows totals). */
+    sampleSpots: countSchema,
   }),
   medianHoursToClean: z.number().nonnegative().nullable(),
   wasteTypes: z.array(z.object({ type: z.enum(WASTE_TYPES), count: countSchema })),
   reportsByDay: z.array(z.object({ date: z.string(), count: countSchema })),
+  /** Spots cleaned per UAE day, same days as reportsByDay (clean-up dates are already day-only). */
+  cleanedByDay: z.array(z.object({ date: z.string(), count: countSchema })),
   reportsByHour: z.array(countSchema).length(24),
   languages: z.record(z.enum(REPORT_LANGUAGES), countSchema),
   channels: z.record(z.enum(REPORT_CHANNELS), countSchema),
@@ -77,6 +81,7 @@ export function computeInsights(spots: readonly PublicSpot[], reports: readonly 
   let cleaned = 0;
   let kgRemoved = 0;
   let bagsFilled = 0;
+  let sampleSpots = 0;
   const hoursToClean: number[] = [];
   const wasteCounts = new Map<WasteType, number>();
 
@@ -88,6 +93,7 @@ export function computeInsights(spots: readonly PublicSpot[], reports: readonly 
     } else {
       inProgress += 1;
     }
+    sampleSpots += spot.isSample ? 1 : 0;
     kgRemoved += spot.kgRemoved ?? 0;
     bagsFilled += spot.bagsFilled ?? 0;
     if (spot.status === "cleaned" && spot.cleanedAt) {
@@ -105,6 +111,13 @@ export function computeInsights(spots: readonly PublicSpot[], reports: readonly 
   const dayCounts = new Map<string, number>();
   for (let offset = INSIGHTS_DAYS - 1; offset >= 0; offset -= 1) {
     dayCounts.set(uaeDateKey(new Date(now.getTime() - offset * DAY_MS)), 0);
+  }
+  const cleanedCounts = new Map([...dayCounts.keys()].map((key) => [key, 0]));
+  for (const spot of spots) {
+    const key = spot.status === "cleaned" && spot.cleanedAt ? spot.cleanedAt.slice(0, 10) : null;
+    if (key && cleanedCounts.has(key)) {
+      cleanedCounts.set(key, (cleanedCounts.get(key) ?? 0) + 1);
+    }
   }
   const reportsByHour: number[] = Array.from({ length: 24 }, () => 0);
   const languages = { ar: 0, en: 0, unknown: 0 };
@@ -140,12 +153,14 @@ export function computeInsights(spots: readonly PublicSpot[], reports: readonly 
       reports: reports.length,
       kgRemoved: round1(kgRemoved),
       bagsFilled,
+      sampleSpots,
     },
     medianHoursToClean: hours === null ? null : round1(hours),
     wasteTypes: [...wasteCounts.entries()]
       .map(([type, count]) => ({ type, count }))
       .sort((a, b) => b.count - a.count || WASTE_TYPES.indexOf(a.type) - WASTE_TYPES.indexOf(b.type)),
     reportsByDay: [...dayCounts.entries()].map(([date, count]) => ({ date, count })),
+    cleanedByDay: [...cleanedCounts.entries()].map(([date, count]) => ({ date, count })),
     reportsByHour,
     languages,
     channels,

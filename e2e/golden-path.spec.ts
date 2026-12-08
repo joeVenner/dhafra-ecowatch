@@ -44,7 +44,7 @@ test("report to verified clean-up", async ({ browser, request }) => {
   // Only public fields: no ids, people, photos or claim data.
   expect(mine?.firstReportedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/); // dates only, never times
   expect(Object.keys(mine ?? {}).sort()).toEqual(
-    ["amount", "animalRisk", "bagsFilled", "cleanedAt", "firstReportedAt", "kgRemoved", "lat", "lng", "priorityLevel", "reportCount", "status", "wasteTypes"].sort(),
+    ["amount", "animalRisk", "bagsFilled", "cleanedAt", "firstReportedAt", "isSample", "kgRemoved", "lat", "lng", "priorityLevel", "reportCount", "status", "wasteTypes"].sort(),
   );
 
   // --- Responder signs in and claims ----------------------------------------------------

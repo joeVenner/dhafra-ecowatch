@@ -25,7 +25,9 @@ function toMessage(error: unknown): MessageKey {
 }
 
 /** Responder worklist (US-5): sorted spots, distance from here, claim and release. */
-export function Worklist() {
+/** headingLevel: 1 on its own page (/responder), 2 under a console page title. */
+export function Worklist({ headingLevel = 1 }: { readonly headingLevel?: 1 | 2 } = {}) {
+  const Heading = headingLevel === 1 ? "h1" : "h2";
   const { t } = useI18n();
   const location = useLocation();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -96,9 +98,9 @@ export function Worklist() {
   return (
     <section aria-labelledby="worklist-heading" aria-busy={isLoading} className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
-        <h1 id="worklist-heading" className="text-3xl font-extrabold">
+        <Heading id="worklist-heading" className={headingLevel === 1 ? "text-3xl font-extrabold" : "text-2xl font-bold"}>
           {t("worklistTitle")}
-        </h1>
+        </Heading>
         <button
           type="button"
           onClick={() => void load()}

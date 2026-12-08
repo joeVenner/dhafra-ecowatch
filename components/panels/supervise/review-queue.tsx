@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/console/empty-state";
 import { useId, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -107,7 +108,7 @@ export function ReviewQueue({
         {t("reviewTitle")}
       </h2>
       {items.length === 0 ? (
-        <p>{t("reviewEmpty")}</p>
+        <EmptyState art="review" text={t("reviewEmpty")} />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {items.map((item) => (

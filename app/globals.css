@@ -62,17 +62,56 @@ body {
   }
 }
 
-/* Hero motion: a slow sun drift and a gentle pin bob. Stilled by the reduced-motion rule above. */
-@keyframes hero-drift {
-  50% {
-    transform: translateY(-6px);
+/* Generated hero art drifts very slowly; still for people who ask for less motion (rule above). */
+@keyframes hero-pan {
+  from {
+    transform: scale(1.06) translateX(1.5%);
+  }
+  to {
+    transform: scale(1.06) translateX(-1.5%);
   }
 }
 
-.hero-sun {
-  animation: hero-drift 7s ease-in-out infinite;
+.hero-pan {
+  animation: hero-pan 18s ease-in-out infinite alternate;
 }
 
-.hero-pin {
-  animation: hero-drift 3.5s ease-in-out infinite;
+/* The camel walks right to left in Arabic and left to right in English, facing its way. */
+@keyframes camel-walk {
+  from {
+    inset-inline-start: -140px;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
+
+@keyframes camel-bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.camel-walker {
+  inset-inline-start: 45%;
+  animation: camel-walk 28s linear -12s infinite;
+}
+
+.camel-bob {
+  animation: camel-bob 0.9s ease-in-out infinite;
+}
+
+[dir="rtl"] .camel-bob {
+  transform: scaleX(-1);
+  animation-name: camel-bob-rtl;
+}
+
+@keyframes camel-bob-rtl {
+  0%,
+  100% {
+    transform: scaleX(-1);
+  }
+  50% {
+    transform: scaleX(-1) translateY(-3px);
+  }
 }

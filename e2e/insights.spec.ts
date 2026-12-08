@@ -23,7 +23,7 @@ test("insights page and exports show public, anonymised data", async ({ browser,
   expect(csv.headers()["content-type"]).toContain("text/csv");
   expect(csv.headers()["content-disposition"]).toMatch(/attachment; filename="dhafra-ecowatch-spots-\d{4}-\d{2}-\d{2}\.csv"/);
   const lines = (await csv.text()).replace(/^﻿/, "").trimEnd().split("\r\n");
-  expect(lines[0]).toBe("status,lat,lng,waste_types,amount,animal_risk,priority_level,report_count,first_reported_on,cleaned_on,kg_removed,bags_filled");
+  expect(lines[0]).toBe("status,lat,lng,waste_types,amount,animal_risk,priority_level,report_count,first_reported_on,cleaned_on,kg_removed,bags_filled,is_sample");
   expect(lines.length).toBeGreaterThan(1);
   for (const line of lines.slice(1)) {
     const [, lat, lng] = line.split(",");

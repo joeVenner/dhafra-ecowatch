@@ -12,26 +12,34 @@ test("staff sign in to their own panel and sign out", async ({ browser }) => {
   const admin = await createStaff("admin");
   const worker = await createStaff("responder");
 
-  // Admin lands on the admin panel; the header shows the role and a sign-out button.
+  // Admin lands on the console overview; the menu lists every section.
   const adminPerson = await newPerson(browser);
   await signIn(adminPerson.page, admin.email, admin.password);
-  await expect(adminPerson.page).toHaveURL(/\/admin$/);
-  await expect(adminPerson.page.getByRole("heading", { name: "Admin", level: 1 })).toBeVisible();
-  await expect(adminPerson.page.getByRole("link", { name: "My panel: Admin" })).toBeVisible();
+  await expect(adminPerson.page).toHaveURL(/\/console$/);
+  await expect(adminPerson.page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+  const adminMenu = adminPerson.page.getByRole("navigation", { name: "Console menu" });
+  await expect(adminMenu.getByRole("link")).toHaveCount(8);
+  await expect(adminMenu.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
 
   // Signing out returns home and the header offers staff sign-in again.
   await adminPerson.page.getByRole("button", { name: "Sign out" }).click();
   await expect(adminPerson.page).toHaveURL(/\/$/);
   await expect(adminPerson.page.locator("header").getByRole("link", { name: "Staff sign-in" })).toBeVisible();
 
-  // A worker lands on the worker panel and is turned away from the admin panel.
+  // A worker lands on their work list, sees only worker sections and is turned away from admin pages.
   const workerPerson = await newPerson(browser);
   await signIn(workerPerson.page, worker.email, worker.password);
-  await expect(workerPerson.page).toHaveURL(/\/work$/);
-  await expect(workerPerson.page.getByRole("heading", { name: "My work" })).toBeVisible();
+  await expect(workerPerson.page).toHaveURL(/\/console\/work$/);
+  await expect(workerPerson.page.getByRole("heading", { name: "My work", level: 1 })).toBeVisible();
+  const workerMenu = workerPerson.page.getByRole("navigation", { name: "Console menu" });
+  await expect(workerMenu.getByRole("link")).toHaveCount(3);
+  await expect(workerMenu.getByRole("link", { name: "Accounts" })).toHaveCount(0);
+  // Old panel links still land in the console.
   await workerPerson.page.goto("/admin");
+  await expect(workerPerson.page).toHaveURL(/\/console$/);
+  await workerPerson.page.goto("/console/accounts");
   await expect(workerPerson.page.getByText("This page is for: Admin.")).toBeVisible();
-  await expect(workerPerson.page.getByRole("link", { name: "My panel", exact: true })).toHaveAttribute("href", "/work");
+  await expect(workerPerson.page.getByRole("link", { name: "My panel", exact: true })).toHaveAttribute("href", "/console/work");
 });
 
 test("wrong passwords, disabled accounts and visitors are kept out", async ({ browser }) => {
@@ -52,7 +60,9 @@ test("wrong passwords, disabled accounts and visitors are kept out", async ({ br
   // A visitor without an account sees who a panel is for and a sign-in link, never the panel.
   const visitor = await newPerson(browser);
   await visitor.page.goto("/supervise");
+  await expect(visitor.page).toHaveURL(/\/console\/review$/);
   await expect(visitor.page.getByText("This page is for: Worker admin, Admin.")).toBeVisible();
   await expect(visitor.page.getByRole("main").getByRole("link", { name: "Sign in" })).toBeVisible();
-  await expect(visitor.page.getByRole("heading", { name: "Team" })).toHaveCount(0);
+  await expect(visitor.page.getByRole("heading", { name: "Review", level: 1 })).toHaveCount(0);
+  await expect(visitor.page.getByRole("navigation", { name: "Console menu" }).getByRole("link")).toHaveCount(0);
 });
