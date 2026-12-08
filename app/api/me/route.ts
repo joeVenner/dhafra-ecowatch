@@ -1,15 +1,16 @@
 import { unstable_rethrow } from "next/navigation";
-import { getCaller } from "@/lib/server/auth";
+import { requireCaller } from "@/lib/server/auth";
 import { apiError, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 /** GET /api/me: the caller's own role, nickname and points. Never another user's. */
 export async function GET(request: Request): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request);
+    if (!access.ok) {
+      return access.response;
     }
+    const { caller } = access;
     const { data, error } = await getAdminClient()
       .from("profiles")
       .select("role, nickname, points")

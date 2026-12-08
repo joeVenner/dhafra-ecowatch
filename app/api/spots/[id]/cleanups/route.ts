@@ -8,7 +8,8 @@ import { parseCleanupForm } from "@/lib/cleanups/parse-cleanup-form";
 import { MAX_IMAGE_BYTES } from "@/lib/reports/parse-report-form";
 import { checkCapture } from "@/lib/rules/plausibility";
 import { getAiClient } from "@/lib/server/ai";
-import { getCaller, hasRole } from "@/lib/server/auth";
+import { WORKER_ROLES } from "@/lib/auth/roles";
+import { requireCaller } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/config";
 import { apiError, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -32,13 +33,11 @@ interface DetailRow {
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/spots/[id]/cleanups">): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request, WORKER_ROLES);
+    if (!access.ok) {
+      return access.response;
     }
-    if (!hasRole(caller, ["responder", "admin"])) {
-      return apiError("forbidden");
-    }
+    const { caller } = access;
     const { id: spotId } = await ctx.params;
     if (!uuidSchema.safeParse(spotId).success) {
       return apiError("not_found");
@@ -191,13 +190,11 @@ const AFTER_PHOTO_URL_TTL_S = 15 * 60;
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/spots/[id]/cleanups">): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request, WORKER_ROLES);
+    if (!access.ok) {
+      return access.response;
     }
-    if (!hasRole(caller, ["responder", "admin"])) {
-      return apiError("forbidden");
-    }
+    const { caller } = access;
     const { id: spotId } = await ctx.params;
     if (!uuidSchema.safeParse(spotId).success) {
       return apiError("not_found");

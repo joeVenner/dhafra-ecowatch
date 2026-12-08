@@ -3,7 +3,7 @@ import { PROMPT_VERSION } from "@/lib/ai/prompts";
 import { MAX_IMAGE_BYTES, parseReportForm, toEwktPoint } from "@/lib/reports/parse-report-form";
 import { aiPlausibilityAction, checkCapture } from "@/lib/rules/plausibility";
 import { getAiClient } from "@/lib/server/ai";
-import { getCaller } from "@/lib/server/auth";
+import { requireCaller } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/config";
 import { apiError, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -21,10 +21,11 @@ const MAX_BODY_BYTES = MAX_IMAGE_BYTES + 16 * 1024;
  */
 export async function POST(request: Request): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request);
+    if (!access.ok) {
+      return access.response;
     }
+    const { caller } = access;
 
     // Reject oversized bodies before buffering them; Next.js route handlers have no limit of their own.
     const contentLength = Number(request.headers.get("content-length"));

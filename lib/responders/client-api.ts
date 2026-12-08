@@ -1,11 +1,11 @@
 import { z } from "zod";
+import { ROLES, WORKER_ROLES, type Role } from "@/lib/auth/roles";
 import { callApi } from "@/lib/report/client-api";
 import { worklistResponseSchema, type WorklistEntry } from "./worklist";
 
 /** Browser calls for the caller's profile and responder sign-in. */
 
-const ROLES = ["reporter", "responder", "admin"] as const;
-export type Role = (typeof ROLES)[number];
+export type { Role } from "@/lib/auth/roles";
 
 const meSchema = z.object({ role: z.enum(ROLES), nickname: z.string().nullable(), points: z.number().int() });
 export type Me = z.infer<typeof meSchema>;
@@ -13,7 +13,7 @@ export type Me = z.infer<typeof meSchema>;
 const redeemSchema = z.object({ role: z.enum(ROLES) });
 
 export function isResponderRole(role: Role): boolean {
-  return role === "responder" || role === "admin";
+  return WORKER_ROLES.includes(role);
 }
 
 export function getMe(token: string): Promise<Me> {

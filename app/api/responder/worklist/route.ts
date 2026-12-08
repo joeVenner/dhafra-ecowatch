@@ -1,8 +1,9 @@
 import { unstable_rethrow } from "next/navigation";
 import { latestVoiceNotes, type VoiceNote, type VoiceNoteRow } from "@/lib/voice/notes";
 import { buildWorklist, WORKLIST_FETCH_LIMIT, WORKLIST_STATUSES, type Coordinates, type SpotRow } from "@/lib/responders/worklist";
-import { getCaller, hasRole } from "@/lib/server/auth";
-import { apiError, serverError } from "@/lib/server/http";
+import { REVIEW_ROLES, WORKER_ROLES } from "@/lib/auth/roles";
+import { requireCaller } from "@/lib/server/auth";
+import { serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 /** Signed photo links last long enough to work the list (the page refreshes them), not to be shared around. */
@@ -21,13 +22,11 @@ interface DetailRow {
  */
 export async function GET(request: Request): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request, WORKER_ROLES);
+    if (!access.ok) {
+      return access.response;
     }
-    if (!hasRole(caller, ["responder", "admin"])) {
-      return apiError("forbidden");
-    }
+    const { caller } = access;
     const admin = getAdminClient();
     const { data: rows, error: spotsError } = await admin
       .from("spots")
@@ -73,7 +72,7 @@ export async function GET(request: Request): Promise<Response> {
       }
     }
 
-    const { spots, skippedIds, isTruncated } = buildWorklist(spotRows, coordinates, photoUrls, caller.userId, caller.role === "admin");
+    const { spots, skippedIds, isTruncated } = buildWorklist(spotRows, coordinates, photoUrls, caller.userId, REVIEW_ROLES.includes(caller.role));
     if (skippedIds.length > 0) {
       console.error("[api] worklist skipped malformed spots", skippedIds);
     }

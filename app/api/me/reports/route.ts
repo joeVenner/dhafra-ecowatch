@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { MY_REPORTS_LIMIT, toMyReports, type MyReportRow } from "@/lib/me/reports";
-import { getCaller } from "@/lib/server/auth";
-import { apiError, serverError } from "@/lib/server/http";
+import { requireCaller } from "@/lib/server/auth";
+import { serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -10,10 +10,11 @@ import { getAdminClient } from "@/lib/supabase/admin";
  */
 export async function GET(request: Request): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request);
+    if (!access.ok) {
+      return access.response;
     }
+    const { caller } = access;
     const { data, error } = await getAdminClient()
       .from("reports")
       .select("created_at, spot:spots(status, waste_types, priority_level, report_count)")

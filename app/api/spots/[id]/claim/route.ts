@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { transition } from "@/lib/rules/state";
 import type { SpotStatus } from "@/lib/rules/types";
-import { getCaller, hasRole } from "@/lib/server/auth";
+import { REVIEW_ROLES, WORKER_ROLES } from "@/lib/auth/roles";
+import { requireCaller } from "@/lib/server/auth";
 import { apiError, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
 
@@ -16,13 +17,11 @@ const MAX_BODY_BYTES = 1024;
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/spots/[id]/claim">): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request, WORKER_ROLES);
+    if (!access.ok) {
+      return access.response;
     }
-    if (!hasRole(caller, ["responder", "admin"])) {
-      return apiError("forbidden");
-    }
+    const { caller } = access;
     const { id } = await ctx.params;
     if (!uuidSchema.safeParse(id).success) {
       return apiError("not_found");
@@ -50,7 +49,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/spots/[id]/
     if (!result.ok) {
       return apiError("conflict", "wrong_status");
     }
-    if (action === "release" && spot.claimed_by !== caller.userId && caller.role !== "admin") {
+    if (action === "release" && spot.claimed_by !== caller.userId && !REVIEW_ROLES.includes(caller.role)) {
       return apiError("forbidden", "not_your_claim");
     }
 
