@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { LanguageToggle } from "@/components/language-toggle";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import { LEVEL_LABELS, WASTE_TYPE_LABELS, type MessageKey } from "@/lib/i18n/messages";
 import { getPublicSpots } from "@/lib/public/client-api";
@@ -10,7 +9,7 @@ import { MARKER_STYLES, type MarkerKind } from "@/lib/public/marker";
 import { summarise, type PublicSpot } from "@/lib/public/spots";
 import { ReportApiError } from "@/lib/report/client-api";
 import { SpotMap } from "./spot-map";
-import { BrandMark } from "@/components/brand/brand-mark";
+import { SampleNote } from "@/components/insights/sample-note";
 
 type State =
   | { readonly kind: "loading" }
@@ -53,15 +52,9 @@ export function MapScreen() {
   const summary = state.kind === "ready" ? summarise(state.spots) : null;
 
   return (
-    <main className="screen-in mx-auto flex min-h-dvh max-w-4xl flex-col gap-5 p-4">
-      <header className="flex items-center justify-between gap-4">
-        <Link href="/" className="flex min-h-12 items-center gap-2 text-lg font-bold underline-offset-4 hover:underline">
-          <BrandMark className="h-8 w-8" />
-          {t("appName")}
-        </Link>
-        <LanguageToggle />
-      </header>
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <h1 className="text-3xl font-extrabold">{t("mapTitle")}</h1>
+      {state.kind === "ready" && <SampleNote count={state.spots.filter((spot) => spot.isSample).length} />}
       <p className="text-base">{t("mapIntro")}</p>
 
       {state.kind === "loading" && <p role="status">{t("loading")}</p>}
@@ -139,6 +132,6 @@ export function MapScreen() {
           {t("insightsLink")}
         </Link>
       </footer>
-    </main>
+    </div>
   );
 }

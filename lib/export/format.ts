@@ -29,6 +29,7 @@ export const EXPORT_COLUMNS = [
   "cleaned_on",
   "kg_removed",
   "bags_filled",
+  "is_sample",
 ] as const;
 
 type CellValue = string | number | null;
@@ -62,6 +63,7 @@ function exportRow(spot: PublicSpot): readonly CellValue[] {
     toExportDate(spot.cleanedAt),
     spot.kgRemoved,
     spot.bagsFilled,
+    spot.isSample ? "yes" : "no",
   ];
 }
 
@@ -97,6 +99,7 @@ export function toGeoJson(spots: readonly PublicSpot[]): GeoJsonFeatureCollectio
         cleaned_on: toExportDate(spot.cleanedAt),
         kg_removed: spot.kgRemoved,
         bags_filled: spot.bagsFilled,
+        is_sample: spot.isSample ? "yes" : "no",
       },
     })),
   };
