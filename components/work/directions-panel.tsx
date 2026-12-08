@@ -22,6 +22,9 @@ function DirectionsMap({ spot, here }: { readonly spot: WorklistEntry; readonly 
   const mapRef = useRef<LeafletMap | null>(null);
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
   const overlayRef = useRef<import("leaflet").LayerGroup | null>(null);
+  const lineRef = useRef<import("leaflet").Polyline | null>(null);
+  const dotRef = useRef<import("leaflet").CircleMarker | null>(null);
+  const hasFittedRef = useRef(false);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -61,11 +64,15 @@ function DirectionsMap({ spot, here }: { readonly spot: WorklistEntry; readonly 
       mapRef.current?.remove();
       mapRef.current = null;
       overlayRef.current = null;
+      lineRef.current = null;
+      dotRef.current = null;
     };
     // The map belongs to one spot; its position never changes while the page is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.id]);
 
+  // The worker moves while walking: update the line and dot in place, and fit the view only
+  // once (the first fix), so a worker who zooms the map is not snapped back on every fix.
   useEffect(() => {
     const L = leafletRef.current;
     const map = mapRef.current;
@@ -73,27 +80,40 @@ function DirectionsMap({ spot, here }: { readonly spot: WorklistEntry; readonly 
     if (!isReady || !L || !map || !overlay) {
       return;
     }
-    overlay.clearLayers();
     if (!here) {
+      overlay.clearLayers();
+      lineRef.current = null;
+      dotRef.current = null;
       return;
     }
-    L.polyline(
+    if (lineRef.current && dotRef.current) {
+      lineRef.current.setLatLngs([
+        [here.lat, here.lng],
+        [spot.lat, spot.lng],
+      ]);
+      dotRef.current.setLatLng([here.lat, here.lng]);
+      return;
+    }
+    lineRef.current = L.polyline(
       [
         [here.lat, here.lng],
         [spot.lat, spot.lng],
       ],
       { color: "#1c1917", weight: 3, dashArray: "6 8", interactive: false },
     ).addTo(overlay);
-    L.circleMarker([here.lat, here.lng], { radius: 8, color: "#ffffff", weight: 3, fillColor: "#1d4ed8", fillOpacity: 1 })
+    dotRef.current = L.circleMarker([here.lat, here.lng], { radius: 8, color: "#ffffff", weight: 3, fillColor: "#1d4ed8", fillOpacity: 1 })
       .bindTooltip(t("youAreHere"))
       .addTo(overlay);
-    map.fitBounds(
-      L.latLngBounds([
-        [here.lat, here.lng],
-        [spot.lat, spot.lng],
-      ]),
-      { padding: [36, 36], maxZoom: 15 },
-    );
+    if (!hasFittedRef.current) {
+      hasFittedRef.current = true;
+      map.fitBounds(
+        L.latLngBounds([
+          [here.lat, here.lng],
+          [spot.lat, spot.lng],
+        ]),
+        { padding: [36, 36], maxZoom: 15 },
+      );
+    }
   }, [isReady, here, spot.lat, spot.lng, t]);
 
   return <div ref={containerRef} role="region" aria-label={t("directionsMapLabel")} dir="ltr" className="isolate h-56 w-full overflow-hidden rounded-xl border border-line bg-sand-deep" />;
@@ -110,7 +130,7 @@ export function DirectionsPanel({ spot, location }: { readonly spot: WorklistEnt
   const [announcement, setAnnouncement] = useState("");
   const hereLat = location.status === "fix" ? location.fix.lat : null;
   const hereLng = location.status === "fix" ? location.fix.lng : null;
-  // Stable while the position is unchanged, so the map does not re-fit on every render.
+  // Stable while the position is unchanged, so the map is not redrawn on every render.
   const here = useMemo<LatLng | null>(() => (hereLat !== null && hereLng !== null ? { lat: hereLat, lng: hereLng } : null), [hereLat, hereLng]);
   const coordinates = `${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}`;
 
