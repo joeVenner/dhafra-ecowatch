@@ -23,6 +23,7 @@ describe("messageForError", () => {
     [409, "conflict", "last_admin", "errorLastAdmin"],
     [409, "conflict", undefined, "errorConflict"],
     [403, "forbidden", "cannot_change_self", "errorCannotChangeSelf"],
+    [400, "invalid_request", "invalid_assignee", "errorInvalidAssignee"],
     [403, "forbidden", "account_disabled", "errorAccountDisabled"],
     [403, "forbidden", "staff_account_required", "errorStaffAccountRequired"],
   ] as const)("maps %i %s/%s to %s", (status, error, detail, key) => {
