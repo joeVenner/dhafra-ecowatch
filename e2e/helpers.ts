@@ -22,10 +22,16 @@ export function adminClient(): SupabaseClient {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
-/** A fresh person: own browser context, so their own anonymous Supabase session. English UI. */
-export async function newPerson(browser: Browser): Promise<{ context: BrowserContext; page: Page }> {
+/**
+ * A fresh person: own browser context, so their own anonymous Supabase session. English UI.
+ * Onboarding is marked as seen unless a test asks for a true first visit.
+ */
+export async function newPerson(browser: Browser, options: { readonly isFirstVisit?: boolean } = {}): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext();
   await context.addInitScript(() => window.localStorage.setItem("dhafra.language", "en"));
+  if (!options.isFirstVisit) {
+    await context.addInitScript(() => window.localStorage.setItem("dhafra.onboarding.done", "1"));
+  }
   const page = await context.newPage();
   return { context, page };
 }
