@@ -10,6 +10,16 @@ describe("sample data plan", () => {
     expect(planDemo(NOW, 1)).not.toEqual(plan);
   });
 
+  it("keeps each spot's reports in order and before now, never piled onto the same minute", () => {
+    for (const spot of plan.spots) {
+      const times = spot.reports.map((report) => Date.parse(report.createdAt));
+      for (let index = 1; index < times.length; index += 1) {
+        expect(times[index]).toBeGreaterThan(times[index - 1]);
+      }
+      expect(Math.max(...times)).toBeLessThan(NOW.getTime());
+    }
+  });
+
   it("spreads spots over the window, never in the future", () => {
     expect(plan.spots).toHaveLength(DEMO_SPOT_COUNT);
     const oldest = NOW.getTime() - (DEMO_DAYS + 1) * 86_400_000;
