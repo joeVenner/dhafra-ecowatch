@@ -116,7 +116,8 @@ async function spotDetailResponse(request: Request, ctx: RouteContext<"/api/work
         .eq("spot_id", id)
         // Status changes only: assignment rows carry user ids in these columns.
         .in("to_status", [...SPOT_STATUSES])
-        .order("created_at", { ascending: false })
+        // Several changes can share a timestamp; the id keeps their real order.
+        .order("id", { ascending: false })
         .limit(SPOT_DETAIL_TIMELINE_LIMIT),
     ]);
     for (const [name, result] of [["details", details], ["reports", reports], ["cleanups", cleanups], ["audit", audit]] as const) {
