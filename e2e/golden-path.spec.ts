@@ -63,7 +63,7 @@ test("report to verified clean-up", async ({ browser, request }) => {
   await expect(card().getByText("Claimed by you")).toBeVisible();
 
   // --- First after photo: demo AI says "partial" → confirming reopens the spot -----------
-  await card().getByRole("link", { name: "Take after photo" }).click();
+  await card().getByRole("link", { name: "Photo proof" }).click();
   const afterCapture = responder.page.getByRole("button", { name: "Take photo" });
   await expect(afterCapture).toBeEnabled({ timeout: 60_000 });
   await responder.page.getByLabel("Bags filled (optional)").fill("2");
@@ -76,7 +76,7 @@ test("report to verified clean-up", async ({ browser, request }) => {
   // --- Second attempt: "cleaned" → confirm closes the spot ---------------------------------
   await responder.page.getByRole("link", { name: "Back to the worklist" }).click();
   await card().getByRole("button", { name: "I'll clean this" }).click();
-  await card().getByRole("link", { name: "Take after photo" }).click();
+  await card().getByRole("link", { name: "Photo proof" }).click();
   await expect(afterCapture).toBeEnabled({ timeout: 60_000 });
   await afterCapture.click();
   await expect(responder.page.getByRole("heading", { name: /Looks clean/ })).toBeVisible({ timeout: 60_000 });
