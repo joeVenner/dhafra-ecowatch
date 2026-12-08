@@ -60,7 +60,7 @@ export function MePanel() {
                   router.push("/");
                 });
               }}
-              className={`${secondaryButton} disabled:opacity-40`}
+              className={secondaryButton}
             >
               {t("signOut")}
             </button>

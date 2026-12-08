@@ -35,19 +35,22 @@ body {
   font-family: var(--font-sans);
 }
 
-h1,
-h2,
-h3 {
-  text-wrap: balance;
-}
+/* In the base layer so utilities such as tracking-* or text-nowrap still win. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 
-/* Tighter tracking for Latin headlines only: spacing breaks Arabic letter joins. */
-:lang(en) :is(h1, h2) {
-  letter-spacing: -0.015em;
-}
+  /* Tighter tracking for Latin headlines only: spacing breaks Arabic letter joins. */
+  :lang(en) :is(h1, h2) {
+    letter-spacing: -0.015em;
+  }
 
-p {
-  text-wrap: pretty;
+  p {
+    text-wrap: pretty;
+  }
 }
 
 [hidden] {
@@ -75,10 +78,12 @@ p {
   padding-inline: 1rem;
   border-radius: 0.625rem;
   border: 1px solid transparent;
+  padding-block: 0.5rem;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.25rem;
-  white-space: nowrap;
+  text-align: center;
+  text-wrap: balance;
   cursor: pointer;
   transition:
     background-color 150ms ease,
@@ -105,8 +110,10 @@ p {
   background: var(--color-ink);
   color: var(--color-sand);
   box-shadow: 0 1px 2px rgb(28 25 23 / 0.2);
-  &:hover {
-    background: var(--color-ink-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-ink-hover);
+    }
   }
 }
 
@@ -114,8 +121,10 @@ p {
   background: var(--color-leaf);
   color: white;
   box-shadow: 0 1px 2px rgb(20 83 45 / 0.25);
-  &:hover {
-    background: var(--color-leaf-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-leaf-hover);
+    }
   }
 }
 
@@ -123,25 +132,31 @@ p {
   background: var(--color-paper);
   border-color: var(--color-line-strong);
   color: var(--color-ink);
-  &:hover {
-    background: var(--color-sand-deep);
-    border-color: var(--color-ink);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sand-deep);
+      border-color: var(--color-ink);
+    }
   }
 }
 
 @utility btn-quiet {
   background: transparent;
   color: var(--color-ink);
-  &:hover {
-    background: rgb(28 25 23 / 0.06);
+  @media (hover: hover) {
+    &:hover {
+      background: rgb(28 25 23 / 0.06);
+    }
   }
 }
 
 @utility btn-danger {
   background: var(--color-danger);
   color: white;
-  &:hover {
-    background: #912018;
+  @media (hover: hover) {
+    &:hover {
+      background: #912018;
+    }
   }
 }
 
@@ -150,16 +165,23 @@ p {
   background: transparent;
   border-color: rgb(247 241 227 / 0.55);
   color: var(--color-sand);
-  &:hover {
-    background: rgb(247 241 227 / 0.1);
-    border-color: var(--color-sand);
+  /* The blue ring is under 3:1 on ink; sand is well above it. */
+  &:focus-visible {
+    outline-color: var(--color-sand);
+  }
+  @media (hover: hover) {
+    &:hover {
+      background: rgb(247 241 227 / 0.1);
+      border-color: var(--color-sand);
+    }
   }
 }
 
 @utility btn-sm {
   padding-inline: 0.75rem;
   font-size: 0.875rem;
-  @media (pointer: fine) {
+  /* Only where no touch pointer exists at all (touch laptops keep 44 px). */
+  @media not (any-pointer: coarse) {
     min-height: 2.25rem;
   }
 }
@@ -206,8 +228,10 @@ p {
   text-decoration-line: underline;
   text-decoration-color: rgb(28 25 23 / 0.35);
   text-underline-offset: 4px;
-  &:hover {
-    text-decoration-color: currentColor;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-color: currentColor;
+    }
   }
   &:focus-visible {
     outline: 3px solid var(--color-focus);

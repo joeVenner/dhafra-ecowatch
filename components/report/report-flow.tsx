@@ -176,7 +176,7 @@ export function ReportFlow() {
           <h1 id="camera-heading" className="sr-only">
             {t("reportWaste")}
           </h1>
-          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black shadow-[var(--shadow-lift)]">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black shadow-lift">
             <video ref={videoRef} playsInline muted autoPlay aria-hidden="true" className="h-full w-full object-cover" />
             {cameraStatus !== "ready" && (
               <p role="status" className="absolute inset-0 flex items-center justify-center p-6 text-center text-lg font-semibold text-white">

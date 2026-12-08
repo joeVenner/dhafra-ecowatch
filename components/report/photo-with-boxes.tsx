@@ -11,7 +11,7 @@ export function PhotoWithBoxes({ src, boxes, alt }: { readonly src: string; read
   const { t } = useI18n();
   return (
     // Boxes are positioned in image coordinates, so this frame is always left-to-right.
-    <figure dir="ltr" className="relative overflow-hidden rounded-2xl bg-black shadow-[var(--shadow-soft)]">
+    <figure dir="ltr" className="relative overflow-hidden rounded-2xl bg-black shadow-soft">
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL, not an optimisable asset */}
       <img src={src} alt={alt} className="block h-auto w-full" />
       <ul aria-label={t("aiSuggestion")}>

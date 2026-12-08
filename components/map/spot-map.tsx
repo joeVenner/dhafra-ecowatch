@@ -75,5 +75,5 @@ export function SpotMap({ spots, statusLabel }: { readonly spots: readonly Publi
     };
   }, [spots, language, t, statusLabel]);
 
-  return <div ref={containerRef} role="region" aria-label={t("mapTitle")} dir="ltr" className="h-[60dvh] min-h-80 w-full rounded-2xl border border-line shadow-[var(--shadow-soft)]" />;
+  return <div ref={containerRef} role="region" aria-label={t("mapTitle")} dir="ltr" className="h-[60dvh] min-h-80 w-full rounded-2xl border border-line shadow-soft" />;
 }

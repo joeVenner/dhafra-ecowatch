@@ -96,7 +96,7 @@ export function Onboarding({ returnFocusTo }: { readonly returnFocusTo: RefObjec
             hasInteracted.current = true;
             setIndex(index + 1);
           }}
-          className={`${button} bg-ink text-sand`}
+          className={`${button} btn-primary`}
         >
           {isLast ? t("onboardingDone") : t("onboardingNext")}
         </button>
