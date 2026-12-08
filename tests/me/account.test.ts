@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { saveAccountFailure, saveAccountSchema } from "@/lib/me/account";
+
+describe("saveAccountSchema", () => {
+  const valid = { email: "  Sara@Example.TEST ", password: "ten-chars!" };
+
+  it("normalises the email and accepts a 10-character password", () => {
+    expect(saveAccountSchema.parse(valid)).toEqual({ email: "sara@example.test", password: "ten-chars!" });
+  });
+
+  it.each([
+    ["a short password", { ...valid, password: "nine-char" }],
+    ["a password over 72 bytes", { ...valid, password: "ب".repeat(40) }],
+    ["a bad email", { ...valid, email: "not-an-email" }],
+    ["extra fields", { ...valid, role: "admin" }],
+  ])("refuses %s", (_label, input) => {
+    expect(saveAccountSchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe("saveAccountFailure", () => {
+  it.each([
+    [{ code: "email_exists", status: 422 }, "email_taken"],
+    [{ code: "weak_password", status: 422 }, "weak_password"],
+    [{ status: 429 }, "rate_limited"],
+    [{ code: "over_email_send_rate_limit" }, "rate_limited"],
+    [{ code: "something_else", status: 500 }, "failed"],
+  ] as const)("maps %o to %s", (error, failure) => {
+    expect(saveAccountFailure(error)).toBe(failure);
+  });
+});
