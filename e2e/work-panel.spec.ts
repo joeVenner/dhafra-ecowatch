@@ -14,7 +14,7 @@ test("a worker sees assigned spots first and their own numbers", async ({ browse
   await page.getByLabel("Email").fill(worker.email);
   await page.getByLabel("Password").fill(worker.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/work$/);
+  await expect(page).toHaveURL(/\/console\/work$/);
 
   // My numbers: one spot assigned now, nothing cleaned yet.
   const stats = page.getByRole("region", { name: "My numbers" });

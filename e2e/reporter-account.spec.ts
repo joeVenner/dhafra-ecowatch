@@ -49,7 +49,7 @@ test("a reporter saves their anonymous reports into an account and sees them on 
   await expect(reports.getByRole("listitem")).toHaveCount(1);
 
   // Sign out on that phone.
-  await other.page.locator("header").getByRole("button", { name: "Sign out" }).click();
+  await other.page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
   await expect(other.page).toHaveURL(/\/$/);
   await phone.context.close();
   await other.context.close();

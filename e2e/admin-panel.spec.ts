@@ -19,8 +19,13 @@ test("an admin creates, promotes and disables a staff account", async ({ browser
   const admin = await createStaff("admin");
   const { page } = await newPerson(browser);
   await signIn(page, admin.email, admin.password);
-  await expect(page.getByRole("heading", { name: "At a glance" })).toBeVisible();
-  await expect(page.getByText("Open spots")).toBeVisible();
+  await expect(page).toHaveURL(/\/console$/);
+  await expect(page.getByRole("region", { name: "At a glance" }).getByText("Open spots")).toBeVisible();
+
+  // Accounts live in their own console section, one tap from the menu.
+  const menu = page.getByRole("navigation", { name: "Console menu" });
+  await menu.getByRole("link", { name: "Accounts" }).click();
+  await expect(page.getByRole("heading", { name: "Accounts", level: 1 })).toBeVisible();
 
   // Create a worker with a generated temporary password.
   const email = `new-worker-${Date.now()}@example.test`;
@@ -57,15 +62,16 @@ test("an admin creates, promotes and disables a staff account", async ({ browser
   await expect(page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: email }) }).locator("span", { hasText: /^Worker admin$/ })).toBeVisible();
   expect(await (await request.get("/api/me", { headers: bearer(workerToken ?? "") })).json()).toMatchObject({ role: "supervisor" });
 
+  // Your own row has no controls.
+  const selfRow = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: admin.email }) });
+  await expect(selfRow.getByRole("button")).toHaveCount(0);
+
   // Every change is in the activity feed.
+  await menu.getByRole("link", { name: "Activity" }).click();
   const feed = page.getByRole("region", { name: "Recent activity" });
   // Emails are wrapped in Unicode isolate marks for right-to-left text.
   await expect(feed.getByText(`Role of \u2066${email}\u2069: Worker → Worker admin`)).toBeVisible();
   await expect(feed.getByText(`\u2066${email}\u2069: Disabled`)).toBeVisible();
-
-  // Your own row has no controls.
-  const selfRow = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: admin.email }) });
-  await expect(selfRow.getByRole("button")).toHaveCount(0);
 });
 
 test("only admins manage accounts, and never their own", async ({ request }) => {

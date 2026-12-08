@@ -58,3 +58,25 @@ test("in Arabic the page is right to left and Report waste is still in the first
   await expect(page.getByRole("link", { name: "بلّغ عن نفايات" })).toBeInViewport();
   await context.close();
 });
+
+test("on a phone the tab bar reaches every public page and marks the current one", async ({ browser }) => {
+  const { context, page } = await newPerson(browser);
+  await page.goto("/");
+  const tabs = page.getByRole("navigation", { name: "Main" });
+  await expect(tabs.getByRole("link")).toHaveCount(5);
+  await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+
+  await tabs.getByRole("link", { name: "Map" }).click();
+  await expect(page).toHaveURL(/\/map$/);
+  await expect(tabs.getByRole("link", { name: "Map" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Insights" }).click();
+  await expect(page).toHaveURL(/\/insights$/);
+  await tabs.getByRole("link", { name: "My account" }).click();
+  await expect(page).toHaveURL(/\/me$/);
+
+  // The camera flow keeps the whole screen: no tab bar there.
+  await tabs.getByRole("link", { name: "Report" }).click();
+  await expect(page).toHaveURL(/\/report$/);
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await context.close();
+});
