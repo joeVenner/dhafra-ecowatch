@@ -406,7 +406,7 @@ export function SpotDetailScreen() {
   return (
     <article
       aria-labelledby="spot-detail-heading"
-      className={`flex flex-col gap-6 lg:pb-0 ${hasActionBar ? "pb-32" : ""}`}
+      className={`flex flex-col gap-6 lg:pb-0 ${hasActionBar ? "pb-40" : ""}`}
     >
       {backLink}
       <header className="flex flex-col gap-3">
@@ -482,7 +482,7 @@ export function SpotDetailScreen() {
           {hasActionBar && (
             <section
               aria-label={t("spotActionsLabel")}
-              className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t border-line bg-paper/95 p-3 shadow-lift backdrop-blur lg:static lg:rounded-2xl lg:border lg:p-4 lg:shadow-soft"
+              className="fixed inset-x-0 bottom-0 z-20 md:start-60 flex flex-col gap-2 border-t border-line bg-paper/95 p-3 shadow-lift backdrop-blur lg:static lg:rounded-2xl lg:border lg:p-4 lg:shadow-soft"
             >
               {spot.status === "claimed" && (
                 <p className="text-sm font-semibold">

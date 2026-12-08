@@ -161,7 +161,7 @@ export function Worklist({ headingLevel = 1 }: { readonly headingLevel?: 1 | 2 }
                 type="button"
                 aria-pressed={view === option}
                 onClick={() => setView(option)}
-                className={`btn btn-sm min-h-10 px-3 ${view === option ? "bg-paper text-ink shadow-soft" : "btn-quiet text-muted"}`}
+                className={`btn btn-sm px-3 ${view === option ? "bg-paper text-ink shadow-soft" : "btn-quiet text-muted"}`}
               >
                 <Icon name={option === "list" ? "list" : "map"} className="h-4 w-4" />
                 {t(option === "list" ? "viewAsList" : "viewAsMap")}
