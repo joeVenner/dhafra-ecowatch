@@ -37,7 +37,11 @@ Build phase: 1 to 19 December 2026. Status on 8 December.
 | AI tools for staff: review triage, weekly briefing; smart clean-up route for workers | 15–18 Dec | Planned (cut first if behind) |
 | Final submission: MVP, proof, demo video | 19 Dec | Planned |
 
-**Roles.** Panels: `/work` (worker), `/supervise` (worker admin), `/admin` (admin), `/me` (my account). Anyone can report without an account. Reporters may create an optional account to keep their points on another phone. Staff sign in: a **worker** cleans spots, a **worker admin** assigns spots and reviews clean-ups, an **admin** manages staff accounts. Each role has its own panel; every action is checked on the server and audited.
+**Navigation.** Public pages share one bar (a bottom tab bar on phones): Home, Map, Report, Insights, My account. Staff work in one console, `/console`, whose menu shows only what their role may open: Overview, My work, Review, Assign, Team, Accounts, Activity, Analytics.
+
+**Sample data.** The demo database also holds generated sample history (`npm run seed:demo`, removable with `-- --remove`). Every sample spot is marked: pages that show totals say how many are samples, and downloads carry `is_sample`. Field-test results must be counted from real rows only (`is_demo = false`).
+
+**Roles.** Anyone can report without an account. Reporters may create an optional account to keep their points on another phone. Staff sign in: a **worker** cleans spots, a **worker admin** assigns spots and reviews clean-ups, an **admin** manages staff accounts. Each role has its own panel; every action is checked on the server and audited.
 
 The app is frozen for the field test on 11 December evening; the AI tools are built after it, so testers use a stable version.
 
@@ -65,7 +69,7 @@ npm run test:e2e      # end-to-end (Playwright): needs Docker and `npx supabase 
 npm run eval          # offline AI evaluation, see eval/README.md
 ```
 
-The end-to-end suite only ever runs against a local database and refuses any other. `SCREENSHOTS=1 npm run test:e2e -- screenshots` refreshes the proof screenshots in `docs/screenshots/` (English and Arabic, phone size).
+The end-to-end suite only ever runs against a local database and refuses any other. `SCREENSHOTS=1 npm run test:e2e -- screenshots` seeds sample data locally and refreshes the proof screenshots in `docs/screenshots/` (English and Arabic, phone size).
 
 ## Documentation
 

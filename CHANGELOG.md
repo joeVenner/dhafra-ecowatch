@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
+Tagged `field-test-2`.
+
+### Added
+- One navigation bar for public pages, with a bottom tab bar on phones (Home, Map, Report, Insights, My account).
+- Staff console at `/console` with a menu that depends on the role: Overview (headline numbers, 14-day reports vs clean-ups chart, what needs you), My work, Review, Assign, Team, Accounts, Activity, Analytics.
+- Generated illustrations (hero, onboarding cards, empty states, console header) and a walking camel; all motion stops for people who ask for reduced motion.
+- `npm run seed:demo`: sample reporters, workers and six weeks of history, every row marked as sample data and removable with `--remove`; refuses any non-local database unless its host is named.
+- Sample spots are labelled on the map, insights and console, and exports have an `is_sample` column.
+
+### Changed
+- `/admin`, `/supervise` and `/work` now open the matching console section.
+- Sign-out for reporter accounts moved to My account.
+
+### Fixed
+- A worker who joins with the invite code is recognised at once (the console no longer asks them to sign in).
+
+### Security
+- Real reports never merge into sample spots, so removing sample data cannot touch real reports or clean-ups; removal stops if real data is attached.
+
 ## [0.1.0] - 2026-12-08
 
 Tagged `field-test-1`: the version frozen for the first field test (12–13 Dec). Proof screenshots of every page and panel in English and Arabic are in `docs/screenshots/`.

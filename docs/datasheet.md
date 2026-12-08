@@ -12,6 +12,8 @@ Two datasets come out of Dhafra EcoWatch. This sheet describes both, following t
 
 ## A. Live reports
 
+> **Sample data (since 8 Dec).** The demo database also contains generated sample history (`spots.is_demo`, `reports.is_demo`, `cleanups.is_demo`; photos are generated images). Public totals state how many spots are samples, and exports mark them `is_sample = yes`. Field-test numbers must be computed from real rows only (`is_demo = false`); the offline evaluation set (part B) does not use the database.
+
 **Motivation.** To find where desert waste builds up, prioritise clean-ups by risk to camels,
 and measure how well the AI's suggestions match what people on the ground say.
 
