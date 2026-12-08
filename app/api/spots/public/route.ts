@@ -18,7 +18,7 @@ export async function GET(): Promise<Response> {
       { spots: spots.map(withPublicDates) },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30",
           "X-Content-Type-Options": "nosniff",
         },
       },

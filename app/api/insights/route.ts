@@ -42,7 +42,7 @@ export async function GET(): Promise<Response> {
   try {
     await connection();
     return Response.json(await cache.get(), {
-      headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600", "X-Content-Type-Options": "nosniff" },
+      headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30", "X-Content-Type-Options": "nosniff" },
     });
   } catch (error) {
     unstable_rethrow(error);
