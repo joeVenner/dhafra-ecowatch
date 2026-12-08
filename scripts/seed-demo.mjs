@@ -2,7 +2,8 @@
 /**
  * Fills the database with sample users, workers and six weeks of history, so the console,
  * map and insights have something to show in the hackathon demo. Every sample row is marked
- * `is_demo` (spots, reports, clean-ups) or `app_metadata.demo` (accounts).
+ * `is_demo` (spots, reports, clean-ups) or `app_metadata.demo` (accounts). Sample AI descriptions are
+ * stored with model "sample-data" and disappear with their reports (on delete cascade).
  *
  *   npm run seed:demo                           # local stack (refuses any other host)
  *   npm run seed:demo -- --remote=<host>        # another project: name its host exactly
@@ -15,7 +16,7 @@ import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { DEMO_AFTER_PHOTO, DEMO_PHOTOS, DEMO_REPORTER_COUNT, DEMO_SUPERVISOR_NAMES, DEMO_WORKER_NAMES, planDemo } from "../lib/demo/plan.ts";
+import { DEMO_AFTER_PHOTO, DEMO_AI_MODEL, DEMO_PHOTOS, DEMO_REPORTER_COUNT, DEMO_SUPERVISOR_NAMES, DEMO_WORKER_NAMES, planDemo } from "../lib/demo/plan.ts";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const EMAIL_DOMAIN = "example.com"; // reserved for examples (RFC 2606): never a real inbox
@@ -189,7 +190,23 @@ async function seed(db) {
       is_demo: true,
     })),
   );
-  for (const rows of chunks(reportRows)) await must(db.from("reports").insert(rows), "insert sample reports");
+  const reportIds = [];
+  for (const rows of chunks(reportRows)) {
+    const inserted = await must(db.from("reports").insert(rows).select("id"), "insert sample reports");
+    reportIds.push(...inserted.map((row) => row.id));
+  }
+
+  // What the AI "said" about each sample photo, so spot pages show a description like real reports do.
+  const analyses = plan.spots.flatMap((spot) => spot.reports);
+  const analysisRows = analyses.map((report, index) => ({
+    report_id: reportIds[index],
+    kind: "vision",
+    model: DEMO_AI_MODEL,
+    prompt_version: "sample",
+    output: report.ai,
+    created_at: report.createdAt,
+  }));
+  for (const rows of chunks(analysisRows)) await must(db.from("ai_analyses").insert(rows), "insert sample AI descriptions");
 
   const cleanupRows = plan.spots.flatMap((spot, index) =>
     spot.cleanup

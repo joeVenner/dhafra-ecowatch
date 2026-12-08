@@ -11,9 +11,21 @@ export const DEMO_DAYS = 42;
 export const DEMO_REPORTER_COUNT = 36;
 export const DEMO_WORKER_NAMES = ["salem", "hamdan", "mariam", "rashid", "aisha", "khalifa"] as const;
 export const DEMO_SUPERVISOR_NAMES = ["noura", "saeed"] as const;
-/** Sample photos uploaded once to the private bucket (scripts/seed-assets). The last one is "after". */
-export const DEMO_PHOTOS = ["demo/litter-1.jpg", "demo/litter-2.jpg", "demo/litter-3.jpg"] as const;
+/** Sample photos uploaded once to the private bucket (scripts/seed-assets), one or two per kind of waste. */
+export const DEMO_PHOTOS = [
+  "demo/litter-1.jpg",
+  "demo/litter-2.jpg",
+  "demo/litter-3.jpg",
+  "demo/litter-food.jpg",
+  "demo/litter-rope.jpg",
+  "demo/litter-glass.jpg",
+  "demo/litter-hazard.jpg",
+  "demo/litter-pile.jpg",
+] as const;
+/** The "after" photo every sample clean-up uses. */
 export const DEMO_AFTER_PHOTO = "demo/litter-4.jpg";
+/** Stored as the model name of sample AI outputs, so nobody mistakes them for real model output. */
+export const DEMO_AI_MODEL = "sample-data";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -29,17 +41,112 @@ const AREAS = [
   { name: "sila", lat: 24.03, lng: 51.76, weight: 1 },
 ] as const;
 
-const WASTE_MIX = [
-  ["plastic_bag", "plastic_bottle"],
-  ["plastic_bag", "food_waste"],
-  ["plastic_bottle", "metal_can"],
-  ["rope_or_net", "plastic_bag"],
-  ["construction_debris"],
-  ["food_waste", "metal_can", "plastic_bag"],
-  ["glass", "plastic_bottle"],
-  ["plastic_bag"],
-  ["hazardous", "other"],
-] as const;
+type DemoPhoto = (typeof DEMO_PHOTOS)[number];
+
+/** What a sample photo shows, with the short AI description the real vision model would write for it. */
+interface WasteMix {
+  readonly types: readonly string[];
+  readonly photos: readonly DemoPhoto[];
+  readonly hazard: "none" | "gas_canister";
+  readonly scene: "desert_open" | "campsite";
+  readonly titleEn: string;
+  readonly titleAr: string;
+  readonly reasonEn: string;
+  readonly reasonAr: string;
+}
+
+const WASTE_MIX: readonly WasteMix[] = [
+  {
+    types: ["plastic_bag", "plastic_bottle"],
+    photos: ["demo/litter-1.jpg"],
+    hazard: "none",
+    scene: "desert_open",
+    titleEn: "Plastic bottles and bags",
+    titleAr: "زجاجات وأكياس بلاستيكية",
+    reasonEn: "Plastic bottles and a torn bag lie on open sand near grazing land.",
+    reasonAr: "زجاجات بلاستيكية وكيس ممزق ملقاة على رمال مكشوفة قرب مناطق الرعي.",
+  },
+  {
+    types: ["plastic_bag", "food_waste"],
+    photos: ["demo/litter-food.jpg"],
+    hazard: "none",
+    scene: "campsite",
+    titleEn: "Food waste at an old campsite",
+    titleAr: "بقايا طعام في موقع تخييم",
+    reasonEn: "Leftover food, plates and a plastic bag were left beside a cold fire pit.",
+    reasonAr: "بقايا طعام وأطباق وكيس بلاستيكي تُركت بجانب موقد نار مطفأ.",
+  },
+  {
+    types: ["plastic_bottle", "metal_can"],
+    photos: ["demo/litter-2.jpg"],
+    hazard: "none",
+    scene: "desert_open",
+    titleEn: "Bottles and drink cans",
+    titleAr: "زجاجات وعلب مشروبات",
+    reasonEn: "Plastic bottles and metal cans are scattered across the sand.",
+    reasonAr: "زجاجات بلاستيكية وعلب معدنية متناثرة على الرمال.",
+  },
+  {
+    types: ["rope_or_net", "plastic_bag"],
+    photos: ["demo/litter-rope.jpg"],
+    hazard: "none",
+    scene: "desert_open",
+    titleEn: "Rope and plastic netting",
+    titleAr: "حبال وشباك بلاستيكية",
+    reasonEn: "A tangle of rope and netting is half buried where it could trap a camel's legs.",
+    reasonAr: "تشابك من الحبال والشباك نصف مدفون وقد يعلق بأرجل الإبل.",
+  },
+  {
+    types: ["construction_debris"],
+    photos: ["demo/litter-3.jpg"],
+    hazard: "none",
+    scene: "desert_open",
+    titleEn: "Dumped construction debris",
+    titleAr: "مخلفات بناء ملقاة",
+    reasonEn: "Bricks and broken blocks were dumped on the gravel plain.",
+    reasonAr: "طوب وكتل مكسورة أُلقيت على السهل الحصوي.",
+  },
+  {
+    types: ["food_waste", "metal_can", "plastic_bag"],
+    photos: ["demo/litter-pile.jpg"],
+    hazard: "none",
+    scene: "campsite",
+    titleEn: "Pile of rubbish bags",
+    titleAr: "كومة أكياس قمامة",
+    reasonEn: "Torn rubbish bags are spilling food packaging and cans onto the sand.",
+    reasonAr: "أكياس قمامة ممزقة تتسرب منها عبوات الطعام والعلب إلى الرمال.",
+  },
+  {
+    types: ["glass", "metal_can"],
+    photos: ["demo/litter-glass.jpg"],
+    hazard: "none",
+    scene: "desert_open",
+    titleEn: "Broken glass and cans",
+    titleAr: "زجاج مكسور وعلب",
+    reasonEn: "Glass bottles, one of them broken, lie with crushed cans on the sand.",
+    reasonAr: "زجاجات زجاجية إحداها مكسورة مع علب مسحوقة على الرمال.",
+  },
+  {
+    types: ["plastic_bag"],
+    photos: ["demo/litter-2.jpg", "demo/litter-1.jpg"],
+    hazard: "none",
+    scene: "desert_open",
+    titleEn: "Plastic bag caught in a shrub",
+    titleAr: "كيس بلاستيكي عالق في شجيرة",
+    reasonEn: "A plastic bag is snagged in a shrub where camels feed.",
+    reasonAr: "كيس بلاستيكي عالق في شجيرة تتغذى منها الإبل.",
+  },
+  {
+    types: ["hazardous", "other"],
+    photos: ["demo/litter-hazard.jpg"],
+    hazard: "gas_canister",
+    scene: "campsite",
+    titleEn: "Gas canister and batteries",
+    titleAr: "أسطوانة غاز وبطاريات",
+    reasonEn: "A gas canister, used batteries and burnt remains are a hazard; do not touch them.",
+    reasonAr: "أسطوانة غاز وبطاريات مستعملة وبقايا محترقة تشكل خطراً؛ لا تلمسها.",
+  },
+];
 
 export type DemoStatus = "open" | "claimed" | "pending_review" | "cleaned" | "flagged";
 export type DemoLevel = "low" | "medium" | "high" | "critical";
@@ -53,6 +160,26 @@ export interface DemoReport {
   readonly uiLanguage: "ar" | "en";
   readonly channel: "web" | "qr";
   readonly photo: string;
+  /** What the AI said about this photo (sample text, stored with model DEMO_AI_MODEL). */
+  readonly ai: DemoAiAnalysis;
+}
+
+/** Same shape as the real vision output (lib/ai/schemas.ts), so the app reads it the same way. */
+export interface DemoAiAnalysis {
+  readonly waste_present: true;
+  readonly plausibility: "ok";
+  readonly waste_types: readonly string[];
+  readonly hazard_detail: "none" | "gas_canister";
+  readonly amount: "small" | "medium" | "large";
+  readonly animal_risk: "low" | "medium" | "high";
+  readonly scene: "desert_open" | "campsite";
+  readonly lighting: "day";
+  readonly boxes: readonly [];
+  readonly confidence: "low" | "medium" | "high";
+  readonly title_en: string;
+  readonly title_ar: string;
+  readonly reason_en: string;
+  readonly reason_ar: string;
 }
 
 export interface DemoCleanup {
@@ -134,13 +261,16 @@ export function planDemo(now: Date, seed = 20261208): DemoPlan {
     const area = pick(areaPool);
     const lat = round(area.lat + between(-0.08, 0.08), 5);
     const lng = round(area.lng + between(-0.08, 0.08), 5);
-    const wasteTypes: readonly string[] = pick(WASTE_MIX);
+    const mix = pick(WASTE_MIX);
+    const wasteTypes = mix.types;
     const isHazard = wasteTypes.includes("hazardous");
     const animalRisk = wasteTypes.some((type) => type === "plastic_bag" || type === "rope_or_net") ? pick(["medium", "high", "high"] as const) : pick(["low", "low", "medium"] as const);
     const amount = pick(["small", "small", "medium", "medium", "large"] as const);
     const level: DemoLevel = isHazard ? "critical" : animalRisk === "high" ? "high" : amount === "large" ? "high" : animalRisk === "medium" ? "medium" : "low";
 
     const reportCount = 1 + Math.floor(random() ** 2.2 * 4);
+    // New open spots sometimes leave the AI unsure: those land in the review queue below.
+    const isUnsure = random() < 0.15;
     const reports: DemoReport[] = [];
     let last = first;
     for (let r = 0; r < reportCount; r += 1) {
@@ -156,7 +286,23 @@ export function planDemo(now: Date, seed = 20261208): DemoPlan {
         gpsAccuracyM: Math.round(between(4, 25)),
         uiLanguage: random() < 0.65 ? "ar" : "en",
         channel: random() < 0.88 ? "web" : "qr",
-        photo: pick(DEMO_PHOTOS),
+        photo: pick(mix.photos),
+        ai: {
+          waste_present: true,
+          plausibility: "ok",
+          waste_types: wasteTypes,
+          hazard_detail: mix.hazard,
+          amount,
+          animal_risk: animalRisk,
+          scene: mix.scene,
+          lighting: "day",
+          boxes: [],
+          confidence: isUnsure ? "low" : random() < 0.7 ? "high" : "medium",
+          title_en: mix.titleEn,
+          title_ar: mix.titleAr,
+          reason_en: mix.reasonEn,
+          reason_ar: mix.reasonAr,
+        },
       });
     }
 
@@ -197,7 +343,7 @@ export function planDemo(now: Date, seed = 20261208): DemoPlan {
     }
 
     // A few items wait for a worker admin: AI unsure on new reports, a doubtful clean-up.
-    const needsReview = (status === "open" && random() < 0.15) || (status === "cleaned" && ageDays < 6 && random() < 0.3);
+    const needsReview = (status === "open" && isUnsure) || (status === "cleaned" && ageDays < 6 && random() < 0.3);
 
     spots.push({
       lat,
