@@ -1,0 +1,44 @@
+import { z } from "zod";
+import { changeAccountSchema, changeOutcome } from "@/lib/admin/accounts";
+import { ADMIN_ROLES } from "@/lib/auth/roles";
+import { requireCaller } from "@/lib/server/auth";
+import { apiError, readJsonBody, serverError } from "@/lib/server/http";
+import { getAdminClient } from "@/lib/supabase/admin";
+
+const uuidSchema = z.uuid();
+const MAX_BODY_BYTES = 512;
+
+/**
+ * PATCH /api/admin/accounts/[id] { role?, isDisabled? }: changes one account. The database
+ * function refuses changes to yourself and losing the last active admin, and audits each change.
+ */
+export async function PATCH(request: Request, ctx: RouteContext<"/api/admin/accounts/[id]">): Promise<Response> {
+  try {
+    const access = await requireCaller(request, ADMIN_ROLES);
+    if (!access.ok) {
+      return access.response;
+    }
+    const { id } = await ctx.params;
+    if (!uuidSchema.safeParse(id).success) {
+      return apiError("not_found");
+    }
+    const body = await readJsonBody(request, changeAccountSchema, MAX_BODY_BYTES);
+    if (!body.ok) {
+      return body.response;
+    }
+    const { data, error } = await getAdminClient().rpc("admin_change_account", {
+      p_subject: id,
+      p_actor: access.caller.userId,
+      p_role: body.data.role ?? null,
+      p_disabled: body.data.isDisabled ?? null,
+      p_note: "admin panel",
+    });
+    if (error) {
+      return serverError("admin_change_account", error);
+    }
+    const outcome = changeOutcome(data);
+    return outcome.ok ? Response.json({ ok: true }) : apiError(outcome.code, outcome.detail);
+  } catch (error) {
+    return serverError("PATCH /api/admin/accounts/[id]", error);
+  }
+}
