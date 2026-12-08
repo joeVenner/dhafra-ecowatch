@@ -9,7 +9,7 @@ import type { Me } from "@/lib/responders/client-api";
 import { ROLE_LABEL_KEYS } from "./role-label";
 
 const button =
-  "inline-flex min-h-12 w-fit items-center rounded-xl bg-ink px-5 font-bold text-sand focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "btn btn-primary w-fit";
 
 /**
  * Shows a panel only to the roles it is for. This is a convenience for people: the API

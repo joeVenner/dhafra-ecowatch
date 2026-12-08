@@ -14,7 +14,7 @@ const CARDS: readonly { readonly title: MessageKey; readonly body: MessageKey; r
 ];
 
 const button =
-  "min-h-12 rounded-xl px-4 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "btn";
 
 function hasSeenOnboarding(): boolean {
   try {
@@ -96,7 +96,7 @@ export function Onboarding({ returnFocusTo }: { readonly returnFocusTo: RefObjec
             hasInteracted.current = true;
             setIndex(index + 1);
           }}
-          className={`${button} bg-ink text-sand`}
+          className={`${button} btn-primary`}
         >
           {isLast ? t("onboardingDone") : t("onboardingNext")}
         </button>

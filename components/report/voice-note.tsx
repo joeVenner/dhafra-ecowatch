@@ -7,6 +7,7 @@ import { ReportApiError } from "@/lib/report/client-api";
 import { getAccessToken } from "@/lib/supabase/browser";
 import { submitVoiceNote, type VoiceTranscript } from "@/lib/voice/client-api";
 import { MAX_VOICE_SECONDS } from "@/lib/voice/voice-form";
+import { Icon } from "@/components/nav/icons";
 
 type State =
   | { readonly kind: "idle" }
@@ -126,14 +127,14 @@ export function VoiceNote({ reportId }: { readonly reportId: string }) {
   };
 
   const button =
-    "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
+    "btn";
 
   if (state.kind === "done") {
     const translated = language === "ar" ? state.transcript.ar : state.transcript.en;
     return (
-      <section aria-labelledby="voice-heading" className="flex flex-col gap-2 rounded-2xl border-2 border-ink/20 p-4">
+      <section aria-labelledby="voice-heading" className="card flex flex-col gap-2 p-4">
         <h2 id="voice-heading" className="text-lg font-bold">
-          <span aria-hidden="true">✓ </span>
+          <Icon name="check" className="me-1 inline h-5 w-5 align-[-3px] text-leaf" />
           {t("voiceAdded")}
         </h2>
         <p className="text-sm font-semibold">{t("voiceYouSaid")}</p>
@@ -153,7 +154,7 @@ export function VoiceNote({ reportId }: { readonly reportId: string }) {
         : null;
 
   return (
-    <section aria-labelledby="voice-heading" className="flex flex-col gap-3 rounded-2xl border-2 border-ink/20 p-4">
+    <section aria-labelledby="voice-heading" className="card flex flex-col gap-3 p-4">
       <h2 id="voice-heading" className="text-lg font-bold">
         {t("voiceTitle")}
       </h2>
@@ -165,8 +166,8 @@ export function VoiceNote({ reportId }: { readonly reportId: string }) {
             <span aria-hidden="true" className="me-2 inline-block h-3 w-3 animate-pulse rounded-full bg-danger motion-reduce:animate-none" />
             {t("voiceRecording", { seconds: state.seconds, max: MAX_VOICE_SECONDS })}
           </p>
-          <button type="button" onClick={() => recorderRef.current?.stop()} className={`${button} bg-danger text-white`}>
-            <span aria-hidden="true">■</span>
+          <button type="button" onClick={() => recorderRef.current?.stop()} className={`${button} btn-danger`}>
+            <Icon name="stop" className="h-4 w-4" />
             {t("voiceStop")}
           </button>
         </>
@@ -175,9 +176,9 @@ export function VoiceNote({ reportId }: { readonly reportId: string }) {
           type="button"
           onClick={() => void start()}
           disabled={state.kind === "sending"}
-          className={`${button} border-2 border-ink`}
+          className={`${button} btn-secondary`}
         >
-          <span aria-hidden="true">🎙</span>
+          <Icon name="mic" className="h-5 w-5" />
           {clip ? t("voiceRetry") : t("voiceRecord")}
         </button>
       )}
@@ -194,7 +195,7 @@ export function VoiceNote({ reportId }: { readonly reportId: string }) {
             onClick={() => void send(clip.audio, clip.url)}
             disabled={state.kind === "sending"}
             aria-busy={state.kind === "sending"}
-            className={`${button} bg-ink text-sand`}
+            className={`${button} btn-primary`}
           >
             {state.kind === "sending" ? t("voiceSending") : t("voiceSend")}
           </button>
@@ -202,7 +203,7 @@ export function VoiceNote({ reportId }: { readonly reportId: string }) {
       )}
 
       {state.kind === "error" && (
-        <p role="alert" className="rounded-lg border-2 border-danger p-3 font-semibold text-danger">
+        <p role="alert" className="rounded-lg border border-danger/40 bg-danger/[0.06] px-3 py-2.5 text-sm font-semibold text-danger">
           {t(state.message)}
         </p>
       )}

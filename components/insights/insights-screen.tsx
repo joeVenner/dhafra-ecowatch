@@ -77,23 +77,23 @@ export function InsightsScreen() {
         <InsightsBody insights={state.insights} number={number} duration={duration} dayLabel={dayLabel} />
       )}
 
-      <section aria-labelledby="download-heading" className="flex flex-col gap-3 rounded-2xl border-2 border-ink/30 p-4">
+      <section aria-labelledby="download-heading" className="card flex flex-col gap-3 p-5">
         <h2 id="download-heading" className="text-lg font-bold">
           {t("downloadTitle")}
         </h2>
         <p className="text-sm">{t("downloadNote")}</p>
         <div className="flex flex-wrap gap-3">
-          <a href="/api/export.csv" download className="inline-flex min-h-12 items-center rounded-full bg-ink px-5 font-bold text-sand focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <a href="/api/export.csv" download className="btn btn-primary">
             {t("downloadCsv")}
           </a>
-          <a href="/api/export.geojson" download className="inline-flex min-h-12 items-center rounded-full border-2 border-ink px-5 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <a href="/api/export.geojson" download className="btn btn-secondary">
             {t("downloadGeoJson")}
           </a>
         </div>
       </section>
 
       <footer className="flex flex-wrap gap-6 pb-4">
-        <Link href="/map" className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4">
+        <Link href="/map" className="link inline-flex min-h-11 items-center">
           {t("viewMap")}
         </Link>
       </footer>

@@ -10,7 +10,7 @@ import { getMe } from "@/lib/responders/client-api";
 import { signInWithPassword, signOut } from "@/lib/supabase/browser";
 
 const field =
-  "min-h-12 rounded-xl border-2 border-ink bg-white px-3 text-base focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "field";
 
 /** Email + password sign-in. Each person lands on their own panel; there is no redirect parameter to abuse. */
 export function LoginScreen() {
@@ -98,7 +98,7 @@ export function LoginScreen() {
             type="submit"
             // aria-disabled, not disabled: a disabled button drops keyboard focus to the page body.
             aria-disabled={isBusy || email.trim() === "" || password === ""}
-            className="min-h-14 rounded-2xl bg-ink px-6 text-xl font-bold text-sand focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40"
+            className="btn btn-primary btn-lg"
           >
             {isBusy ? t("signingIn") : t("signInButton")}
           </button>

@@ -86,8 +86,8 @@ function AccountRow({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-ink/10 px-3 py-1 text-sm font-bold">{t(ROLE_LABEL_KEYS[account.role])}</span>
-          <span className={`rounded-full px-3 py-1 text-sm font-bold ${account.isDisabled ? "bg-danger text-white" : "bg-leaf text-white"}`}>
+          <span className="chip bg-ink/[0.08] text-ink">{t(ROLE_LABEL_KEYS[account.role])}</span>
+          <span className={`chip ${account.isDisabled ? "bg-danger text-white" : "bg-leaf text-white"}`}>
             {account.isDisabled ? t("statusDisabled") : t("statusActive")}
           </span>
         </div>

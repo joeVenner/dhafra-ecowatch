@@ -11,6 +11,7 @@ import { formatAge } from "@/lib/responders/format";
 import { ReportApiError } from "@/lib/report/client-api";
 import { getMe } from "@/lib/responders/client-api";
 import { getExistingAccessToken } from "@/lib/supabase/browser";
+import { Icon, type IconName } from "@/components/nav/icons";
 
 type Activity =
   | { readonly kind: "none" }
@@ -18,11 +19,11 @@ type Activity =
   | { readonly kind: "ready"; readonly points: number; readonly reports: readonly MyReport[]; readonly loadedAt: Date; readonly isAnonymous: boolean };
 
 // Text and a symbol for each status, so the state never depends on colour alone.
-const STATUS_DISPLAY: Readonly<Record<MyReportStatus, { readonly key: MessageKey; readonly symbol: string; readonly className: string }>> = {
-  open: { key: "statusOpen", symbol: "•", className: "bg-warn text-ink" },
-  in_progress: { key: "statusInProgress", symbol: "⟳", className: "bg-ink text-sand" },
-  cleaned: { key: "statusCleaned", symbol: "✓", className: "bg-leaf text-white" },
-  checking: { key: "statusChecking", symbol: "?", className: "bg-ink/15 text-ink" },
+const STATUS_DISPLAY: Readonly<Record<MyReportStatus, { readonly key: MessageKey; readonly icon: IconName; readonly className: string }>> = {
+  open: { key: "statusOpen", icon: "clock", className: "bg-warn text-ink" },
+  in_progress: { key: "statusInProgress", icon: "refresh", className: "bg-ink text-sand" },
+  cleaned: { key: "statusCleaned", icon: "check", className: "bg-leaf text-white" },
+  checking: { key: "statusChecking", icon: "info", className: "bg-ink/10 text-ink" },
 };
 
 const LIST_SEPARATOR = { en: ", ", ar: "، " } as const;
@@ -76,7 +77,7 @@ export function MyActivity() {
   }
 
   return (
-    <section aria-labelledby="my-activity-title" className="flex flex-col gap-4 rounded-2xl border-2 border-ink/15 p-4">
+    <section aria-labelledby="my-activity-title" className="card flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="my-activity-title" className="text-xl font-bold">
           {t("yourReports")}
@@ -102,8 +103,8 @@ export function MyActivity() {
                     {report.reportCount > 1 ? ` · ${t("reportsHere", { count: report.reportCount })}` : null}
                   </p>
                 </div>
-                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-bold ${status.className}`}>
-                  <span aria-hidden="true">{status.symbol}</span>
+                <span className={`chip shrink-0 ${status.className}`}>
+                  <Icon name={status.icon} className="h-3.5 w-3.5" />
                   {t(status.key)}
                 </span>
               </li>
@@ -114,7 +115,7 @@ export function MyActivity() {
       {activity.isAnonymous && pathname !== "/me" && (
         <Link
           href="/me"
-          className="inline-flex min-h-12 w-fit items-center rounded-xl border-2 border-ink px-4 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="btn btn-secondary w-fit"
         >
           {t("savePromptLink")}
         </Link>

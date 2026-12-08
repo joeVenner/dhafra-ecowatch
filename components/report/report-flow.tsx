@@ -14,6 +14,7 @@ import { HazardAlert } from "./hazard-alert";
 import { LabelEditor, type EditableLabels } from "./label-editor";
 import { VoiceNote } from "./voice-note";
 import { PhotoWithBoxes } from "./photo-with-boxes";
+import { Icon } from "@/components/nav/icons";
 
 /** Mirrors the server default (MAX_GPS_ACCURACY_M); the server stays the authority. */
 const MAX_GPS_ACCURACY_M = 100;
@@ -25,9 +26,9 @@ type Step =
   | { readonly kind: "error"; readonly message: MessageKey };
 
 const primaryButton =
-  "min-h-14 w-full rounded-2xl bg-ink px-6 text-xl font-bold text-sand disabled:opacity-40 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "btn btn-primary btn-lg w-full";
 const secondaryButton =
-  "min-h-14 w-full rounded-2xl border-2 border-ink px-6 text-lg font-semibold text-ink focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "btn btn-secondary btn-lg w-full";
 const heading = "outline-none";
 
 function sameLabels(a: EditableLabels, b: EditableLabels): boolean {
@@ -175,7 +176,7 @@ export function ReportFlow() {
           <h1 id="camera-heading" className="sr-only">
             {t("reportWaste")}
           </h1>
-          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border-2 border-ink bg-black">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black shadow-lift">
             <video ref={videoRef} playsInline muted autoPlay aria-hidden="true" className="h-full w-full object-cover" />
             {cameraStatus !== "ready" && (
               <p role="status" className="absolute inset-0 flex items-center justify-center p-6 text-center text-lg font-semibold text-white">
@@ -189,13 +190,13 @@ export function ReportFlow() {
             {fix && !isFixGood && t("locationPoor", { accuracy: Math.round(fix.accuracyM) })}
             {fix && isFixGood && (
               <>
-                <span aria-hidden="true">✓ </span>
+                <Icon name="check" className="me-1 inline h-4 w-4 align-[-2px]" />
                 {t("locationReady", { accuracy: Math.round(fix.accuracyM) })}
               </>
             )}
           </p>
           <button type="button" onClick={() => void capture()} disabled={!canCapture} className={primaryButton}>
-            <span aria-hidden="true">📷 </span>
+            <Icon name="camera" className="h-5 w-5" />
             {t("capture")}
           </button>
           <p className="text-sm">{t("privacyNote")}</p>
@@ -215,7 +216,7 @@ export function ReportFlow() {
             <h1 id="review-heading" ref={headingRef} tabIndex={-1} className={`text-2xl font-extrabold ${heading}`}>
               {language === "ar" ? step.submitted.analysis.title_ar : step.submitted.analysis.title_en}
             </h1>
-            <span className="rounded-full bg-warn px-3 py-1 text-sm font-bold text-ink">{t("aiSuggestion")}</span>
+            <span className="chip w-fit bg-warn text-ink">{t("aiSuggestion")}</span>
           </div>
           {step.submitted.isDemo && <p className="rounded-lg bg-ink/10 p-2 text-sm font-semibold">{t("demoBadge")}</p>}
           <PhotoWithBoxes src={step.photoUrl} boxes={step.submitted.analysis.boxes} alt={t("photoAlt")} />
@@ -233,7 +234,7 @@ export function ReportFlow() {
             {t("keepForTraining")}
           </label>
           {step.error && (
-            <p role="alert" className="rounded-lg border-2 border-danger p-3 font-semibold text-danger">
+            <p role="alert" className="rounded-lg border border-danger/40 bg-danger/[0.06] px-3 py-2.5 text-sm font-semibold text-danger">
               {t(step.error)}
             </p>
           )}
@@ -244,7 +245,7 @@ export function ReportFlow() {
               amount: step.submitted.analysis.amount,
             }) ? (
               <>
-                <span aria-hidden="true">✓ </span>
+                <Icon name="check" className="me-1 inline h-4 w-4 align-[-2px]" />
                 {t("correct")}
               </>
             ) : (
@@ -267,13 +268,13 @@ export function ReportFlow() {
                 : t("thanksNew")}
           </p>
           {step.result.priority && (
-            <div className="rounded-2xl border-2 border-ink p-4 text-start">
+            <div className="card p-4 text-start">
               <p className="text-lg font-bold">
                 {t("priority")}: {LEVEL_LABELS[step.result.priority.level][language]}
               </p>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {step.result.priority.reasons.map((reason) => (
-                  <li key={reason.code} className="rounded-full bg-ink/10 px-3 py-1 text-sm font-semibold">
+                  <li key={reason.code} className="chip bg-ink/[0.06] font-medium">
                     {reason.text[language]}
                   </li>
                 ))}

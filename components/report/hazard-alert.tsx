@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n/i18n-provider";
+import { Icon } from "@/components/nav/icons";
 
 /**
  * Full-screen safety message for hazardous waste (US-9). Never asks anyone to handle it.
@@ -37,9 +38,7 @@ export function HazardAlert({ onClose }: { readonly onClose: () => void }) {
       aria-describedby="hazard-body"
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-danger p-8 text-center text-white"
     >
-      <div aria-hidden="true" className="text-8xl">
-        ⚠
-      </div>
+      <Icon name="hazard" className="h-24 w-24" />
       <h2 id="hazard-title" className="text-4xl font-extrabold">
         {t("hazardTitle")}
       </h2>
@@ -50,7 +49,7 @@ export function HazardAlert({ onClose }: { readonly onClose: () => void }) {
         ref={buttonRef}
         type="button"
         onClick={onClose}
-        className="min-h-14 rounded-full bg-white px-10 text-lg font-bold text-danger focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-white"
+        className="btn btn-lg bg-white px-10 text-danger hover:bg-sand focus-visible:outline-white"
       >
         {t("understood")}
       </button>
