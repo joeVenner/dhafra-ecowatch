@@ -36,6 +36,8 @@ export type IconName =
   | "mic"
   | "stop"
   | "eyeoff"
+  | "pause"
+  | "play"
   | "up"
   | "down"
   | "minus"
@@ -78,4 +80,6 @@ export const ICON_PATHS: Readonly<Record<IconName, string>> = {
   minus: "M6 12h12",
   star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z",
   eyeoff: "M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6-.4.9-1.3 2.2-2.6 3.4M6.3 7.6C4.6 8.8 3.3 10.5 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.9-.4 4.1-.9M9.9 10a3 3 0 0 0 4.1 4.1",
+  pause: "M9 6v12M15 6v12",
+  play: "M8 5.5v13l10.5-6.5z",
 };

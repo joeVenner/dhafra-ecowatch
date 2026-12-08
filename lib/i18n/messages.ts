@@ -55,6 +55,14 @@ const en = {
   stepClean: "A clean-up crew goes there and proves it with an after photo.",
   stepLearn: "Every report shows where waste builds up, on a public map.",
   privacyNote: "Faces are blurred on your phone before upload. We never identify people or vehicles.",
+  howItWorksLead: "Three steps, from a photo in the dunes to a verified clean-up.",
+  whyEyebrow: "Why it matters",
+  whyTitle: "Plastic left in the desert kills camels",
+  whyIntro:
+    "Camels graze on desert shrubs and can swallow the plastic caught in them. In the stomach it builds into large masses that block digestion and can kill the animal. Each report helps a crew remove it first.",
+  factSource: "Source:",
+  factsImageAlt: "Illustration: a camel lowers its head towards a plastic bag caught in a desert shrub.",
+  pauseAnimation: "Pause animation",
   aiSuggestion: "AI suggestion",
 
   cameraStarting: "Starting camera…",
@@ -424,6 +432,14 @@ const ar: Messages = {
   stepClean: "يتوجه فريق التنظيف إلى المكان ويثبت ذلك بصورة بعد التنظيف.",
   stepLearn: "كل بلاغ يُظهر أين تتراكم النفايات على خريطة عامة.",
   privacyNote: "تُموَّه الوجوه على هاتفك قبل الرفع. لا نتعرف أبداً على الأشخاص أو المركبات.",
+  howItWorksLead: "ثلاث خطوات، من صورة في الكثبان إلى تنظيف موثّق.",
+  whyEyebrow: "لماذا يهمّ هذا",
+  whyTitle: "البلاستيك المتروك في الصحراء يقتل الإبل",
+  whyIntro:
+    "ترعى الإبل الشجيرات الصحراوية وقد تبتلع البلاستيك العالق بها. يتكتّل في معدتها كتلاً كبيرة تسدّ الهضم وقد تقتلها. كل بلاغ يساعد الفريق على إزالته أولاً.",
+  factSource: "المصدر:",
+  factsImageAlt: "رسم توضيحي: جمل يخفض رأسه نحو كيس بلاستيكي عالق في شجيرة صحراوية.",
+  pauseAnimation: "إيقاف الحركة",
   aiSuggestion: "اقتراح الذكاء الاصطناعي",
 
   cameraStarting: "جارٍ تشغيل الكاميرا…",

@@ -50,7 +50,7 @@ export function SiteChrome({ children }: { readonly children: ReactNode }) {
   const hasTabBar = !FULL_SCREEN_FLOWS.some((flow) => isCurrentPath(pathname, flow));
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <header className="sticky top-0 z-30 border-b border-line bg-sand/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <Link href="/" className="flex min-h-11 items-center gap-2.5 text-[17px] font-bold">

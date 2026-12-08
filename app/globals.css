@@ -14,7 +14,7 @@
   --color-paper: #fffdf8;
   --color-line: #e4d9c2;
   --color-line-strong: #8a7f72;
-  --color-dune: #b4531a;
+  --color-dune: #a34916;
   --color-warn: #f5b301;
   --color-danger: #b42318;
   --color-focus: #1d4ed8;
@@ -272,56 +272,182 @@ body {
   }
 }
 
-/* Generated hero art drifts very slowly; still for people who ask for less motion (rule above). */
+/* Full-width band inside the centred page column (works in both reading directions). */
+@utility full-bleed {
+  margin-inline: calc(50% - 50vw);
+}
+
+/*
+ * Looping art on the landing page: the hero drifts very slowly and a caravan crosses the
+ * dunes. Both only move when the system allows motion (the base styles are the still pose),
+ * and the Pause button (components/home/motion-toggle.tsx) stops them with data-motion.
+ */
 @keyframes hero-pan {
   from {
-    transform: scale(1.06) translateX(1.5%);
+    transform: scale(1.04) translateX(0.8%);
   }
   to {
-    transform: scale(1.06) translateX(-1.5%);
+    transform: scale(1.04) translateX(-0.8%);
   }
 }
 
-.hero-pan {
-  animation: hero-pan 18s ease-in-out infinite alternate;
-}
-
-/* The camel walks right to left in Arabic and left to right in English, facing its way. */
-@keyframes camel-walk {
+/*
+ * The caravan: each camel's legs swing from the hip and fold at the knee in a pacing gait
+ * (both legs on one side together, like real camels), the body rises slightly twice per
+ * stride. Transforms only. Still pose: centred in the band.
+ */
+@keyframes caravan-cross {
   from {
-    inset-inline-start: -140px;
+    transform: translateX(-100%);
   }
   to {
-    inset-inline-start: 100%;
+    transform: translateX(100vw);
   }
 }
 
-@keyframes camel-bob {
-  50% {
-    transform: translateY(-3px);
+/* Stance (0-62%): the hoof is on the sand, so the leg sweeps back at a constant rate. Swing: eased. */
+@keyframes camel-leg-upper {
+  0% {
+    rotate: -19deg;
+    animation-timing-function: linear;
   }
-}
-
-.camel-walker {
-  inset-inline-start: 45%;
-  animation: camel-walk 28s linear -12s infinite;
-}
-
-.camel-bob {
-  animation: camel-bob 0.9s ease-in-out infinite;
-}
-
-[dir="rtl"] .camel-bob {
-  transform: scaleX(-1);
-  animation-name: camel-bob-rtl;
-}
-
-@keyframes camel-bob-rtl {
-  0%,
+  62% {
+    rotate: 17deg;
+    animation-timing-function: ease-in-out;
+  }
   100% {
-    transform: scaleX(-1);
+    rotate: -19deg;
   }
-  50% {
-    transform: scaleX(-1) translateY(-3px);
+}
+
+@keyframes camel-leg-lower {
+  0%,
+  58%,
+  100% {
+    rotate: 0deg;
+  }
+  78% {
+    rotate: 42deg;
+  }
+}
+
+@keyframes camel-body-bob {
+  0%,
+  50%,
+  100% {
+    translate: 0 0;
+  }
+  25%,
+  75% {
+    translate: 0 -1.6px;
+  }
+}
+
+@keyframes camel-head-nod {
+  0%,
+  50%,
+  100% {
+    rotate: 0deg;
+  }
+  25%,
+  75% {
+    rotate: 2.5deg;
+  }
+}
+
+.caravan-row {
+  transform: translateX(calc(50vw - 50%));
+  /*
+   * A planted hoof moves back at about 0.076 x the row width per second, so the caravan must
+   * cross (row width + screen width) at that speed or the feet slide. CSS cannot turn a width
+   * into a time, so the duration is set per screen width (row: 280 px, 440 px from md).
+   */
+  --caravan-duration: 31s;
+}
+
+@media (min-width: 480px) {
+  .caravan-row {
+    --caravan-duration: 39s;
+  }
+}
+
+@media (min-width: 640px) {
+  .caravan-row {
+    --caravan-duration: 46s;
+  }
+}
+
+@media (min-width: 768px) {
+  .caravan-row {
+    --caravan-duration: 40s;
+  }
+}
+
+@media (min-width: 1024px) {
+  .caravan-row {
+    --caravan-duration: 48s;
+  }
+}
+
+@media (min-width: 1280px) {
+  .caravan-row {
+    --caravan-duration: 55s;
+  }
+}
+
+@media (min-width: 1536px) {
+  .caravan-row {
+    --caravan-duration: 65s;
+  }
+}
+
+@media (min-width: 1920px) {
+  .caravan-row {
+    --caravan-duration: 78s;
+  }
+}
+
+@media (min-width: 2400px) {
+  .caravan-row {
+    --caravan-duration: 95s;
+  }
+}
+
+.camel-svg {
+  --stride: 1.3s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-pan {
+    animation: hero-pan 24s ease-in-out infinite alternate;
+  }
+
+  .caravan-row {
+    /* Starts part-way across, so the caravan is on screen when the page opens. */
+    animation: caravan-cross var(--caravan-duration) linear calc(var(--caravan-duration) * -0.45) infinite;
+  }
+
+  .camel-svg .leg-upper {
+    animation: camel-leg-upper var(--stride) var(--phase, 0s) infinite;
+  }
+
+  .camel-svg .leg-lower {
+    animation: camel-leg-lower var(--stride) ease-in-out var(--phase, 0s) infinite;
+  }
+
+  .camel-svg .leg-far {
+    animation-delay: calc(var(--phase, 0s) - var(--stride) / 2);
+  }
+
+  .camel-svg .camel-body {
+    animation: camel-body-bob calc(var(--stride) / 2) ease-in-out var(--phase, 0s) infinite;
+  }
+
+  .camel-svg .camel-head {
+    animation: camel-head-nod var(--stride) ease-in-out var(--phase, 0s) infinite;
+  }
+
+  html[data-motion="paused"] :is(.hero-pan, .caravan-row, .camel-svg *) {
+    animation-play-state: paused;
   }
 }

@@ -8,7 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Landing page: full-width hero, an animated caravan of three camels with jointed legs, and a "Why it matters" section with five published facts, each linked to its source.
+- A "Pause animation" button on the landing page stops the drifting hero and the caravan, and is remembered on the browser.
 - Sample reports carry an AI description (title, reason, waste types) and a photo that matches their waste type; their model is recorded as `sample-data` so they never count as real AI output.
+
+### Removed
+- The old walking-camel strip and the small hero image.
 
 ### Changed
 - New shared controls: one button style in sizes small, normal and large (44 px tall on touch screens), quieter navigation (underline for the current page), plain stroke icons.
@@ -18,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Insights and the public map show new numbers within about a minute (the CDN kept them for up to 15 minutes).
 - Clean-ups recorded on sample spots are marked as sample data, so removing the samples also removes them and their photos.
+- The camels' hooves no longer slide on the sand at common screen widths, and their legs bend correctly in Safari.
+- Landing facts match their source word for word in meaning (plastic bags, not rope; the 300 camels were examined by a Dubai laboratory), and the source links are 44 px tall with a visible new-tab mark.
 
 ## [0.2.0] - 2026-12-08
 
