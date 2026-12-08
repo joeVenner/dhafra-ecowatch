@@ -1,5 +1,5 @@
 import { INVITE_ATTEMPTS_GLOBAL_PER_HOUR, INVITE_ATTEMPTS_PER_HOUR, inviteCodeMatches, isInviteCodeStrong, redeemBodySchema } from "@/lib/responders/invite";
-import { getCaller } from "@/lib/server/auth";
+import { requireCaller } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/config";
 import { apiError, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -12,10 +12,11 @@ const MAX_BODY_BYTES = 2 * 1024;
  */
 export async function POST(request: Request): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request);
+    if (!access.ok) {
+      return access.response;
     }
+    const { caller } = access;
     const contentLength = Number(request.headers.get("content-length"));
     if (!Number.isFinite(contentLength) || contentLength <= 0 || contentLength > MAX_BODY_BYTES) {
       return apiError("invalid_request", "body_size");

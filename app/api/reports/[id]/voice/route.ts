@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AiError, type AiCallMeta } from "@/lib/ai/client";
 import { PROMPT_VERSION } from "@/lib/ai/prompts";
 import { getAiClient } from "@/lib/server/ai";
-import { getCaller } from "@/lib/server/auth";
+import { requireCaller } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/config";
 import { apiError, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -41,10 +41,11 @@ async function recordUsage(reportId: string, kind: "transcribe" | "translate", m
  */
 export async function POST(request: Request, context: RouteContext<"/api/reports/[id]/voice">): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request);
+    if (!access.ok) {
+      return access.response;
     }
+    const { caller } = access;
     const { id } = await context.params;
     if (!z.uuid().safeParse(id).success) {
       return apiError("not_found");

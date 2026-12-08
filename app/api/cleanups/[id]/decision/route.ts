@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { planDecision } from "@/lib/cleanups/decision";
 import { CLEANUP_VERDICTS, HUMAN_DECISIONS, SPOT_STATUSES } from "@/lib/rules/types";
-import { getCaller, hasRole } from "@/lib/server/auth";
+import { REVIEW_ROLES, WORKER_ROLES } from "@/lib/auth/roles";
+import { requireCaller } from "@/lib/server/auth";
 import { apiError, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
 
@@ -26,13 +27,11 @@ const MAX_BODY_BYTES = 4 * 1024;
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/cleanups/[id]/decision">): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request, WORKER_ROLES);
+    if (!access.ok) {
+      return access.response;
     }
-    if (!hasRole(caller, ["responder", "admin"])) {
-      return apiError("forbidden");
-    }
+    const { caller } = access;
     const { id } = await ctx.params;
     if (!uuidSchema.safeParse(id).success) {
       return apiError("not_found");
@@ -56,7 +55,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/cleanups/[i
       return serverError("decision load cleanup", loadError);
     }
     // Same answer for "missing" and "someone else's", so ids cannot be probed.
-    if (!cleanup || (cleanup.responder_id !== caller.userId && caller.role !== "admin")) {
+    if (!cleanup || (cleanup.responder_id !== caller.userId && !REVIEW_ROLES.includes(caller.role))) {
       return apiError("not_found");
     }
     if (cleanup.decided_at) {
@@ -77,7 +76,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/cleanups/[i
     const { data: outcome, error: decideError } = await admin.rpc("decide_cleanup", {
       p_cleanup_id: id,
       p_actor_id: caller.userId,
-      p_is_admin: caller.role === "admin",
+      p_is_admin: REVIEW_ROLES.includes(caller.role),
       p_decision: parsed.data.decision,
       p_note: parsed.data.note ?? null,
       p_to_status: plan.toStatus,

@@ -9,7 +9,7 @@ import {
 } from "@/lib/reports/plan-confirmation";
 import { pointsFor } from "@/lib/rules/points";
 import { AMOUNTS, WASTE_TYPES } from "@/lib/rules/types";
-import { getCaller } from "@/lib/server/auth";
+import { requireCaller } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/config";
 import { apiError, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -165,10 +165,11 @@ async function placeReport(input: {
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/reports/[id]/confirm">): Promise<Response> {
   try {
-    const caller = await getCaller(request);
-    if (!caller) {
-      return apiError("unauthorized");
+    const access = await requireCaller(request);
+    if (!access.ok) {
+      return access.response;
     }
+    const { caller } = access;
     const { id } = await ctx.params;
     if (!uuidSchema.safeParse(id).success) {
       return apiError("not_found");
