@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { AppHeader } from "@/components/auth/app-header";
 import { ROLE_LABEL_KEYS } from "@/components/auth/role-label";
 import { MyActivity } from "@/components/home/my-activity";
@@ -19,12 +20,18 @@ import { secondaryButton } from "./styles";
 export function MePanel() {
   const { t } = useI18n();
   const account = useAccount();
+  // Lives above the form, which unmounts as soon as the account reloads as a named one.
+  const [isJustSaved, setIsJustSaved] = useState(false);
   const isNamed = account.kind === "ready" && !account.me.isAnonymous;
 
   return (
     <main className="screen-in mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 p-4">
       <AppHeader />
       <h1 className="text-3xl font-extrabold">{t("panelMeTitle")}</h1>
+      {/* Always in the page, so the save is announced when the text appears. */}
+      <p role="status" className="min-h-6 font-semibold empty:min-h-0">
+        {isJustSaved ? t("accountSavedMessage") : null}
+      </p>
       {account.kind === "loading" && <p role="status">{t("loading")}</p>}
       {account.kind === "error" && (
         <p role="alert" className="text-lg font-semibold">
@@ -46,7 +53,7 @@ export function MePanel() {
       )}
       {(account.kind === "signed_out" || (account.kind === "ready" && !isNamed)) && (
         <>
-          <SaveAccountForm />
+          <SaveAccountForm onSaved={() => setIsJustSaved(true)} />
           <section aria-labelledby="already-saved-heading" className="flex flex-col gap-2">
             <h2 id="already-saved-heading" className="text-lg font-bold">
               {t("alreadySavedTitle")}
@@ -58,7 +65,7 @@ export function MePanel() {
           </section>
         </>
       )}
-      {account.kind === "ready" && <MyActivity key={account.token} />}
+      {account.kind === "ready" && <MyActivity key={`${account.me.isAnonymous}:${account.me.email ?? ""}`} />}
     </main>
   );
 }

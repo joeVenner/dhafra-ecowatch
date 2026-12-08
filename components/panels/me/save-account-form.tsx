@@ -16,10 +16,10 @@ const FAILURE_KEYS: Readonly<Record<SaveAccountFailure, MessageKey>> = {
   failed: "errorGeneric",
 };
 
-type Outcome = { readonly kind: "saved" } | { readonly kind: "confirm_email" } | { readonly kind: "error"; readonly message: MessageKey } | null;
+type Outcome = { readonly kind: "confirm_email" } | { readonly kind: "error"; readonly message: MessageKey } | null;
 
 /** Turns the anonymous session on this phone into an email + password account, in place. */
-export function SaveAccountForm() {
+export function SaveAccountForm({ onSaved }: { readonly onSaved: () => void }) {
   const { t } = useI18n();
   const ids = { email: useId(), password: useId(), hint: useId() };
   const [email, setEmail] = useState("");
@@ -27,7 +27,6 @@ export function SaveAccountForm() {
   const [isBusy, setIsBusy] = useState(false);
   const isSubmitting = useRef(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
-  const alertRef = useRef<HTMLParagraphElement>(null);
   const parsed = saveAccountSchema.safeParse({ email, password });
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -40,14 +39,17 @@ export function SaveAccountForm() {
     setOutcome(null);
     try {
       const result = await saveAnonymousAccount(parsed.data);
-      if (result.ok) {
-        // On success the account state reloads (session change) and this form is replaced.
-        setOutcome({ kind: result.needsConfirmation ? "confirm_email" : "saved" });
+      if (result.ok && result.needsConfirmation) {
+        setOutcome({ kind: "confirm_email" });
         setPassword("");
         return;
       }
+      if (result.ok) {
+        // The account reloads and this form is replaced; the panel announces the save.
+        onSaved();
+        return;
+      }
       setOutcome({ kind: "error", message: FAILURE_KEYS[result.reason] });
-      queueMicrotask(() => alertRef.current?.focus());
     } finally {
       isSubmitting.current = false;
       setIsBusy(false);
@@ -84,9 +86,9 @@ export function SaveAccountForm() {
           </p>
         </div>
         <p role="status" className="min-h-5 font-semibold">
-          {outcome?.kind === "saved" ? t("accountSavedMessage") : outcome?.kind === "confirm_email" ? t("accountNeedsConfirmation") : null}
+          {outcome?.kind === "confirm_email" ? t("accountNeedsConfirmation") : null}
         </p>
-        <p ref={alertRef} tabIndex={-1} role="alert" className="min-h-5 font-semibold text-danger outline-none">
+        <p role="alert" className="min-h-5 font-semibold text-danger">
           {outcome?.kind === "error" ? t(outcome.message) : null}
         </p>
         <button type="submit" aria-disabled={isBusy || !parsed.success} className={primaryButton}>

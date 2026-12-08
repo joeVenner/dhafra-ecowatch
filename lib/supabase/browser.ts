@@ -126,7 +126,8 @@ export async function saveAnonymousAccount(input: SaveAccountInput): Promise<Sav
     if (refreshError) {
       console.warn("Session refresh after saving the account failed", refreshError);
     }
-    return { ok: true, needsConfirmation: !data.user?.email };
+    // With confirmations on, Supabase stages the address in new_email and leaves email empty.
+    return { ok: true, needsConfirmation: !data.user?.email && Boolean(data.user?.new_email) };
   } catch (error) {
     console.warn("Saving the account failed", error);
     return { ok: false, reason: "network" };
