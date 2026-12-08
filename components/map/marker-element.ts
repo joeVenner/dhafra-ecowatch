@@ -9,11 +9,20 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  */
 export function markerElement(style: MarkerStyle, size: number, isSelected = false): HTMLDivElement {
   const element = document.createElement("div");
-  element.style.cssText =
-    `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;` +
-    `font:700 ${Math.round(size * 0.5)}px/1 system-ui;background:${style.background};color:${style.foreground};` +
-    `border:2px solid ${isSelected ? "#1d4ed8" : "#1c1917"};` +
-    `box-shadow:${isSelected ? "0 0 0 4px rgba(29,78,216,.35)," : ""}0 2px 6px rgba(60,40,10,.35)`;
+  // Property by property through the CSSOM: a malformed colour is dropped, never parsed as CSS.
+  Object.assign(element.style, {
+    width: `${size}px`,
+    height: `${size}px`,
+    borderRadius: "50%",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    font: `700 ${Math.round(size * 0.5)}px/1 system-ui`,
+    background: style.background,
+    color: style.foreground,
+    border: `2px solid ${isSelected ? "#1d4ed8" : "#1c1917"}`,
+    boxShadow: `${isSelected ? "0 0 0 4px rgba(29,78,216,.35)," : ""}0 2px 6px rgba(60,40,10,.35)`,
+  } satisfies Partial<CSSStyleDeclaration>);
   if ("text" in style.mark) {
     element.textContent = style.mark.text;
     return element;

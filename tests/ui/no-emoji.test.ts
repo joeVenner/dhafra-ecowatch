@@ -7,7 +7,7 @@ import { MESSAGES } from "@/lib/i18n/messages";
  * The interface uses the SVG icon set (lib/ui/icon-paths.ts), never emoji or symbol-font glyphs:
  * they render differently on every phone and read as playful. Plain arrows in text are fine.
  */
-const FORBIDDEN = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{25A0}-\u{25FF}\u{2B00}-\u{2BFF}\u{27F3}\u{FE0F}]/u;
+const FORBIDDEN = /[\u{2039}\u{203A}\u{2139}\u{2300}-\u{23FF}\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{25A0}-\u{25FF}\u{2B00}-\u{2BFF}\u{27F3}\u{FE0F}]/u;
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {

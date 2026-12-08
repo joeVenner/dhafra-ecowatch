@@ -94,7 +94,7 @@ export function OverviewSection() {
 
   return (
     <>
-      <section className="relative overflow-hidden rounded-2xl shadow-[var(--shadow-lift)]">
+      <section className="relative overflow-hidden rounded-2xl shadow-lift">
         <Image src="/illustrations/console.webp" width={1200} height={800} alt="" priority className="h-40 w-full object-cover sm:h-56" />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 to-transparent p-4 pt-12 text-sand">
           <p className="text-sm font-bold">{t(ROLE_LABEL_KEYS[me.role])}</p>
@@ -113,24 +113,24 @@ export function OverviewSection() {
             <li key={action.href}>
               <Link
                 href={action.href}
-                className={`card flex min-h-20 items-center gap-3 p-4 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                className={`card flex min-h-20 items-center gap-3 p-4 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                   action.count > 0 ? "" : "opacity-70"
                 }`}
               >
                 <Icon name={action.icon} className="h-7 w-7 shrink-0" />
                 <span className="flex-1">{action.text}</span>
-                <span aria-hidden="true">›</span>
+                <Icon name="chevron" className="h-4 w-4 text-muted" />
               </Link>
             </li>
           ))}
           <li>
             <Link
               href="/console/work"
-              className="flex min-h-20 items-center gap-3 rounded-2xl bg-ink p-4 font-semibold text-sand shadow-[var(--shadow-soft)] transition-colors hover:bg-ink-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-20 items-center gap-3 rounded-2xl bg-ink p-4 font-semibold text-sand shadow-soft transition-colors hover:bg-ink-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Icon name="broom" className="h-7 w-7 shrink-0" />
               <span className="flex-1">{t("consoleWork")}</span>
-              <span aria-hidden="true">›</span>
+              <Icon name="chevron" className="h-4 w-4" />
             </Link>
           </li>
         </ul>

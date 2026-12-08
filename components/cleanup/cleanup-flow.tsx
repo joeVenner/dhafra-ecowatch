@@ -33,7 +33,7 @@ const VERDICT_TEXT: Readonly<Record<CleanupVerdict, MessageKey>> = {
   partial: "verdictPartial",
   not_cleaned: "verdictNotCleaned",
 };
-const VERDICT_MARK: Readonly<Record<CleanupVerdict, IconName>> = { cleaned: "check", partial: "alert", not_cleaned: "close" };
+const VERDICT_MARK: Readonly<Record<CleanupVerdict, IconName>> = { cleaned: "check", partial: "half", not_cleaned: "close" };
 
 const primaryButton =
   "btn btn-primary btn-lg w-full";
@@ -200,7 +200,7 @@ export function CleanupFlow({ spotId }: { readonly spotId: string }) {
             // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
             <img src={step.spot.photoUrl} alt={t("beforePhotoAlt")} className="h-32 w-auto self-start rounded-xl border border-line object-cover" />
           )}
-          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black shadow-[var(--shadow-lift)]">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black shadow-lift">
             <video ref={videoRef} playsInline muted autoPlay aria-hidden="true" className="h-full w-full object-cover" />
             {cameraStatus !== "ready" && (
               <p role="status" className="absolute inset-0 flex items-center justify-center p-6 text-center text-lg font-semibold text-white">
