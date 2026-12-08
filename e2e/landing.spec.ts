@@ -1,8 +1,17 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { newPerson } from "./helpers";
 
 // The smallest common phone the requirement names.
 test.use({ viewport: { width: 390, height: 664 } });
+
+/** Fully visible above the phone tab bar, not merely touching the viewport. */
+async function expectAboveTabBar(page: Page, target: Locator, tabBarName: string): Promise<void> {
+  await expect(target).toBeVisible();
+  const [box, bar] = await Promise.all([target.boundingBox(), page.getByRole("navigation", { name: tabBarName }).boundingBox()]);
+  expect(box).not.toBeNull();
+  expect(bar).not.toBeNull();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
+}
 
 /** The header's account menu renders only after hydration, so absence checks after it are meaningful. */
 async function waitForHydration(page: Page, staffLinkName: string): Promise<void> {
@@ -15,7 +24,7 @@ test("a first visit shows skippable onboarding without blocking the report butto
 
   // Reporting is one tap away from the very first paint, onboarding or not.
   const report = page.getByRole("link", { name: "Report waste" });
-  await expect(report).toBeInViewport();
+  await expectAboveTabBar(page, report, "Main");
 
   const onboarding = page.getByRole("region", { name: "Welcome" });
   await expect(onboarding).toContainText("1 of 3");
@@ -30,7 +39,7 @@ test("a first visit shows skippable onboarding without blocking the report butto
   // Skipped once means gone on the next visit.
   await page.reload();
   await waitForHydration(page, "Staff sign-in");
-  await expect(report).toBeInViewport();
+  await expectAboveTabBar(page, report, "Main");
   await expect(page.getByRole("region", { name: "Welcome" })).toHaveCount(0);
   await context.close();
 });
@@ -70,8 +79,51 @@ test("in Arabic the page is right to left and Report waste is still in the first
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await waitForHydration(page, "دخول الفريق");
   await expect(page.getByRole("region", { name: "أهلاً بك" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "بلّغ عن نفايات" })).toBeInViewport();
+  await expectAboveTabBar(page, page.getByRole("link", { name: "بلّغ عن نفايات" }), "الرئيسية");
+  // The facts read in Arabic too, with the same figures.
+  await expect(page.getByRole("region", { name: "البلاستيك المتروك في الصحراء يقتل الإبل" })).toContainText("نحو 1%");
   await context.close();
+});
+
+test("the full-width landing never scrolls sideways, in either language, on a phone or a laptop", async ({ browser }) => {
+  for (const viewport of [{ width: 390, height: 664 }, { width: 1280, height: 800 }]) {
+    for (const language of ["en", "ar"] as const) {
+      const context = await browser.newContext({ viewport });
+      await context.addInitScript((value) => window.localStorage.setItem("dhafra.language", value), language);
+      const page = await context.newPage();
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `${language} at ${viewport.width}px`).toBeLessThanOrEqual(0);
+      await context.close();
+    }
+  }
+});
+
+test("the looping art can be paused, and stays still for people who ask for less motion", async ({ browser }) => {
+  const { context, page } = await newPerson(browser);
+  await page.goto("/");
+  const pause = page.getByRole("button", { name: "Pause animation" });
+  const caravanRunning = () =>
+    page.locator(".caravan-row").evaluate((row) => row.getAnimations().some((animation) => animation.playState === "running"));
+  await expect.poll(caravanRunning).toBe(true);
+  await pause.click();
+  await expect(pause).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(caravanRunning).toBe(false);
+  // Remembered on this browser.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Pause animation" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(caravanRunning).toBe(false);
+  await context.close();
+
+  const still = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 390, height: 664 } });
+  const stillPage = await still.newPage();
+  await stillPage.goto("/");
+  await expect(stillPage.locator(".caravan-row")).toBeAttached();
+  const animations = await stillPage.locator(".caravan-row").evaluate((row) => row.getAnimations({ subtree: true }).length);
+  expect(animations).toBe(0);
+  await expect(stillPage.getByRole("button", { name: "إيقاف الحركة" })).toBeHidden();
+  await still.close();
 });
 
 test("on a phone the tab bar reaches every public page and marks the current one", async ({ browser }) => {
