@@ -44,7 +44,13 @@ export async function POST(request: Request): Promise<Response> {
     const { email, password, role, nickname } = body.data;
     const admin = getAdminClient();
 
-    const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    const { data: created, error: createError } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      // Server-only marker: only provisioned accounts may hold staff roles (see admin_change_account).
+      app_metadata: { staff_provisioned: true },
+    });
     if (createError || !created.user) {
       if (createError?.code === "email_exists") {
         return apiError("conflict", "email_taken");

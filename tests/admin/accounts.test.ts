@@ -48,6 +48,7 @@ describe("changeOutcome", () => {
     expect(changeOutcome("invalid_role")).toMatchObject({ code: "invalid_request" });
     expect(changeOutcome("forbidden")).toMatchObject({ code: "forbidden", detail: "not_admin" });
     expect(changeOutcome("anonymous_subject")).toMatchObject({ code: "conflict", detail: "anonymous_subject" });
+    expect(changeOutcome("not_provisioned")).toMatchObject({ code: "conflict", detail: "not_provisioned" });
     expect(() => changeOutcome(null)).toThrow(/Unexpected/);
   });
 });
