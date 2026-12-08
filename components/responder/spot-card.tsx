@@ -44,7 +44,7 @@ export function SpotCard({ spot, distanceM, now, isBusy, onClaim, onRelease }: S
           {distanceM !== null && <p className="text-sm font-semibold">{t("distanceAway", { distance: formatDistance(distanceM, language) })}</p>}
           {spot.isHazard && (
             <p className="chip w-fit bg-danger text-white">
-              <Icon name="flame" className="h-3.5 w-3.5" />
+              <Icon name="hazard" className="h-3.5 w-3.5" />
               {t("hazardBadge")}
             </p>
           )}

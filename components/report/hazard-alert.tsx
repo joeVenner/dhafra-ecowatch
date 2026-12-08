@@ -38,7 +38,7 @@ export function HazardAlert({ onClose }: { readonly onClose: () => void }) {
       aria-describedby="hazard-body"
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-danger p-8 text-center text-white"
     >
-      <Icon name="flame" className="h-24 w-24" />
+      <Icon name="hazard" className="h-24 w-24" />
       <h2 id="hazard-title" className="text-4xl font-extrabold">
         {t("hazardTitle")}
       </h2>

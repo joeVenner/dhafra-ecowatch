@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - New shared controls: one button style in sizes small, normal and large (44 px tall on touch screens), quieter navigation (underline for the current page), plain stroke icons.
-- Every emoji and symbol glyph is replaced by an SVG icon; a test fails if one comes back. Hazards use a flame icon; map markers use the same priority icons as the badges.
+- Every emoji and symbol glyph is replaced by an SVG icon; a test fails if one comes back. Hazards use a warning-octagon icon; map markers use the same priority icons as the badges.
 - The staff console has a way back to the public site on every screen size.
 
 ### Fixed

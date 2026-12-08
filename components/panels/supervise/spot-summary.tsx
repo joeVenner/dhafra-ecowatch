@@ -25,7 +25,7 @@ export function SpotSummary({ spot, headingId, now }: { readonly spot: SpotFacts
       </p>
       {spot.isHazard && (
         <p className="chip w-fit bg-danger text-white">
-          <Icon name="flame" className="h-3.5 w-3.5" />
+          <Icon name="hazard" className="h-3.5 w-3.5" />
           {t("hazardBadge")}
         </p>
       )}

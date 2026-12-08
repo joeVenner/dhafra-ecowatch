@@ -24,7 +24,7 @@ export type IconName =
   | "refresh"
   | "check"
   | "alert"
-  | "flame"
+  | "hazard"
   | "half"
   | "sparkle"
   | "list"
@@ -62,7 +62,7 @@ export const ICON_PATHS: Readonly<Record<IconName, string>> = {
   refresh: "M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4",
   check: "M5 12.5l4.5 4.5L19 7",
   alert: "M12 3 2 20h20zM12 10v4M12 17.2v.1",
-  flame: "M12 3c1.6 3.1 5 5.3 5 9.6a5 5 0 0 1-10 0c0-2 1-3.6 2.5-4.6 0 2 .9 3 2 3.5-.6-2.4-.5-5.3.5-8.5z",
+  hazard: "M8.3 2.75h7.4l5.55 5.55v7.4l-5.55 5.55H8.3L2.75 15.7V8.3zM12 7.75v5M12 16.25h.01",
   half: "M12 3.5v17M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0z",
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z",
   list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
