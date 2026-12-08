@@ -1,6 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
-import type { AccountRow } from "@/lib/admin/accounts";
 import { toActivity, type AuditRow, type OverviewResponse } from "@/lib/admin/overview";
 import { ADMIN_ROLES } from "@/lib/auth/roles";
 import { requireCaller } from "@/lib/server/auth";
@@ -21,7 +20,7 @@ export async function GET(request: Request): Promise<Response> {
     const countSpots = (statuses: readonly string[]) => db.from("spots").select("id", { count: "exact", head: true }).in("status", [...statuses]);
     const today = new Date().toISOString().slice(0, 10);
 
-    const [open, inProgress, cleaned, flagged, needsReview, reports, staff, aiUsage, audit, accounts] = await Promise.all([
+    const [open, inProgress, cleaned, flagged, needsReview, reports, staff, aiUsage, audit] = await Promise.all([
       countSpots(["open"]),
       countSpots(["claimed", "pending_review"]),
       countSpots(["cleaned"]),
@@ -31,14 +30,20 @@ export async function GET(request: Request): Promise<Response> {
       db.from("profiles").select("id", { count: "exact", head: true }).in("role", ["responder", "supervisor", "admin"]).eq("is_disabled", false),
       db.from("ai_usage_daily").select("calls").eq("day", today).maybeSingle(),
       db.from("audit_events").select("id, spot_id, actor_id, subject_id, from_status, to_status, created_at").order("id", { ascending: false }).limit(ACTIVITY_LIMIT),
-      db.rpc("admin_list_accounts", { p_limit: 1000 }),
     ]);
-    const failed = [open, inProgress, cleaned, flagged, needsReview, reports, staff, aiUsage, audit, accounts].find((result) => result.error);
+    const failed = [open, inProgress, cleaned, flagged, needsReview, reports, staff, aiUsage, audit].find((result) => result.error);
     if (failed?.error) {
       return serverError("GET /api/admin/overview", failed.error);
     }
 
-    const emailsById = new Map(((accounts.data ?? []) as AccountRow[]).map((row) => [row.id, row.email]));
+    // Look up emails only for the people who appear in the feed.
+    const auditRows = (audit.data ?? []) as AuditRow[];
+    const ids = [...new Set(auditRows.flatMap((row) => [row.actor_id, row.subject_id]).filter((id): id is string => id !== null))];
+    const emails = ids.length > 0 ? await db.rpc("admin_emails_for", { p_ids: ids }) : { data: [], error: null };
+    if (emails.error) {
+      return serverError("GET /api/admin/overview emails", emails.error);
+    }
+    const emailsById = new Map(((emails.data ?? []) as { id: string; email: string | null }[]).map((row) => [row.id, row.email]));
     const body: OverviewResponse = {
       totals: {
         openSpots: open.count ?? 0,
@@ -50,7 +55,7 @@ export async function GET(request: Request): Promise<Response> {
         activeStaff: staff.count ?? 0,
         aiCallsToday: (aiUsage.data as { calls: number } | null)?.calls ?? 0,
       },
-      activity: toActivity((audit.data ?? []) as AuditRow[], emailsById),
+      activity: toActivity(auditRows, emailsById),
     };
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

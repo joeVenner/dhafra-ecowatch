@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ROLES, STAFF_ROLES, type Role } from "@/lib/auth/roles";
+import { ROLES, STAFF_ROLES } from "@/lib/auth/roles";
 
 /**
  * Admin account management: request shapes, the password rule and how database
@@ -20,8 +20,12 @@ const emailSchema = z
 export const createAccountSchema = z
   .object({
     email: emailSchema,
-    password: z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH),
-    role: z.enum(STAFF_ROLES as [Role, ...Role[]]),
+    password: z
+      .string()
+      .min(MIN_PASSWORD_LENGTH)
+      // bcrypt counts bytes, not characters: longer multi-byte passwords would be silently cut.
+      .refine((value) => new TextEncoder().encode(value).length <= MAX_PASSWORD_LENGTH),
+    role: z.enum(STAFF_ROLES),
     nickname: z.string().trim().min(1).max(40).optional(),
   })
   .strict();
@@ -99,6 +103,10 @@ export function changeOutcome(result: unknown): ChangeOutcome {
       return { ok: false, code: "conflict", detail: "last_admin" };
     case "invalid_role":
       return { ok: false, code: "invalid_request", detail: "invalid_role" };
+    case "forbidden":
+      return { ok: false, code: "forbidden", detail: "not_admin" };
+    case "anonymous_subject":
+      return { ok: false, code: "conflict", detail: "anonymous_subject" };
     default:
       throw new Error(`Unexpected admin_change_account result: ${String(result)}`);
   }

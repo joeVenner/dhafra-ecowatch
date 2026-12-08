@@ -8,6 +8,7 @@ import {
   MIN_PASSWORD_LENGTH,
   toAccountEntries,
 } from "@/lib/admin/accounts";
+import { toActivity } from "@/lib/admin/overview";
 
 describe("createAccountSchema", () => {
   const valid = { email: "  Worker@Example.TEST ", password: "x".repeat(MIN_PASSWORD_LENGTH), role: "responder" };
@@ -21,6 +22,9 @@ describe("createAccountSchema", () => {
     expect(createAccountSchema.safeParse({ ...valid, role: "reporter" }).success).toBe(false);
     expect(createAccountSchema.safeParse({ ...valid, password: "x".repeat(MIN_PASSWORD_LENGTH - 1) }).success).toBe(false);
     expect(createAccountSchema.safeParse({ ...valid, password: "x".repeat(73) }).success).toBe(false);
+    // 30 Arabic letters are 60 bytes (fine); 40 are 80 bytes (over bcrypt's 72).
+    expect(createAccountSchema.safeParse({ ...valid, password: "ب".repeat(30) }).success).toBe(true);
+    expect(createAccountSchema.safeParse({ ...valid, password: "ب".repeat(40) }).success).toBe(false);
     expect(createAccountSchema.safeParse({ ...valid, email: "not-an-email" }).success).toBe(false);
     expect(createAccountSchema.safeParse({ ...valid, isDisabled: true }).success).toBe(false);
   });
@@ -42,6 +46,8 @@ describe("changeOutcome", () => {
     expect(changeOutcome("last_admin")).toMatchObject({ code: "conflict", detail: "last_admin" });
     expect(changeOutcome("not_found")).toMatchObject({ code: "not_found" });
     expect(changeOutcome("invalid_role")).toMatchObject({ code: "invalid_request" });
+    expect(changeOutcome("forbidden")).toMatchObject({ code: "forbidden", detail: "not_admin" });
+    expect(changeOutcome("anonymous_subject")).toMatchObject({ code: "conflict", detail: "anonymous_subject" });
     expect(() => changeOutcome(null)).toThrow(/Unexpected/);
   });
 });
@@ -66,8 +72,7 @@ describe("generateTemporaryPassword", () => {
   });
 });
 
-describe("toActivity", async () => {
-  const { toActivity } = await import("@/lib/admin/overview");
+describe("toActivity", () => {
   const base = { spot_id: null, actor_id: "admin-1", subject_id: "worker-1", created_at: "2026-12-08T10:00:00Z" };
   const emails = new Map<string, string | null>([["admin-1", "boss@x.test"], ["worker-1", "w@x.test"]]);
 

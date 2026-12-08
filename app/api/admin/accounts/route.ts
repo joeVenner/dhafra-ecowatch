@@ -46,7 +46,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     if (createError || !created.user) {
-      if (createError?.status === 422 || createError?.code === "email_exists") {
+      if (createError?.code === "email_exists") {
         return apiError("conflict", "email_taken");
       }
       return serverError("create account", createError ?? new Error("no user"));

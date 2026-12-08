@@ -37,7 +37,18 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/admin/acco
       return serverError("admin_change_account", error);
     }
     const outcome = changeOutcome(data);
-    return outcome.ok ? Response.json({ ok: true }) : apiError(outcome.code, outcome.detail);
+    if (!outcome.ok) {
+      return apiError(outcome.code, outcome.detail);
+    }
+    if (body.data.isDisabled !== undefined) {
+      // Also ban (or unban) the sign-in itself, so a disabled person cannot even refresh a session.
+      // The profile flag stays the authority: every API route checks it.
+      const { error: banError } = await getAdminClient().auth.admin.updateUserById(id, { ban_duration: body.data.isDisabled ? "876000h" : "none" });
+      if (banError) {
+        console.warn("[api] account flag changed but auth ban not updated", id, banError);
+      }
+    }
+    return Response.json({ ok: true });
   } catch (error) {
     return serverError("PATCH /api/admin/accounts/[id]", error);
   }
