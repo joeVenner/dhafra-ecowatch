@@ -8,7 +8,7 @@ import { redeemInvite, type Role } from "@/lib/responders/client-api";
 import { getAccessToken } from "@/lib/supabase/browser";
 
 const field =
-  "min-h-12 w-full rounded-xl border-2 border-ink bg-white px-4 text-lg focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "field w-full";
 
 /** Invite-code form; the server decides whether the role changes. */
 export function ResponderSignIn({ onSignedIn }: { readonly onSignedIn: (role: Role) => void }) {
@@ -62,7 +62,7 @@ export function ResponderSignIn({ onSignedIn }: { readonly onSignedIn: (role: Ro
         <input value={nickname} onChange={(event) => setNickname(event.target.value)} autoComplete="nickname" maxLength={40} className={field} />
       </label>
       {error && (
-        <p id="sign-in-error" role="alert" className="rounded-lg border-2 border-danger p-3 font-semibold text-danger">
+        <p id="sign-in-error" role="alert" className="rounded-lg border border-danger/40 bg-danger/[0.06] px-3 py-2.5 text-sm font-semibold text-danger">
           {t(error)}
         </p>
       )}
@@ -70,7 +70,7 @@ export function ResponderSignIn({ onSignedIn }: { readonly onSignedIn: (role: Ro
         type="submit"
         disabled={isBusy || code.trim() === ""}
         aria-busy={isBusy}
-        className="min-h-14 w-full rounded-2xl bg-ink px-6 text-xl font-bold text-sand disabled:opacity-40 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="btn btn-primary btn-lg w-full"
       >
         {t("signIn")}
       </button>

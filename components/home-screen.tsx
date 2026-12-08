@@ -10,6 +10,7 @@ import { MyActivity } from "@/components/home/my-activity";
 import { Onboarding } from "@/components/home/onboarding";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import { preloadFaceDetector } from "@/lib/privacy/face-blur";
+import { Icon } from "@/components/nav/icons";
 
 /**
  * Landing page. "Report waste" stays the first action on every screen size: it sits right
@@ -39,7 +40,7 @@ export function HomeScreen() {
               href="/report"
               className="flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl bg-ink px-6 text-2xl font-bold text-sand transition-transform focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.98] sm:flex-none"
             >
-              <span aria-hidden="true">📷</span>
+              <Icon name="camera" className="h-6 w-6" />
               {t("reportWaste")}
             </Link>
             <Link href="/map" className="inline-flex min-h-12 items-center px-2 text-lg font-bold underline underline-offset-4">
@@ -49,7 +50,7 @@ export function HomeScreen() {
           <Onboarding returnFocusTo={heroHeading} />
           <p className="text-sm">{t("privacyNote")}</p>
         </div>
-        <div className="relative overflow-hidden rounded-3xl border-2 border-ink">
+        <div className="relative overflow-hidden rounded-2xl shadow-[var(--shadow-lift)]">
           <Image
             src="/illustrations/hero.webp"
             width={1536}

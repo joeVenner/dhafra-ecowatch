@@ -53,7 +53,7 @@ function ReviewCard({ item, token, now, onChanged }: { readonly item: ReviewItem
 
   return (
     <li aria-labelledby={headingId} data-spot-id={item.id} className="card flex flex-col gap-3 p-3">
-      <p className="w-fit rounded-full bg-warn px-3 py-0.5 text-sm font-bold text-ink">{t(REASON_KEYS[item.reason])}</p>
+      <p className="chip w-fit bg-warn text-ink">{t(REASON_KEYS[item.reason])}</p>
       <div className="flex gap-2">
         {item.photoUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage

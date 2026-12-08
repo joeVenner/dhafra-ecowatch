@@ -11,9 +11,9 @@ export interface EditableLabels {
 }
 
 const chip =
-  "min-h-12 rounded-full border-2 px-4 text-base font-semibold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "min-h-11 rounded-lg border px-3.5 text-[15px] font-medium transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const chipOn = "border-ink bg-ink text-sand";
-const chipOff = "border-ink/40 bg-white text-ink";
+const chipOff = "border-line-strong bg-paper text-ink hover:bg-sand-deep";
 
 /** Lets the reporter correct the AI suggestion with taps only (no typing). */
 export function LabelEditor({ value, onChange }: { readonly value: EditableLabels; readonly onChange: (next: EditableLabels) => void }) {

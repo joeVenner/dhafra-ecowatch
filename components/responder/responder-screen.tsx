@@ -38,7 +38,7 @@ export function ResponderScreen() {
   return (
     <main className="screen-in mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 p-4">
       <header className="flex items-center justify-between gap-4">
-        <Link href="/" className="flex min-h-12 items-center gap-2 text-lg font-bold underline-offset-4 hover:underline">
+        <Link href="/" className="flex min-h-11 items-center gap-2 text-[17px] font-bold tracking-tight">
           <BrandMark className="h-8 w-8" />
           {t("appName")}
         </Link>
@@ -60,7 +60,7 @@ export function ResponderScreen() {
       {state.kind === "ready" && isResponderRole(state.role) && (
         <>
           {/* The panel adds "my work" numbers; this page keeps working for the invite-code path. */}
-          <Link href="/console/work" className="min-h-12 w-fit rounded-xl border-2 border-ink px-4 py-2.5 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <Link href="/console/work" className="btn btn-secondary w-fit">
             {t("openWorkPanel")}
           </Link>
           <Worklist />

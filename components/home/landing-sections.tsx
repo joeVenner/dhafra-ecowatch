@@ -1,20 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { Icon, type IconName } from "@/components/nav/icons";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 const STEPS: readonly MessageKey[] = ["stepReport", "stepClean", "stepLearn"];
 
-const FEATURES: readonly { readonly title: MessageKey; readonly body: MessageKey; readonly icon: string }[] = [
-  { title: "featureAiTitle", body: "featureAiBody", icon: "◎" },
-  { title: "featurePrivacyTitle", body: "featurePrivacyBody", icon: "◐" },
-  { title: "featureTeamTitle", body: "featureTeamBody", icon: "✓" },
-  { title: "featureOpenTitle", body: "featureOpenBody", icon: "▦" },
+const FEATURES: readonly { readonly title: MessageKey; readonly body: MessageKey; readonly icon: IconName }[] = [
+  { title: "featureAiTitle", body: "featureAiBody", icon: "sparkle" },
+  { title: "featurePrivacyTitle", body: "featurePrivacyBody", icon: "eyeoff" },
+  { title: "featureTeamTitle", body: "featureTeamBody", icon: "check" },
+  { title: "featureOpenTitle", body: "featureOpenBody", icon: "chart" },
 ];
 
 export const pillLink =
-  "inline-flex min-h-12 items-center rounded-full border-2 border-ink px-5 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "btn btn-secondary";
 
 export function HowItWorks() {
   const { t } = useI18n();
@@ -48,7 +49,7 @@ export function Features() {
         {FEATURES.map((feature) => (
           <li key={feature.title} className="card flex gap-3 p-4">
             <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-xl text-sand">
-              {feature.icon}
+              <Icon name={feature.icon} className="h-5 w-5" />
             </span>
             <div className="flex flex-col gap-1">
               <h3 className="font-bold">{t(feature.title)}</h3>
@@ -85,7 +86,7 @@ export function OpenDataAndStaff() {
           </a>
         </div>
       </section>
-      <section aria-labelledby="staff-heading" className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-ink p-4 text-sand">
+      <section aria-labelledby="staff-heading" className="flex flex-col gap-3 rounded-2xl bg-ink p-5 text-sand shadow-[var(--shadow-lift)]">
         <h2 id="staff-heading" className="text-xl font-extrabold">
           {t("staffTitle")}
         </h2>
@@ -93,13 +94,13 @@ export function OpenDataAndStaff() {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/login"
-            className="inline-flex min-h-12 items-center rounded-full bg-sand px-5 font-bold text-ink focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="btn bg-sand text-ink hover:bg-white"
           >
             {t("staffSignIn")}
           </Link>
           <Link
             href="/responder"
-            className="inline-flex min-h-12 items-center rounded-full border-2 border-sand px-5 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="btn btn-on-dark"
           >
             {t("responderLink")}
           </Link>

@@ -14,7 +14,7 @@ const CARDS: readonly { readonly title: MessageKey; readonly body: MessageKey; r
 ];
 
 const button =
-  "min-h-12 rounded-xl px-4 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "btn";
 
 function hasSeenOnboarding(): boolean {
   try {

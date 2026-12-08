@@ -16,6 +16,7 @@ import { getWorklist } from "@/lib/responders/client-api";
 import type { WorklistEntry } from "@/lib/responders/worklist";
 import type { CleanupVerdict, HumanDecision } from "@/lib/rules/types";
 import { getAccessToken } from "@/lib/supabase/browser";
+import { Icon, type IconName } from "@/components/nav/icons";
 
 const MAX_GPS_ACCURACY_M = 100;
 
@@ -32,14 +33,14 @@ const VERDICT_TEXT: Readonly<Record<CleanupVerdict, MessageKey>> = {
   partial: "verdictPartial",
   not_cleaned: "verdictNotCleaned",
 };
-const VERDICT_MARK: Readonly<Record<CleanupVerdict, string>> = { cleaned: "✓", partial: "◐", not_cleaned: "✗" };
+const VERDICT_MARK: Readonly<Record<CleanupVerdict, IconName>> = { cleaned: "check", partial: "alert", not_cleaned: "close" };
 
 const primaryButton =
-  "min-h-14 w-full rounded-2xl bg-ink px-6 text-xl font-bold text-sand disabled:opacity-40 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "btn btn-primary btn-lg w-full";
 const secondaryButton =
-  "min-h-14 w-full rounded-2xl border-2 border-ink px-6 text-lg font-semibold text-ink disabled:opacity-40 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "btn btn-secondary btn-lg w-full";
 const field =
-  "min-h-12 w-full rounded-xl border-2 border-ink bg-white px-4 text-lg focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "field w-full";
 
 function toMessage(error: unknown): MessageKey {
   return error instanceof ReportApiError ? error.messageKey : "errorGeneric";
@@ -197,9 +198,9 @@ export function CleanupFlow({ spotId }: { readonly spotId: string }) {
           <p className="text-base">{t("afterPhotoHint")}</p>
           {step.spot.photoUrl && (
             // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
-            <img src={step.spot.photoUrl} alt={t("beforePhotoAlt")} className="h-32 w-auto self-start rounded-xl border-2 border-ink object-cover" />
+            <img src={step.spot.photoUrl} alt={t("beforePhotoAlt")} className="h-32 w-auto self-start rounded-xl border border-line object-cover" />
           )}
-          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border-2 border-ink bg-black">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black shadow-[var(--shadow-lift)]">
             <video ref={videoRef} playsInline muted autoPlay aria-hidden="true" className="h-full w-full object-cover" />
             {cameraStatus !== "ready" && (
               <p role="status" className="absolute inset-0 flex items-center justify-center p-6 text-center text-lg font-semibold text-white">
@@ -248,7 +249,7 @@ export function CleanupFlow({ spotId }: { readonly spotId: string }) {
             </label>
           </div>
           <button type="button" onClick={() => void capture()} disabled={cameraStatus !== "ready" || !isFixGood || !kgParsed.ok || !bagsParsed.ok} className={primaryButton}>
-            <span aria-hidden="true">📷 </span>
+            <Icon name="camera" className="h-5 w-5" />
             {t("capture")}
           </button>
         </section>
@@ -265,16 +266,16 @@ export function CleanupFlow({ spotId }: { readonly spotId: string }) {
         <section aria-labelledby="verdict-heading" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <h1 id="verdict-heading" ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold outline-none">
-              <span aria-hidden="true">{VERDICT_MARK[step.submitted.analysis.verdict]} </span>
+              <Icon name={VERDICT_MARK[step.submitted.analysis.verdict]} className="me-1 inline h-5 w-5 align-[-3px]" />
               {t(VERDICT_TEXT[step.submitted.analysis.verdict])}
             </h1>
-            <span className="rounded-full bg-warn px-3 py-1 text-sm font-bold text-ink">{t("aiSuggestion")}</span>
+            <span className="chip w-fit bg-warn text-ink">{t("aiSuggestion")}</span>
           </div>
           {step.submitted.isDemo && <p className="rounded-lg bg-ink/10 p-2 text-sm font-semibold">{t("demoBadge")}</p>}
           <PhotoWithBoxes src={step.photoUrl} boxes={step.submitted.analysis.remaining} alt={t("afterPhotoAlt")} />
           <p className="text-lg">{language === "ar" ? step.submitted.analysis.reason_ar : step.submitted.analysis.reason_en}</p>
           {step.error && (
-            <p role="alert" className="rounded-lg border-2 border-danger p-3 font-semibold text-danger">
+            <p role="alert" className="rounded-lg border border-danger/40 bg-danger/[0.06] px-3 py-2.5 text-sm font-semibold text-danger">
               {t(step.error)}
             </p>
           )}
