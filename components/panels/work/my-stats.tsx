@@ -18,20 +18,42 @@ const TILES: readonly { readonly key: keyof WorkStats; readonly label: MessageKe
 export function MyStats({ token }: { readonly token: string }) {
   const { t, language } = useI18n();
   const [stats, setStats] = useState<WorkStats | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
   const locale = language === "ar" ? "ar-AE" : "en-AE";
 
   useEffect(() => {
     let isCancelled = false;
-    getWorkStats(token)
-      .then((value) => !isCancelled && setStats(value))
-      .catch((error: unknown) => console.warn("Work stats unavailable", error));
+    const load = () => {
+      getWorkStats(token)
+        .then((value) => {
+          if (!isCancelled) {
+            setStats(value);
+            setHasFailed(false);
+          }
+        })
+        .catch((error: unknown) => {
+          console.warn("Work stats unavailable", error);
+          if (!isCancelled) {
+            setHasFailed(true);
+          }
+        });
+    };
+    // Coming back from a clean-up (another page or the camera) refreshes the numbers.
+    const handleVisible = () => {
+      if (document.visibilityState === "visible") {
+        load();
+      }
+    };
+    load();
+    document.addEventListener("visibilitychange", handleVisible);
     return () => {
       isCancelled = true;
+      document.removeEventListener("visibilitychange", handleVisible);
     };
   }, [token]);
 
   if (!stats) {
-    return null;
+    return hasFailed ? <p className="text-sm">{t("statsUnavailable")}</p> : null;
   }
   return (
     <section aria-labelledby="my-stats-heading" className="flex flex-col gap-3">
