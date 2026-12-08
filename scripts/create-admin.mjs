@@ -9,6 +9,7 @@
  * writes an audit row. An existing account with that email keeps its password and is promoted.
  */
 import { createClient } from "@supabase/supabase-js";
+import { userInfo } from "node:os";
 import { createInterface } from "node:readline";
 
 const MIN_PASSWORD_LENGTH = 12;
@@ -40,7 +41,8 @@ function createPrompter() {
       isMuted = false;
       if (hidden || !isTerminal) process.stdout.write("\n");
       if (line === null) throw new Error("Input ended before all answers were given.");
-      return line.trim();
+      // Passwords are kept exactly as typed: /login sends them untrimmed.
+      return hidden ? line : line.trim();
     },
     close: () => rl.close(),
   };
@@ -76,9 +78,14 @@ async function main() {
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   let user = await findUserByEmail(db, email);
-  if (user) {
-    console.log("An account with this email exists: it will be promoted to admin and keep its password.");
-  } else {
+  const action = user ? "PROMOTE the existing account (it keeps its password)" : "CREATE a new account";
+  const answer = await ask(`Project ${new URL(url).host}: ${action} ${email} as admin. Type "yes" to continue: `);
+  if (answer.toLowerCase() !== "yes") {
+    prompter.close();
+    console.log("Nothing changed.");
+    return;
+  }
+  if (!user) {
     const password = await ask(`Password (at least ${MIN_PASSWORD_LENGTH} characters, hidden): `, { hidden: true });
     if (password.length < MIN_PASSWORD_LENGTH) {
       console.error(`The password must have at least ${MIN_PASSWORD_LENGTH} characters.`);
@@ -97,25 +104,20 @@ async function main() {
     user = data.user;
   }
 
-  const { data: before, error: readError } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (readError || !before) {
-    console.error(`Could not read the profile: ${readError?.message ?? "missing"}`);
-    process.exit(1);
-  }
-  const { error: updateError } = await db.from("profiles").update({ role: "admin", is_disabled: false }).eq("id", user.id);
-  if (updateError) {
-    console.error(`Could not make the account an admin: ${updateError.message}`);
-    process.exit(1);
-  }
-  const { error: auditError } = await db.from("audit_events").insert({
-    actor_id: null,
-    subject_id: user.id,
-    from_status: `role:${before.role}`,
-    to_status: "role:admin",
-    note: "create-admin script",
+  // Role and audit row are written together by one database function.
+  const { data: previousRole, error: roleError } = await db.rpc("set_role_audited", {
+    p_subject: user.id,
+    p_role: "admin",
+    p_actor: null,
+    p_note: `create-admin script (${userInfo().username})`,
   });
-  if (auditError) {
-    console.error(`Admin set, but the audit row failed: ${auditError.message}`);
+  if (roleError || previousRole === null) {
+    console.error(`Could not make the account an admin: ${roleError?.message ?? "profile missing"}. Running the script again is safe.`);
+    process.exit(1);
+  }
+  const { error: enableError } = await db.from("profiles").update({ is_disabled: false }).eq("id", user.id);
+  if (enableError) {
+    console.error(`Admin set, but re-enabling the account failed: ${enableError.message}`);
     process.exit(1);
   }
   prompter.close();
