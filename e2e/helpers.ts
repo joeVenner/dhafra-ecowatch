@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { randomBytes } from "node:crypto";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 /** Service-role client for assertions on the LOCAL database only (see scripts/e2e.mjs). */
@@ -70,4 +71,45 @@ export async function reportSpot(page: Page): Promise<void> {
   await capture.click();
   await page.getByRole("button", { name: "Correct" }).click();
   await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible({ timeout: 60_000 });
+}
+
+export type StaffRole = "responder" | "supervisor" | "admin";
+
+export interface StaffAccount {
+  readonly userId: string;
+  readonly email: string;
+  readonly password: string;
+  readonly token: string;
+}
+
+/**
+ * Creates a signed-in staff account in the LOCAL database (as an admin would) and returns its
+ * access token. Credentials are random test values that exist only in the local test database.
+ */
+export async function createStaff(role: StaffRole): Promise<StaffAccount> {
+  const db = adminClient();
+  const email = `e2e-${role}-${randomBytes(6).toString("hex")}@example.test`;
+  const password = randomBytes(18).toString("base64url");
+  const { data: created, error: createError } = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  if (createError || !created.user) {
+    throw new Error(`Could not create ${role}: ${createError?.message ?? "no user"}`);
+  }
+  const { error: roleError } = await db.from("profiles").update({ role }).eq("id", created.user.id);
+  if (roleError) {
+    throw new Error(`Could not set role ${role}: ${roleError.message}`);
+  }
+  const anonKey = process.env.E2E_ANON_KEY;
+  if (!anonKey) {
+    throw new Error("E2E_ANON_KEY missing; run with npm run test:e2e");
+  }
+  const client = createClient(process.env.E2E_SUPABASE_URL ?? "", anonKey, { auth: { persistSession: false } });
+  const { data: session, error: signInError } = await client.auth.signInWithPassword({ email, password });
+  if (signInError || !session.session) {
+    throw new Error(`Could not sign in ${role}: ${signInError?.message ?? "no session"}`);
+  }
+  return { userId: created.user.id, email, password, token: session.session.access_token };
+}
+
+export function bearer(token: string): { Authorization: string } {
+  return { Authorization: `Bearer ${token}` };
 }
