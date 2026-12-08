@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { ROLE_LABEL_KEYS } from "@/components/auth/role-label";
 import { createAccountSchema, generateTemporaryPassword, MIN_PASSWORD_LENGTH } from "@/lib/admin/accounts";
 import { createAccount } from "@/lib/admin/client-api";
-import { STAFF_ROLES, type Role } from "@/lib/auth/roles";
+import { STAFF_ROLES, type StaffRole } from "@/lib/auth/roles";
+import { isolateLtr } from "@/lib/i18n/bidi";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
@@ -16,7 +17,7 @@ export const primaryButton =
 export const secondaryButton =
   "min-h-12 rounded-xl border-2 border-ink px-4 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40";
 
-type Feedback = { readonly kind: "ok"; readonly email: string } | { readonly kind: "error"; readonly message: MessageKey } | null;
+type Feedback = { readonly kind: "ok"; readonly email: string; readonly password: string } | { readonly kind: "error"; readonly message: MessageKey } | null;
 
 /** Creates a staff account with a temporary password the admin hands over in person. */
 export function CreateStaffForm({ token, onCreated }: { readonly token: string; readonly onCreated: () => void }) {
@@ -24,9 +25,11 @@ export function CreateStaffForm({ token, onCreated }: { readonly token: string; 
   const ids = { email: useId(), password: useId(), role: useId(), nickname: useId() };
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>("responder");
+  const [role, setRole] = useState<StaffRole>("responder");
   const [nickname, setNickname] = useState("");
   const [isBusy, setIsBusy] = useState(false);
+  // A ref, not state: two clicks in the same tick must not both submit.
+  const isSubmitting = useRef(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   const input = { email, password, role, ...(nickname.trim() ? { nickname: nickname.trim() } : {}) };
@@ -34,20 +37,24 @@ export function CreateStaffForm({ token, onCreated }: { readonly token: string; 
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isBusy || !isValid) {
+    if (isSubmitting.current || !isValid) {
       return;
     }
+    isSubmitting.current = true;
     setIsBusy(true);
     setFeedback(null);
     try {
       await createAccount(token, createAccountSchema.parse(input));
-      setFeedback({ kind: "ok", email: email.trim().toLowerCase() });
+      // The password moves into the confirmation and leaves the field, so the next account never reuses it.
+      setFeedback({ kind: "ok", email: email.trim().toLowerCase(), password });
       setEmail("");
       setNickname("");
+      setPassword("");
       onCreated();
     } catch (error) {
       setFeedback({ kind: "error", message: error instanceof ReportApiError ? error.messageKey : "errorGeneric" });
     } finally {
+      isSubmitting.current = false;
       setIsBusy(false);
     }
   };
@@ -93,7 +100,7 @@ export function CreateStaffForm({ token, onCreated }: { readonly token: string; 
           <label htmlFor={ids.role} className="font-semibold">
             {t("roleLabel")}
           </label>
-          <select id={ids.role} value={role} onChange={(event) => setRole(event.target.value as Role)} className={fieldClass}>
+          <select id={ids.role} value={role} onChange={(event) => setRole(STAFF_ROLES.find((option) => option === event.target.value) ?? "responder")} className={fieldClass}>
             {STAFF_ROLES.map((option) => (
               <option key={option} value={option}>
                 {t(ROLE_LABEL_KEYS[option])}
@@ -101,10 +108,11 @@ export function CreateStaffForm({ token, onCreated }: { readonly token: string; 
             ))}
           </select>
         </div>
-        <p role="status" className="font-semibold empty:hidden sm:col-span-2">
-          {feedback?.kind === "ok" ? t("accountCreated", { email: feedback.email }) : null}
+        {/* Live regions stay in the page (never display:none) so screen readers announce changes. */}
+        <p role="status" className="min-h-5 font-semibold sm:col-span-2">
+          {feedback?.kind === "ok" ? t("accountCreated", { email: isolateLtr(feedback.email), password: isolateLtr(feedback.password) }) : null}
         </p>
-        <p role="alert" className="font-semibold text-danger empty:hidden sm:col-span-2">
+        <p role="alert" className="min-h-5 font-semibold text-danger sm:col-span-2">
           {feedback?.kind === "error" ? t(feedback.message) : null}
         </p>
         <button type="submit" aria-disabled={isBusy || !isValid} className={`${primaryButton} sm:col-span-2`}>

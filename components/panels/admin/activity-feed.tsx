@@ -4,6 +4,7 @@ import { ROLE_LABEL_KEYS } from "@/components/auth/role-label";
 import type { ActivityEntry } from "@/lib/admin/overview";
 import { isRole } from "@/lib/auth/roles";
 import { useI18n } from "@/lib/i18n/i18n-provider";
+import { isolateLtr } from "@/lib/i18n/bidi";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 const SPOT_STATUS_KEYS: Readonly<Record<string, MessageKey>> = {
@@ -34,7 +35,7 @@ export function ActivityFeed({ activity }: { readonly activity: readonly Activit
   };
 
   const describe = (entry: ActivityEntry): string => {
-    const subject = entry.subjectEmail ?? t("someoneWithoutAccount");
+    const subject = entry.subjectEmail ? isolateLtr(entry.subjectEmail) : t("someoneWithoutAccount");
     const values = { subject, from: label(entry, entry.from), to: label(entry, entry.to) };
     if (entry.kind === "role") return t("activityRole", values);
     if (entry.kind === "account") return t("activityAccount", values);
@@ -54,7 +55,7 @@ export function ActivityFeed({ activity }: { readonly activity: readonly Activit
             <li key={entry.id} className="flex flex-col gap-0.5 p-3">
               <span className="font-semibold">{describe(entry)}</span>
               <span className="text-sm">
-                {t("activityBy", { actor: entry.actorEmail ?? t("someoneWithoutAccount") })} · {new Date(entry.at).toLocaleString(locale)}
+                {t("activityBy", { actor: entry.actorEmail ? isolateLtr(entry.actorEmail) : t("someoneWithoutAccount") })} · {new Date(entry.at).toLocaleString(locale)}
               </span>
             </li>
           ))}

@@ -1,10 +1,10 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ROLE_LABEL_KEYS } from "@/components/auth/role-label";
 import type { AccountEntry } from "@/lib/admin/accounts";
 import { changeAccount } from "@/lib/admin/client-api";
-import { ROLES, type Role } from "@/lib/auth/roles";
+import { isRole, ROLES, type Role } from "@/lib/auth/roles";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
@@ -24,28 +24,34 @@ function AccountRow({
   readonly onChanged: () => void;
 }) {
   const { t, language } = useI18n();
-  const [role, setRole] = useState<Role>(account.role);
+  // The chosen role is a draft over the server value; it clears once the change is saved.
+  const [draftRole, setDraftRole] = useState<Role | null>(null);
+  const role = draftRole ?? account.role;
   const [isBusy, setIsBusy] = useState(false);
+  const isSubmitting = useRef(false);
   const [isConfirmingDisable, setIsConfirmingDisable] = useState(false);
   const [feedback, setFeedback] = useState<RowFeedback | null>(null);
   const locale = language === "ar" ? "ar-AE" : "en-AE";
-  const headingId = `account-${account.id}`;
+  const headingId = useId();
   const roleSelectId = useId();
 
   const apply = async (change: { readonly role?: Role; readonly isDisabled?: boolean }) => {
-    if (isBusy) {
+    if (isSubmitting.current) {
       return;
     }
+    isSubmitting.current = true;
     setIsBusy(true);
     setFeedback(null);
     try {
       await changeAccount(token, account.id, change);
+      setDraftRole(null);
       // A disabled worker could still know the shared invite code (until it is retired).
       setFeedback(change.isDisabled && account.role === "responder" ? { kind: "warn_invite_code" } : { kind: "ok" });
       onChanged();
     } catch (error) {
       setFeedback({ kind: "error", message: error instanceof ReportApiError ? error.messageKey : "errorGeneric" });
     } finally {
+      isSubmitting.current = false;
       setIsBusy(false);
       setIsConfirmingDisable(false);
     }
@@ -56,7 +62,7 @@ function AccountRow({
       void apply({ isDisabled: false });
       return;
     }
-    // Two taps instead of a browser dialog: the second tap confirms.
+    // Two taps instead of a browser dialog: the second tap confirms. Leaving the button disarms it.
     if (!isConfirmingDisable) {
       setIsConfirmingDisable(true);
       return;
@@ -68,8 +74,11 @@ function AccountRow({
     <li className="card flex flex-col gap-3 p-3" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col">
-          <h3 id={headingId} className="break-all font-bold" dir="ltr">
-            {account.email ?? "—"} {isSelf ? <span dir="auto">{t("youMarker")}</span> : null}
+          <h3 id={headingId} className="font-bold">
+            <bdi dir="ltr" className="break-all">
+              {account.email ?? "—"}
+            </bdi>{" "}
+            {isSelf ? t("youMarker") : null}
           </h3>
           {account.nickname && <p className="text-sm">{account.nickname}</p>}
           <p className="text-sm">
@@ -90,7 +99,12 @@ function AccountRow({
             <label htmlFor={roleSelectId} className="text-sm font-semibold">
               {t("roleLabel")}
             </label>
-            <select id={roleSelectId} value={role} onChange={(event) => setRole(event.target.value as Role)} className={fieldClass}>
+            <select
+              id={roleSelectId}
+              value={role}
+              onChange={(event) => setDraftRole(isRole(event.target.value) ? event.target.value : null)}
+              className={fieldClass}
+            >
               {ROLES.map((option) => (
                 <option key={option} value={option}>
                   {t(ROLE_LABEL_KEYS[option])}
@@ -105,16 +119,24 @@ function AccountRow({
             type="button"
             aria-disabled={isBusy}
             onClick={handleDisableClick}
+            onBlur={() => setIsConfirmingDisable(false)}
             className={`${secondaryButton} ${isConfirmingDisable ? "border-danger bg-danger text-white" : ""}`}
           >
             {account.isDisabled ? t("enableAccount") : isConfirmingDisable ? t("confirmDisable") : t("disableAccount")}
           </button>
         </div>
       )}
-      <p role="status" className="text-sm font-semibold empty:hidden">
-        {feedback?.kind === "ok" ? t("accountUpdated") : feedback?.kind === "warn_invite_code" ? t("inviteCodeWarning") : null}
+      {/* Live regions stay in the page (never display:none) so screen readers announce changes. */}
+      <p role="status" className="min-h-5 text-sm font-semibold">
+        {isConfirmingDisable
+          ? t("confirmDisable")
+          : feedback?.kind === "ok"
+            ? t("accountUpdated")
+            : feedback?.kind === "warn_invite_code"
+              ? t("inviteCodeWarning")
+              : null}
       </p>
-      <p role="alert" className="text-sm font-semibold text-danger empty:hidden">
+      <p role="alert" className="min-h-5 text-sm font-semibold text-danger">
         {feedback?.kind === "error" ? t(feedback.message) : null}
       </p>
     </li>
@@ -134,6 +156,7 @@ export function AccountsList({
   readonly onChanged: () => void;
 }) {
   const { t } = useI18n();
+  const self = selfEmail?.toLowerCase() ?? null;
   return (
     <section aria-labelledby="accounts-heading" className="flex flex-col gap-3">
       <h2 id="accounts-heading" className="text-xl font-bold">
@@ -144,14 +167,8 @@ export function AccountsList({
       ) : (
         <ul className="flex flex-col gap-3">
           {accounts.map((account) => (
-            // Key includes the server state so a row resets its local selection after a change.
-            <AccountRow
-              key={`${account.id}-${account.role}-${account.isDisabled}`}
-              account={account}
-              isSelf={selfEmail !== null && account.email === selfEmail}
-              token={token}
-              onChanged={onChanged}
-            />
+            // Keyed by id only: a row keeps its feedback and focus across a refresh.
+            <AccountRow key={account.id} account={account} isSelf={self !== null && account.email?.toLowerCase() === self} token={token} onChanged={onChanged} />
           ))}
         </ul>
       )}

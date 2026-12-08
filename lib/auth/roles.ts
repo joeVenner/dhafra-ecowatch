@@ -18,7 +18,8 @@ export const REVIEW_ROLES: readonly Role[] = ["supervisor", "admin"];
 /** May create staff accounts, change roles and disable accounts. */
 export const ADMIN_ROLES: readonly Role[] = ["admin"];
 /** Roles an admin can give to a staff account. Reporters sign up themselves; nobody is made a reporter by hand. */
-export const STAFF_ROLES: readonly Role[] = ["responder", "supervisor", "admin"];
+export const STAFF_ROLES = ["responder", "supervisor", "admin"] as const satisfies readonly Role[];
+export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export function isRole(value: unknown): value is Role {
   return typeof value === "string" && (ROLES as readonly string[]).includes(value);
