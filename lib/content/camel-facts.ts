@@ -2,7 +2,7 @@ import type { Language } from "@/lib/i18n/messages";
 
 /**
  * Facts on the landing page, each with its source. Checked against the source on 8 Dec 2026
- * (see docs/decisions.md). Do not add a number without a source, and never derive one: there
+ * and the wording re-checked on 9 Dec (see docs/decisions.md). Do not add a number without a source, and never derive one: there
  * is no published count of camels killed per year by litter, so we do not show one.
  */
 
@@ -38,8 +38,8 @@ export const HEADLINE_FACT: CamelFact = {
   id: "share",
   value: { en: "About 1%", ar: "نحو 1%" },
   label: {
-    en: "of camel deaths in the UAE are estimated to be caused by swallowed plastic, mostly bags and rope.",
-    ar: "من نفوق الإبل في الإمارات يُقدَّر أن سببه بلاستيك ابتلعته، معظمه أكياس وحبال.",
+    en: "of camel deaths in the UAE are estimated to be caused by swallowed plastic, mostly plastic bags.",
+    ar: "من نفوق الإبل في الإمارات يُقدَّر أن سببه بلاستيك ابتلعته، معظمه أكياس بلاستيكية.",
   },
   source: STUDY,
 };
@@ -49,8 +49,8 @@ export const CAMEL_FACTS: readonly CamelFact[] = [
     id: "examined",
     value: { en: "300 of 30,000", ar: "300 من 30,000" },
     label: {
-      en: "dead camels examined in Dubai since 2008 had stomachs packed with plastic.",
-      ar: "من الإبل النافقة التي فُحصت في دبي منذ 2008 كانت معدتها ممتلئة بالبلاستيك.",
+      en: "dead camels examined by a Dubai veterinary laboratory since 2008 had guts packed with plastic.",
+      ar: "من الإبل النافقة التي فحصها مختبر بيطري في دبي منذ 2008 كانت أمعاؤها ممتلئة بالبلاستيك.",
     },
     source: STUDY_REPORT,
   },
@@ -83,7 +83,7 @@ export const CAMEL_FACTS: readonly CamelFact[] = [
       ar: "كيس بلاستيكي أحادي الاستخدام وُفِّر في أبوظبي منذ بدء الحظر في 1 يونيو 2022.",
     },
     source: {
-      name: { en: "Environment Agency – Abu Dhabi", ar: "هيئة البيئة – أبوظبي" },
+      name: { en: "Environment Agency – Abu Dhabi, via the Abu Dhabi Media Office", ar: "هيئة البيئة – أبوظبي، عبر المكتب الإعلامي لأبوظبي" },
       url: "https://www.mediaoffice.abudhabi/en/environment/environment-agency-abu-dhabi-records-reduction-of-364m-plastic-bags-and-collection-of-130m-plastic-bottles-from-150-reverse-vending-machines-and-direct-sources/",
     },
   },

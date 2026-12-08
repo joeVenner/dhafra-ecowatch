@@ -28,6 +28,22 @@ describe("camel facts on the landing page", () => {
     }
   });
 
+  it("never states a yearly toll: no source publishes one", () => {
+    const yearly = /per year|a year|annual|yearly|سنوي|في السنة|كل عام/i;
+    for (const fact of ALL_FACTS) {
+      for (const language of ["en", "ar"] as const) {
+        expect(fact.value[language], fact.id).not.toMatch(yearly);
+        expect(fact.label[language], fact.id).not.toMatch(yearly);
+      }
+    }
+  });
+
+  it("keeps the small sample behind the 64 kg figure visible in both languages", () => {
+    const weight = CAMEL_FACTS.find((fact) => fact.id === "weight");
+    expect(weight?.label.en).toContain("five camels");
+    expect(weight?.label.ar).toContain("خمسة إبل");
+  });
+
   it("uses unique ids", () => {
     expect(new Set(ALL_FACTS.map((fact) => fact.id)).size).toBe(ALL_FACTS.length);
   });
