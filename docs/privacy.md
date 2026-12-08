@@ -29,8 +29,11 @@ Your browser also contacts two other services directly:
 
 - **Google Cloud Storage** downloads the face-detection model (MediaPipe BlazeFace) when you
   open the report screen. Google sees your IP address. No photo is sent.
-- **OpenStreetMap** serves the map tiles on the public map. OSM sees your IP address; our
-  site sends only its own address as the referrer, not the page path.
+- **OpenStreetMap** serves the map tiles on the public map and on the staff maps (the
+  worklist map and a spot's directions map). OSM sees your IP address and which map area is
+  shown, so on a worker's directions map it sees roughly where the worker and the spot are,
+  never exact coordinates. Our site sends only its own address as the referrer, not the
+  page path.
 
 ## Who sees what
 

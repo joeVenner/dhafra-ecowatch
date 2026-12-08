@@ -102,7 +102,8 @@ function DirectionsMap({ spot, here }: { readonly spot: WorklistEntry; readonly 
 /**
  * Getting to a spot without leaving the app: a map with the straight line from the worker,
  * distance and compass direction, and the exact coordinates to copy. Google Maps stays as a
- * secondary option. The worker's own position is never sent anywhere.
+ * secondary option. The worker's exact position never leaves the phone; like any map view,
+ * the tiles around it are requested from OpenStreetMap.
  */
 export function DirectionsPanel({ spot, location }: { readonly spot: WorklistEntry; readonly location: LocationState }) {
   const { t, language } = useI18n();
