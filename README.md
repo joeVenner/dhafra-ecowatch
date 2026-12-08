@@ -26,8 +26,8 @@ Build phase: 1 to 19 December 2026. Status on 8 December.
 | After photo, before/after AI check, human decision, points, audit trail | 11 Dec | Done, deploying after a database update |
 | Public map, insights page, CSV/GeoJSON export | 11 Dec | Done, deploying with the above |
 | Voice note: record, transcribe, translate | 14 Dec | Done, deploying with the above |
-| End-to-end tests of the whole loop | 11 Dec | Done (8 scenarios, local database, demo AI) |
-| Landing page, onboarding, staff sign-in, panels for worker, worker admin and admin, optional reporter accounts | 11 Dec | In progress |
+| End-to-end tests of the whole loop | 11 Dec | Done (21 scenarios, local database, demo AI) |
+| Landing page, onboarding, staff sign-in, panels for worker, worker admin and admin, optional reporter accounts | 11 Dec | Done 8 Dec; tagged `field-test-1`, deploying after a database update |
 | **Check-in 2:** roadmap, live link, short video | 10 Dec | In progress |
 | **Field test #1** with 2+ real people, at least one verified clean-up | 12–13 Dec | Planned (near home, not in Al Dhafra) |
 | **Milestone 3:** core tested with real people | 15 Dec | Planned |
@@ -37,7 +37,7 @@ Build phase: 1 to 19 December 2026. Status on 8 December.
 | AI tools for staff: review triage, weekly briefing; smart clean-up route for workers | 15–18 Dec | Planned (cut first if behind) |
 | Final submission: MVP, proof, demo video | 19 Dec | Planned |
 
-**Roles.** Anyone can report without an account. Reporters may create an optional account to keep their points on another phone. Staff sign in: a **worker** cleans spots, a **worker admin** assigns spots and reviews clean-ups, an **admin** manages staff accounts. Each role has its own panel; every action is checked on the server and audited.
+**Roles.** Panels: `/work` (worker), `/supervise` (worker admin), `/admin` (admin), `/me` (my account). Anyone can report without an account. Reporters may create an optional account to keep their points on another phone. Staff sign in: a **worker** cleans spots, a **worker admin** assigns spots and reviews clean-ups, an **admin** manages staff accounts. Each role has its own panel; every action is checked on the server and audited.
 
 The app is frozen for the field test on 11 December evening; the AI tools are built after it, so testers use a stable version.
 
@@ -65,7 +65,7 @@ npm run test:e2e      # end-to-end (Playwright): needs Docker and `npx supabase 
 npm run eval          # offline AI evaluation, see eval/README.md
 ```
 
-The end-to-end suite only ever runs against a local database and refuses any other.
+The end-to-end suite only ever runs against a local database and refuses any other. `SCREENSHOTS=1 npm run test:e2e -- screenshots` refreshes the proof screenshots in `docs/screenshots/` (English and Arabic, phone size).
 
 ## Documentation
 
