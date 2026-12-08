@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
+Tagged `field-test-3`.
+
 ### Added
 - Landing page: full-width hero, an animated caravan of three camels with jointed legs, and a "Why it matters" section with five published facts, each linked to its source.
 - A "Pause animation" button on the landing page stops the drifting hero and the caravan, and is remembered on the browser.
