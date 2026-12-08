@@ -17,7 +17,7 @@ returns table (
 language sql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
   select p.id, u.email::text, p.role, p.nickname, p.is_disabled, p.points, p.created_at, u.last_sign_in_at
   from public.profiles p
@@ -30,7 +30,9 @@ $$;
 -- Changes one account's role and/or disabled flag. Guards, in one transaction:
 --   * nobody changes their own role or disables themselves (no self-lockout),
 --   * the last active admin can be neither demoted nor disabled.
--- Returns 'ok', 'not_found', 'self', 'last_admin' or 'invalid_role'.
+--   * the acting admin is re-checked here (still an active admin when the change commits),
+--   * staff roles are never given to anonymous sessions.
+-- Returns 'ok', 'not_found', 'self', 'last_admin', 'invalid_role', 'forbidden' or 'anonymous_subject'.
 create function public.admin_change_account(
   p_subject uuid,
   p_actor uuid,
@@ -41,10 +43,11 @@ create function public.admin_change_account(
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   current_row public.profiles%rowtype;
+  subject_is_anonymous boolean;
   active_admins int;
   loses_admin boolean;
 begin
@@ -54,11 +57,19 @@ begin
   if p_subject = p_actor then
     return 'self';
   end if;
-  -- Serialise admin changes: lock every active admin row before counting them.
-  perform 1 from public.profiles where role = 'admin' and not is_disabled for update;
+  -- Serialise admin changes: lock every active admin row (in a fixed order, so two concurrent
+  -- changes cannot deadlock) before counting them.
+  perform 1 from public.profiles where role = 'admin' and not is_disabled order by id for update;
+  if not exists (select 1 from public.profiles where id = p_actor and role = 'admin' and not is_disabled) then
+    return 'forbidden';
+  end if;
   select * into current_row from public.profiles where id = p_subject for update;
   if not found then
     return 'not_found';
+  end if;
+  select coalesce(u.is_anonymous, false) into subject_is_anonymous from auth.users u where u.id = p_subject;
+  if p_role in ('responder', 'supervisor', 'admin') and p_role <> current_row.role and coalesce(subject_is_anonymous, true) then
+    return 'anonymous_subject';
   end if;
 
   loses_admin := current_row.role = 'admin' and not current_row.is_disabled
@@ -93,3 +104,16 @@ revoke execute on function public.admin_list_accounts(int) from public, anon, au
 revoke execute on function public.admin_change_account(uuid, uuid, text, boolean, text) from public, anon, authenticated;
 grant execute on function public.admin_list_accounts(int) to service_role;
 grant execute on function public.admin_change_account(uuid, uuid, text, boolean, text) to service_role;
+
+-- Emails for a handful of account ids (the activity feed), instead of loading every account.
+create function public.admin_emails_for(p_ids uuid[])
+returns table (id uuid, email text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select u.id, u.email::text from auth.users u where u.id = any(p_ids[1:200]);
+$$;
+revoke execute on function public.admin_emails_for(uuid[]) from public, anon, authenticated;
+grant execute on function public.admin_emails_for(uuid[]) to service_role;
