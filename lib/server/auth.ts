@@ -1,5 +1,5 @@
 import "server-only";
-import { isRole, type Role } from "@/lib/auth/roles";
+import { isRole, REVIEW_ROLES, type Role } from "@/lib/auth/roles";
 import { apiError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
 
@@ -19,7 +19,8 @@ export interface Caller {
 
 const BEARER_PREFIX = "Bearer ";
 
-export async function getCaller(request: Request): Promise<Caller | null> {
+/** Module-private: routes must use requireCaller, which also refuses disabled accounts. */
+async function getCaller(request: Request): Promise<Caller | null> {
   const header = request.headers.get("authorization");
   if (!header?.startsWith(BEARER_PREFIX)) {
     return null;
@@ -56,15 +57,11 @@ export async function getCaller(request: Request): Promise<Caller | null> {
   };
 }
 
-export function hasRole(caller: Caller, allowed: readonly Role[]): boolean {
-  return !caller.isDisabled && allowed.includes(caller.role);
-}
-
 export type CallerResult = { readonly ok: true; readonly caller: Caller } | { readonly ok: false; readonly response: Response };
 
 /**
  * The one access check for API routes: 401 without a valid session, 403 for a disabled
- * account or a role outside `allowed`. Omit `allowed` for routes any signed-in person may use.
+ * account, an anonymous session holding a review role, or a role outside `allowed`. Omit `allowed` for routes any signed-in person may use.
  */
 export async function requireCaller(request: Request, allowed?: readonly Role[]): Promise<CallerResult> {
   const caller = await getCaller(request);
@@ -73,6 +70,10 @@ export async function requireCaller(request: Request, allowed?: readonly Role[])
   }
   if (caller.isDisabled) {
     return { ok: false, response: apiError("forbidden", "account_disabled") };
+  }
+  // Review powers need a real staff account: an anonymous browser session can be re-created at will.
+  if (caller.isAnonymous && REVIEW_ROLES.includes(caller.role)) {
+    return { ok: false, response: apiError("forbidden", "staff_account_required") };
   }
   if (allowed && !allowed.includes(caller.role)) {
     return { ok: false, response: apiError("forbidden") };
