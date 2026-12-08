@@ -48,6 +48,21 @@ test("the landing page links to open data and staff sign-in", async ({ browser }
   await context.close();
 });
 
+test("the facts about camels name and link their sources", async ({ browser }) => {
+  const { context, page } = await newPerson(browser);
+  await page.goto("/");
+  const facts = page.getByRole("region", { name: "Plastic left in the desert kills camels" });
+  await expect(facts).toContainText("About 1%");
+  const sources = facts.getByRole("link");
+  await expect(sources).toHaveCount(5);
+  for (const link of await sources.all()) {
+    await expect(link).toHaveAttribute("href", /^https:\/\//);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /noopener/);
+  }
+  await context.close();
+});
+
 test("in Arabic the page is right to left and Report waste is still in the first screen, even with onboarding", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
