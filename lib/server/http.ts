@@ -49,7 +49,18 @@ export async function readJsonBody<T>(request: Request, schema: { safeParse(valu
   if (!Number.isFinite(contentLength) || contentLength <= 0 || contentLength > maxBytes) {
     return { ok: false, response: apiError("invalid_request", "body_size") };
   }
-  const parsed = schema.safeParse(await request.json().catch(() => null));
+  // The header can lie (or be absent with chunked bodies): check what was actually read too.
+  const text = await request.text().catch(() => "");
+  if (new TextEncoder().encode(text).length > maxBytes) {
+    return { ok: false, response: apiError("invalid_request", "body_size") };
+  }
+  let json: unknown = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = null;
+  }
+  const parsed = schema.safeParse(json);
   if (!parsed.success) {
     return { ok: false, response: apiError("invalid_request", "invalid_body") };
   }
