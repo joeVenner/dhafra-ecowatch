@@ -13,7 +13,7 @@
  * random passwords that are never printed or stored: nobody can sign in as them.
  */
 import { createClient } from "@supabase/supabase-js";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { DEMO_AFTER_PHOTO, DEMO_AI_MODEL, DEMO_PHOTOS, DEMO_REPORTER_COUNT, DEMO_SUPERVISOR_NAMES, DEMO_WORKER_NAMES, planDemo } from "../lib/demo/plan.ts";
@@ -97,6 +97,11 @@ async function removeDemo(db) {
   if (attached > 0) {
     throw new Error(`${attached} real report(s) or clean-up(s) are attached to sample data. Nothing was removed; check them first.`);
   }
+  // After photos that staff took on sample spots while trying the demo: real files, sample rows.
+  const strayPhotos = await must(
+    db.from("cleanups").select("after_photo_path").eq("is_demo", true).neq("after_photo_path", DEMO_AFTER_PHOTO),
+    "list sample clean-up photos",
+  );
   const spots = await must(db.from("spots").delete().eq("is_demo", true).select("id"), "delete sample spots");
   const reports = await must(db.from("reports").delete().eq("is_demo", true).select("id"), "delete sample reports");
   for (const ids of chunks(userIds)) {
@@ -108,8 +113,11 @@ async function removeDemo(db) {
     const { error } = await db.auth.admin.deleteUser(user.id);
     if (error) throw new Error(`delete sample account: ${error.message}`);
   }
-  await db.storage.from("photos").remove([...DEMO_PHOTOS, DEMO_AFTER_PHOTO]);
-  console.log(`Removed ${spots.length} sample spots, ${reports.length} sample reports, ${users.length} sample accounts.`);
+  await db.storage.from("photos").remove([...DEMO_PHOTOS, DEMO_AFTER_PHOTO, ...strayPhotos.map((row) => row.after_photo_path)]);
+  console.log(
+    `Removed ${spots.length} sample spots, ${reports.length} sample reports, ${users.length} sample accounts` +
+      (strayPhotos.length > 0 ? ` and ${strayPhotos.length} staff photo(s) taken on sample spots.` : "."),
+  );
 }
 
 async function createAccount(db, email, role, nickname) {
@@ -177,6 +185,7 @@ async function seed(db) {
 
   const reportRows = plan.spots.flatMap((spot, index) =>
     spot.reports.map((report) => ({
+      id: randomUUID(),
       spot_id: spotIds[index],
       reporter_id: reporters[report.reporter],
       photo_path: report.photo,
@@ -190,16 +199,12 @@ async function seed(db) {
       is_demo: true,
     })),
   );
-  const reportIds = [];
-  for (const rows of chunks(reportRows)) {
-    const inserted = await must(db.from("reports").insert(rows).select("id"), "insert sample reports");
-    reportIds.push(...inserted.map((row) => row.id));
-  }
+  for (const rows of chunks(reportRows)) await must(db.from("reports").insert(rows), "insert sample reports");
 
   // What the AI "said" about each sample photo, so spot pages show a description like real reports do.
   const analyses = plan.spots.flatMap((spot) => spot.reports);
   const analysisRows = analyses.map((report, index) => ({
-    report_id: reportIds[index],
+    report_id: reportRows[index].id,
     kind: "vision",
     model: DEMO_AI_MODEL,
     prompt_version: "sample",

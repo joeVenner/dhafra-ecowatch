@@ -7,7 +7,7 @@ import { serverError } from "@/lib/server/http";
 /**
  * GET /api/spots/public: rounded locations for the public map. No sign-in.
  * Reads only the `public_spots` view (rounded, no people, no photos). The CDN caches it
- * for a minute, which also absorbs bursts of anonymous traffic.
+ * for 30 seconds, which also absorbs bursts of anonymous traffic.
  */
 export async function GET(): Promise<Response> {
   try {

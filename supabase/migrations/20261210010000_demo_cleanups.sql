@@ -19,6 +19,7 @@ $$;
 
 revoke execute on function public.cleanups_inherit_demo() from public, anon, authenticated;
 
+drop trigger if exists cleanups_inherit_demo on public.cleanups;
 create trigger cleanups_inherit_demo
   before insert on public.cleanups
   for each row execute function public.cleanups_inherit_demo();
