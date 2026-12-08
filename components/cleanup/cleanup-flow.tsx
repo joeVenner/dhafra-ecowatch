@@ -180,7 +180,7 @@ export function CleanupFlow({ spotId }: { readonly spotId: string }) {
   };
 
   const backLink = (
-    <Link href="/responder" className={`${secondaryButton} flex items-center justify-center`}>
+    <Link href="/console/work" className={`${secondaryButton} flex items-center justify-center`}>
       {t("backToWorklist")}
     </Link>
   );

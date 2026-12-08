@@ -29,12 +29,16 @@ export function isRole(value: unknown): value is Role {
 export function homePathFor(role: Role): string {
   switch (role) {
     case "admin":
-      return "/admin";
     case "supervisor":
-      return "/supervise";
+      return "/console";
     case "responder":
-      return "/work";
+      return "/console/work";
     case "reporter":
       return "/me";
   }
+}
+
+/** Named staff, or a worker who joined with the invite code (anonymous by design). */
+export function isStaffSession(me: { readonly role: Role; readonly isAnonymous: boolean }): boolean {
+  return WORKER_ROLES.includes(me.role) && (!me.isAnonymous || me.role === "responder");
 }

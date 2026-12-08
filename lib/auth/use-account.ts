@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
 import { getMe, type Me } from "@/lib/responders/client-api";
@@ -13,6 +13,8 @@ export type AccountState =
   | { readonly kind: "ready"; readonly me: Me; readonly token: string };
 
 const AccountContext = createContext<AccountState>({ kind: "loading" });
+// Re-reads the account after a change the session does not signal (for example redeeming the invite code).
+const ReloadAccountContext = createContext<() => void>(() => undefined);
 
 async function loadAccount(): Promise<AccountState> {
   const token = await getExistingAccessToken();
@@ -36,6 +38,8 @@ async function loadAccount(): Promise<AccountState> {
 export function AccountProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<AccountState>({ kind: "loading" });
   const latestRequest = useRef(0);
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((value) => value + 1), []);
 
   useEffect(() => {
     const load = () => {
@@ -56,12 +60,17 @@ export function AccountProvider({ children }: { readonly children: ReactNode }) 
       latestRequest.current += 1;
       unsubscribe();
     };
-  }, []);
+  }, [version]);
 
-  return createElement(AccountContext.Provider, { value: state }, children);
+  return createElement(ReloadAccountContext.Provider, { value: reload }, createElement(AccountContext.Provider, { value: state }, children));
 }
 
 /** The current account state from AccountProvider. */
 export function useAccount(): AccountState {
   return useContext(AccountContext);
+}
+
+/** Asks AccountProvider to load the account again (role changes the session cannot signal). */
+export function useReloadAccount(): () => void {
+  return useContext(ReloadAccountContext);
 }

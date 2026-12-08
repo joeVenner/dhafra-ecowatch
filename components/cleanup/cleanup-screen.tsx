@@ -13,7 +13,7 @@ export function CleanupScreen() {
   return (
     <main className="screen-in mx-auto flex min-h-dvh max-w-lg flex-col gap-4 p-4">
       <header className="flex items-center justify-between gap-4">
-        <Link href="/responder" className="flex min-h-12 items-center gap-2 text-lg font-bold underline-offset-4 hover:underline">
+        <Link href="/console/work" className="flex min-h-12 items-center gap-2 text-lg font-bold underline-offset-4 hover:underline">
           <BrandMark className="h-8 w-8" />
           {t("appName")}
         </Link>
