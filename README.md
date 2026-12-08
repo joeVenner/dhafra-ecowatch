@@ -9,7 +9,7 @@ Plastic left at desert camps can kill the camels that graze there. About 1% of c
 ## How it works
 
 1. **Report.** Open the link, take a live photo. Faces are blurred on the phone before upload. The AI suggests the waste type, amount and risk to animals; you confirm or correct with one tap. Optional voice note in any language.
-2. **Respond.** Responders sign in with an invite code, see a worklist sorted by risk, claim a spot and get directions.
+2. **Respond.** Responders sign in with an invite code, see a worklist sorted by risk next to a map, open a spot to see its reports, photos and the AI description, claim it and get directions in the app.
 3. **Verify.** After cleaning, the responder takes an after photo at the spot. The AI compares before and after; a person confirms. "Partly cleaned" keeps the spot open.
 4. **Learn.** A public map (locations rounded to about 100 m), an insights page and an anonymised CSV/GeoJSON export.
 
