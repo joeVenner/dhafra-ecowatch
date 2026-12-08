@@ -75,5 +75,4 @@ body {
 
 .hero-pin {
   animation: hero-drift 3.5s ease-in-out infinite;
-  transform-box: fill-box;
 }

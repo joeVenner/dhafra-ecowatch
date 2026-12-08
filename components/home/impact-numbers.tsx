@@ -57,7 +57,7 @@ export function ImpactNumbers() {
           {TILES.map((tile) => (
             <div key={tile.key} className="card flex min-h-24 flex-col justify-between gap-1 p-4">
               <dt className="text-sm font-semibold">{t(tile.label)}</dt>
-              <dd className="text-3xl font-extrabold">{summary ? summary[tile.key].toLocaleString(locale) : "—"}</dd>
+              <dd className="text-3xl font-extrabold">{summary ? summary[tile.key].toLocaleString(locale) : <span aria-hidden="true">—</span>}</dd>
             </div>
           ))}
         </dl>

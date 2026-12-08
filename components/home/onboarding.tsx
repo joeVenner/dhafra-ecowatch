@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -28,7 +28,7 @@ function hasSeenOnboarding(): boolean {
  * First-visit introduction in three short cards. Inline under the Report button, never a
  * modal: reporting stays one tap away, and Skip ends it for good on this browser.
  */
-export function Onboarding() {
+export function Onboarding({ returnFocusTo }: { readonly returnFocusTo: RefObject<HTMLElement | null> }) {
   const { t } = useI18n();
   // Decided after mount: the server cannot know what this browser has seen.
   const [isVisible, setIsVisible] = useState(false);
@@ -55,6 +55,8 @@ export function Onboarding() {
       console.warn("Could not remember onboarding", error);
     }
     setIsVisible(false);
+    // The focused button disappears with the cards: hand focus back to the page heading.
+    returnFocusTo.current?.focus();
   };
 
   if (!isVisible) {

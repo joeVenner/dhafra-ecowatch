@@ -85,7 +85,7 @@ export function OpenDataAndStaff() {
           </a>
         </div>
       </section>
-      <section aria-labelledby="staff-heading" className="card flex flex-col gap-3 bg-ink p-4 text-sand">
+      <section aria-labelledby="staff-heading" className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-ink p-4 text-sand">
         <h2 id="staff-heading" className="text-xl font-extrabold">
           {t("staffTitle")}
         </h2>

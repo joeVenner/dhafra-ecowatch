@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AccountMenu } from "@/components/auth/account-menu";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { HeroArt } from "@/components/home/hero-art";
@@ -19,6 +19,7 @@ import { preloadFaceDetector } from "@/lib/privacy/face-blur";
  */
 export function HomeScreen() {
   const { t } = useI18n();
+  const heroHeading = useRef<HTMLHeadingElement>(null);
 
   // Start downloading the face-blur model while the reporter reads this screen.
   useEffect(() => {
@@ -38,10 +39,10 @@ export function HomeScreen() {
         </div>
       </header>
 
-      <section aria-labelledby="hero-heading" className="grid items-center gap-8 md:grid-cols-2">
+      <section aria-labelledby="hero-heading" className="grid items-start gap-8 md:grid-cols-2">
         <div className="flex flex-col gap-5">
           <p className="text-sm font-bold uppercase tracking-wide">{t("heroEyebrow")}</p>
-          <h1 id="hero-heading" className="text-4xl font-extrabold leading-tight sm:text-5xl">
+          <h1 id="hero-heading" ref={heroHeading} tabIndex={-1} className="text-4xl font-extrabold leading-tight outline-none sm:text-5xl">
             {t("tagline")}
           </h1>
           <p className="text-lg">{t("heroSubtitle")}</p>
@@ -57,7 +58,7 @@ export function HomeScreen() {
               {t("viewMap")}
             </Link>
           </div>
-          <Onboarding />
+          <Onboarding returnFocusTo={heroHeading} />
           <p className="text-sm">{t("privacyNote")}</p>
         </div>
         <HeroArt className="w-full" />
