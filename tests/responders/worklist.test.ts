@@ -44,6 +44,19 @@ describe("buildWorklist", () => {
     expect(spots.find((s) => s.id === "theirs")).toMatchObject({ canClaim: false, canRelease: false });
   });
 
+  it("puts spots assigned to me after my claims and before the rest", () => {
+    const rows = [
+      row({ id: "critical", priority_level: "critical" }),
+      row({ id: "assigned", priority_level: "low", assigned_to: ME }),
+      row({ id: "mine", status: "claimed", claimed_by: ME, priority_level: "low" }),
+      row({ id: "other-assigned", priority_level: "high", assigned_to: "someone" }),
+    ];
+    const { spots } = buildWorklist(rows, coords(["critical", "assigned", "mine", "other-assigned"]), new Map(), ME, false);
+    expect(spots.map((spot) => spot.id)).toEqual(["mine", "assigned", "critical", "other-assigned"]);
+    expect(spots[1]).toMatchObject({ isAssignedToMe: true });
+    expect(spots[3]).toMatchObject({ isAssignedToMe: false });
+  });
+
   it("lets an admin release anyone's claim", () => {
     const { spots } = buildWorklist([row({ id: "x", status: "claimed", claimed_by: "someone" })], coords(["x"]), new Map(), ME, true);
     expect(spots[0].canRelease).toBe(true);
