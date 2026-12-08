@@ -61,3 +61,19 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Hero motion: a slow sun drift and a gentle pin bob. Stilled by the reduced-motion rule above. */
+@keyframes hero-drift {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.hero-sun {
+  animation: hero-drift 7s ease-in-out infinite;
+}
+
+.hero-pin {
+  animation: hero-drift 3.5s ease-in-out infinite;
+  transform-box: fill-box;
+}
