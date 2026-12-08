@@ -1,22 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AccountMenu } from "@/components/auth/account-menu";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { HomeStats } from "@/components/home/home-stats";
+import { HeroArt } from "@/components/home/hero-art";
+import { ImpactNumbers } from "@/components/home/impact-numbers";
+import { Features, HowItWorks, OpenDataAndStaff } from "@/components/home/landing-sections";
 import { MyActivity } from "@/components/home/my-activity";
+import { Onboarding } from "@/components/home/onboarding";
 import { LanguageToggle } from "@/components/language-toggle";
 import { useI18n } from "@/lib/i18n/i18n-provider";
-import type { MessageKey } from "@/lib/i18n/messages";
 import { preloadFaceDetector } from "@/lib/privacy/face-blur";
 
-const STEPS: readonly MessageKey[] = ["stepReport", "stepClean", "stepLearn"];
-
-const footerLink = "inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4";
-
+/**
+ * Landing page. "Report waste" stays the first action on every screen size: it sits right
+ * under the headline, before the illustration on phones.
+ */
 export function HomeScreen() {
   const { t } = useI18n();
+  const heroHeading = useRef<HTMLHeadingElement>(null);
 
   // Start downloading the face-blur model while the reporter reads this screen.
   useEffect(() => {
@@ -24,7 +27,7 @@ export function HomeScreen() {
   }, []);
 
   return (
-    <main className="screen-in mx-auto flex min-h-dvh max-w-lg flex-col gap-8 p-6">
+    <main className="screen-in mx-auto flex min-h-dvh max-w-5xl flex-col gap-12 p-5 sm:p-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-3 text-lg font-bold">
           <BrandMark />
@@ -36,49 +39,37 @@ export function HomeScreen() {
         </div>
       </header>
 
-      <section className="flex flex-1 flex-col justify-center gap-6">
-        <h1 className="text-4xl font-extrabold leading-tight">{t("tagline")}</h1>
-        <Link
-          href="/report"
-          className="flex min-h-16 items-center justify-center gap-3 rounded-2xl bg-ink px-6 text-2xl font-bold text-sand transition-transform focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.98]"
-        >
-          <span aria-hidden="true">📷</span>
-          {t("reportWaste")}
-        </Link>
-        <HomeStats />
-
-        <section aria-labelledby="how-heading" className="card flex flex-col gap-3 p-4">
-          <h2 id="how-heading" className="text-lg font-bold">
-            {t("howItWorksTitle")}
-          </h2>
-          <ol className="flex flex-col gap-3">
-            {STEPS.map((step, index) => (
-              <li key={step} className="flex items-start gap-3">
-                <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warn font-bold text-ink">
-                  {index + 1}
-                </span>
-                <span className="pt-1">{t(step)}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <p className="text-sm">{t("privacyNote")}</p>
+      <section aria-labelledby="hero-heading" className="grid items-start gap-8 md:grid-cols-2">
+        <div className="flex flex-col gap-5">
+          <p className="text-sm font-bold uppercase tracking-wide">{t("heroEyebrow")}</p>
+          <h1 id="hero-heading" ref={heroHeading} tabIndex={-1} className="text-4xl font-extrabold leading-tight outline-none sm:text-5xl">
+            {t("tagline")}
+          </h1>
+          <p className="text-lg">{t("heroSubtitle")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/report"
+              className="flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl bg-ink px-6 text-2xl font-bold text-sand transition-transform focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.98] sm:flex-none"
+            >
+              <span aria-hidden="true">📷</span>
+              {t("reportWaste")}
+            </Link>
+            <Link href="/map" className="inline-flex min-h-12 items-center px-2 text-lg font-bold underline underline-offset-4">
+              {t("viewMap")}
+            </Link>
+          </div>
+          <Onboarding returnFocusTo={heroHeading} />
+          <p className="text-sm">{t("privacyNote")}</p>
+        </div>
+        <HeroArt className="w-full" />
       </section>
 
-      <footer className="flex flex-wrap gap-6 pb-4">
-        <Link href="/map" className={footerLink}>
-          {t("viewMap")}
-        </Link>
-        <Link href="/insights" className={footerLink}>
-          {t("insightsLink")}
-        </Link>
-        <Link href="/responder" className={footerLink}>
-          {t("responderLink")}
-        </Link>
-      </footer>
+      <ImpactNumbers />
+      <HowItWorks />
+      <Features />
+      <OpenDataAndStaff />
 
-      {/* Below the links: it loads after first paint and must not push them under a thumb. */}
+      {/* Last: it loads after first paint and must not push anything above it around. */}
       <MyActivity />
     </main>
   );

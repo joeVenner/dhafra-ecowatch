@@ -22,7 +22,7 @@ test("staff sign in to their own panel and sign out", async ({ browser }) => {
   // Signing out returns home and the header offers staff sign-in again.
   await adminPerson.page.getByRole("button", { name: "Sign out" }).click();
   await expect(adminPerson.page).toHaveURL(/\/$/);
-  await expect(adminPerson.page.getByRole("link", { name: "Staff sign-in" })).toBeVisible();
+  await expect(adminPerson.page.locator("header").getByRole("link", { name: "Staff sign-in" })).toBeVisible();
 
   // A worker lands on the worker panel and is turned away from the admin panel.
   const workerPerson = await newPerson(browser);
@@ -47,7 +47,7 @@ test("wrong passwords, disabled accounts and visitors are kept out", async ({ br
   await expect(person.page.getByRole("main").getByRole("alert")).toHaveText("This account is disabled. Ask an admin.");
   // The refused account is not left signed in.
   await person.page.goto("/");
-  await expect(person.page.getByRole("link", { name: "Staff sign-in" })).toBeVisible();
+  await expect(person.page.locator("header").getByRole("link", { name: "Staff sign-in" })).toBeVisible();
 
   // A visitor without an account sees who a panel is for and a sign-in link, never the panel.
   const visitor = await newPerson(browser);
