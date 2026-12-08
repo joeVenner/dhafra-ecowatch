@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useState, type ReactNode } from "react";
 import { RoleGate } from "@/components/auth/role-gate";
 import { ROLE_LABEL_KEYS } from "@/components/auth/role-label";
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -11,7 +11,7 @@ import { Icon } from "@/components/nav/icons";
 import { isStaffSession, WORKER_ROLES } from "@/lib/auth/roles";
 import { useAccount } from "@/lib/auth/use-account";
 import { useI18n } from "@/lib/i18n/i18n-provider";
-import { consoleSectionsFor, isCurrentPath, rolesForConsolePath } from "@/lib/nav/sections";
+import { consoleSectionsFor, isCurrentPath, rolesForConsolePath, type NavItem } from "@/lib/nav/sections";
 import type { Me } from "@/lib/responders/client-api";
 import { signOut } from "@/lib/supabase/browser";
 
@@ -31,25 +31,19 @@ export function useStaff(): Staff {
   return staff;
 }
 
-function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly children: ReactNode }) {
+type MenuLayout = "rail" | "strip";
+
+/**
+ * The console menu. The current section comes from the URL, which on pages with an id in the
+ * path (a spot's page) is only known at request time; the menu therefore renders inside
+ * Suspense, with the same menu minus the "current" mark as its instant fallback.
+ */
+function MenuList({ sections, layout, pathname }: { readonly sections: readonly NavItem[]; readonly layout: MenuLayout; readonly pathname: string | null }) {
   const { t } = useI18n();
-  const pathname = usePathname();
-  const router = useRouter();
-  const [isSigningOut, setIsSigningOut] = useState(false);
-  const sections = me ? consoleSectionsFor(me.role) : [];
-
-  const handleSignOut = () => {
-    setIsSigningOut(true);
-    void signOut().finally(() => {
-      setIsSigningOut(false);
-      router.push("/");
-    });
-  };
-
-  const menu = (layout: "rail" | "strip") => (
+  return (
     <ul className={layout === "rail" ? "flex flex-col gap-0.5" : "flex gap-1 overflow-x-auto px-2"}>
       {sections.map((section) => {
-        const isCurrent = isCurrentPath(pathname, section.href);
+        const isCurrent = pathname !== null && isCurrentPath(pathname, section.href);
         return (
           <li key={section.href} className="shrink-0">
             <Link
@@ -75,6 +69,33 @@ function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly child
       })}
     </ul>
   );
+}
+
+function CurrentMenu({ sections, layout }: { readonly sections: readonly NavItem[]; readonly layout: MenuLayout }) {
+  return <MenuList sections={sections} layout={layout} pathname={usePathname()} />;
+}
+
+function ConsoleMenu({ sections, layout }: { readonly sections: readonly NavItem[]; readonly layout: MenuLayout }) {
+  return (
+    <Suspense fallback={<MenuList sections={sections} layout={layout} pathname={null} />}>
+      <CurrentMenu sections={sections} layout={layout} />
+    </Suspense>
+  );
+}
+
+function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly children: ReactNode }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const sections = me ? consoleSectionsFor(me.role) : [];
+
+  const handleSignOut = () => {
+    setIsSigningOut(true);
+    void signOut().finally(() => {
+      setIsSigningOut(false);
+      router.push("/");
+    });
+  };
 
   return (
       <div className="flex min-h-dvh flex-col md:flex-row">
@@ -86,7 +107,9 @@ function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly child
               <span className="text-xs font-medium text-muted">{t("navConsole")}</span>
             </span>
           </Link>
-          <nav aria-label={t("consoleMenu")}>{menu("rail")}</nav>
+          <nav aria-label={t("consoleMenu")}>
+            <ConsoleMenu sections={sections} layout="rail" />
+          </nav>
           <Link href="/" className="btn btn-quiet btn-sm mt-auto justify-start text-muted">
             <Icon name="back" className="h-4 w-4" />
             {t("navPublicSite")}
@@ -118,7 +141,7 @@ function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly child
               </div>
             </div>
             <nav aria-label={t("consoleMenu")} className="border-t border-line/70 md:hidden">
-              {menu("strip")}
+              <ConsoleMenu sections={sections} layout="strip" />
             </nav>
           </header>
           <main className="screen-in mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
