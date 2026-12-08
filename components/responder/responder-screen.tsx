@@ -49,7 +49,15 @@ export function ResponderScreen() {
         </p>
       )}
       {state.kind === "ready" && !isResponderRole(state.role) && <ResponderSignIn onSignedIn={(role) => setState({ kind: "ready", role })} />}
-      {state.kind === "ready" && isResponderRole(state.role) && <Worklist />}
+      {state.kind === "ready" && isResponderRole(state.role) && (
+        <>
+          {/* The panel adds "my work" numbers; this page keeps working for the invite-code path. */}
+          <Link href="/work" className="min-h-12 w-fit rounded-xl border-2 border-ink px-4 py-2.5 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus">
+            {t("openWorkPanel")}
+          </Link>
+          <Worklist />
+        </>
+      )}
     </main>
   );
 }
