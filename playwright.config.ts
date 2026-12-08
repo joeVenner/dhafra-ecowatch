@@ -15,7 +15,9 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   workers: 1,
-  retries: 0,
+  // One retry: the report flow loads the face model from Google's storage, which is sometimes slow
+  // on a cold dev server (logged 8 Dec). A test that needs the retry is reported as "flaky".
+  retries: 1,
   timeout: 120_000,
   expect: { timeout: 20_000 },
   reporter: [["list"]],
