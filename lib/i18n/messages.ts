@@ -62,6 +62,7 @@ const en = {
     "Camels graze on desert shrubs and can swallow the plastic caught in them. In the stomach it builds into large masses that block digestion and can kill the animal. Each report helps a crew remove it first.",
   factSource: "Source:",
   factsImageAlt: "Illustration: a camel lowers its head towards a plastic bag caught in a desert shrub.",
+  pauseAnimation: "Pause animation",
   aiSuggestion: "AI suggestion",
 
   cameraStarting: "Starting camera…",
@@ -438,6 +439,7 @@ const ar: Messages = {
     "ترعى الإبل الشجيرات الصحراوية وقد تبتلع البلاستيك العالق بها. يتكتّل في معدتها كتلاً كبيرة تسدّ الهضم وقد تقتلها. كل بلاغ يساعد الفريق على إزالته أولاً.",
   factSource: "المصدر:",
   factsImageAlt: "رسم توضيحي: جمل يخفض رأسه نحو كيس بلاستيكي عالق في شجيرة صحراوية.",
+  pauseAnimation: "إيقاف الحركة",
   aiSuggestion: "اقتراح الذكاء الاصطناعي",
 
   cameraStarting: "جارٍ تشغيل الكاميرا…",
