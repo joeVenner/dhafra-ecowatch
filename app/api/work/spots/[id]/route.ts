@@ -4,8 +4,10 @@ import { REVIEW_ROLES, WORKER_ROLES } from "@/lib/auth/roles";
 import { buildWorklist, type SpotRow } from "@/lib/responders/worklist";
 import { requireCaller } from "@/lib/server/auth";
 import { apiError, serverError } from "@/lib/server/http";
+import { SPOT_STATUSES } from "@/lib/rules/types";
 import { getAdminClient } from "@/lib/supabase/admin";
 import {
+  spotDetailSchema,
   SPOT_DETAIL_CLEANUP_LIMIT,
   SPOT_DETAIL_REPORT_LIMIT,
   SPOT_DETAIL_TIMELINE_LIMIT,
@@ -27,8 +29,10 @@ import {
 /** Signed photo links last as long as the worklist's; the page reloads before they expire. */
 const PHOTO_URL_TTL_S = 15 * 60;
 const uuidSchema = z.uuid();
-/** Exact coordinates and signed links: never stored by a browser or shared cache. */
-const NO_STORE = { "Cache-Control": "private, no-store" } as const;
+/** Exact coordinates and signed links: never stored by a browser or shared cache (errors included). */
+const NO_STORE = "private, no-store";
+/** At most a few analyses and label events exist per report; the cap only guards against surprises. */
+const ROWS_PER_REPORT_CAP = 4;
 
 const SPOT_FIELDS =
   "id, status, waste_types, amount, animal_risk, priority_level, priority_score, priority_reasons, is_hazard, needs_review, report_count, first_reported_at, last_reported_at, claimed_by, assigned_to, is_demo";
@@ -63,9 +67,15 @@ interface LabelRow {
  * GET /api/work/spots/[id]: one spot in full for workers, with exact coordinates, recent
  * reports (signed photos, stored AI description, what the reporter confirmed, voice notes),
  * clean-up attempts and status history. Unknown ids and spots the caller may not open both
- * answer 404, so the route does not reveal which ids exist.
+ * answer 404, so the route does not reveal which ids exist. Nothing is ever cached.
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/work/spots/[id]">): Promise<Response> {
+  const response = await spotDetailResponse(request, ctx);
+  response.headers.set("Cache-Control", NO_STORE);
+  return response;
+}
+
+async function spotDetailResponse(request: Request, ctx: RouteContext<"/api/work/spots/[id]">): Promise<Response> {
   try {
     const access = await requireCaller(request, WORKER_ROLES);
     if (!access.ok) {
@@ -104,6 +114,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/work/spots/[
         .from("audit_events")
         .select("created_at, from_status, to_status")
         .eq("spot_id", id)
+        // Status changes only: assignment rows carry user ids in these columns.
+        .in("to_status", [...SPOT_STATUSES])
         .order("created_at", { ascending: false })
         .limit(SPOT_DETAIL_TIMELINE_LIMIT),
     ]);
@@ -131,8 +143,14 @@ export async function GET(request: Request, ctx: RouteContext<"/api/work/spots/[
               .select("report_id, model, output")
               .in("report_id", reportIds)
               .eq("kind", "vision")
-              .order("created_at", { ascending: false }),
-            admin.from("label_events").select("report_id, human_labels").in("report_id", reportIds).order("created_at", { ascending: false }),
+              .order("created_at", { ascending: false })
+              .limit(reportIds.length * ROWS_PER_REPORT_CAP),
+            admin
+              .from("label_events")
+              .select("report_id, human_labels")
+              .in("report_id", reportIds)
+              .order("created_at", { ascending: false })
+              .limit(reportIds.length * ROWS_PER_REPORT_CAP),
           ]);
     // Descriptions and labels help but are not essential: log and carry on without them.
     if (analyses.error) {
@@ -194,7 +212,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/work/spots/[
       cleanups: cleanupItems,
       timeline: [...toTimeline((audit.data ?? []) as AuditRow[])],
     };
-    return Response.json(body, { headers: NO_STORE });
+    // Parsed against the allow-list, so a field added to a shared type cannot slip out unnoticed.
+    return Response.json(spotDetailSchema.parse(body));
   } catch (error) {
     unstable_rethrow(error);
     return serverError("GET /api/work/spots/[id]", error);
