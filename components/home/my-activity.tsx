@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getMyReports } from "@/lib/me/client-api";
 import type { MyReport, MyReportStatus } from "@/lib/me/reports";
@@ -13,7 +15,7 @@ import { getExistingAccessToken } from "@/lib/supabase/browser";
 type Activity =
   | { readonly kind: "none" }
   | { readonly kind: "error" }
-  | { readonly kind: "ready"; readonly points: number; readonly reports: readonly MyReport[]; readonly loadedAt: Date };
+  | { readonly kind: "ready"; readonly points: number; readonly reports: readonly MyReport[]; readonly loadedAt: Date; readonly isAnonymous: boolean };
 
 // Text and a symbol for each status, so the state never depends on colour alone.
 const STATUS_DISPLAY: Readonly<Record<MyReportStatus, { readonly key: MessageKey; readonly symbol: string; readonly className: string }>> = {
@@ -32,6 +34,7 @@ const LIST_SEPARATOR = { en: ", ", ar: "، " } as const;
 export function MyActivity() {
   const { t, language } = useI18n();
   const [activity, setActivity] = useState<Activity>({ kind: "none" });
+  const pathname = usePathname();
 
   useEffect(() => {
     let isCurrent = true;
@@ -44,7 +47,7 @@ export function MyActivity() {
       try {
         const [me, reports] = await Promise.all([getMe(token), getMyReports(token)]);
         if (isCurrent) {
-          setActivity({ kind: "ready", points: me.points, reports, loadedAt: new Date() });
+          setActivity({ kind: "ready", points: me.points, reports, loadedAt: new Date(), isAnonymous: me.isAnonymous });
         }
       } catch (error) {
         if (error instanceof ReportApiError && error.status === 401) {
@@ -107,6 +110,14 @@ export function MyActivity() {
             );
           })}
         </ul>
+      )}
+      {activity.isAnonymous && pathname !== "/me" && (
+        <Link
+          href="/me"
+          className="inline-flex min-h-12 w-fit items-center rounded-xl border-2 border-ink px-4 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          {t("savePromptLink")}
+        </Link>
       )}
     </section>
   );

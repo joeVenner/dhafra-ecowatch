@@ -1,11 +1,64 @@
 "use client";
 
-import { ROLES } from "@/lib/auth/roles";
+import Link from "next/link";
+import { AppHeader } from "@/components/auth/app-header";
+import { ROLE_LABEL_KEYS } from "@/components/auth/role-label";
+import { MyActivity } from "@/components/home/my-activity";
+import { homePathFor } from "@/lib/auth/roles";
+import { useAccount } from "@/lib/auth/use-account";
+import { isolateLtr } from "@/lib/i18n/bidi";
 import { useI18n } from "@/lib/i18n/i18n-provider";
-import { PanelShell } from "./panel-shell";
+import { SaveAccountForm } from "./me/save-account-form";
+import { secondaryButton } from "./styles";
 
-/** Panel frame for this role; the panel content is added in follow-up changes. */
+/**
+ * "My account". Anonymous (or no session): save the reports on this phone into an account,
+ * or sign in to one. Named account: who you are and your reports and points (sign-out is in the header).
+ * Not role-gated: every person may have this page.
+ */
 export function MePanel() {
   const { t } = useI18n();
-  return <PanelShell allowed={ROLES}>{() => <h1 className="text-3xl font-extrabold">{t("panelMeTitle")}</h1>}</PanelShell>;
+  const account = useAccount();
+  const isNamed = account.kind === "ready" && !account.me.isAnonymous;
+
+  return (
+    <main className="screen-in mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 p-4">
+      <AppHeader />
+      <h1 className="text-3xl font-extrabold">{t("panelMeTitle")}</h1>
+      {account.kind === "loading" && <p role="status">{t("loading")}</p>}
+      {account.kind === "error" && (
+        <p role="alert" className="text-lg font-semibold">
+          {t(account.message)}
+        </p>
+      )}
+      {account.kind === "ready" && isNamed && (
+        <section className="card flex flex-col gap-3 p-4">
+          <p className="text-lg font-semibold">{t("signedInAsEmail", { email: isolateLtr(account.me.email ?? "—") })}</p>
+          <p>{t(ROLE_LABEL_KEYS[account.me.role])}</p>
+          <div className="flex flex-wrap gap-2">
+            {account.me.role !== "reporter" && (
+              <Link href={homePathFor(account.me.role)} className={`${secondaryButton} inline-flex items-center`}>
+                {t("myPanel")}
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
+      {(account.kind === "signed_out" || (account.kind === "ready" && !isNamed)) && (
+        <>
+          <SaveAccountForm />
+          <section aria-labelledby="already-saved-heading" className="flex flex-col gap-2">
+            <h2 id="already-saved-heading" className="text-lg font-bold">
+              {t("alreadySavedTitle")}
+            </h2>
+            <p>{t("alreadySavedBody")}</p>
+            <Link href="/login" className={`${secondaryButton} inline-flex w-fit items-center`}>
+              {t("signInTitle")}
+            </Link>
+          </section>
+        </>
+      )}
+      {account.kind === "ready" && <MyActivity key={account.token} />}
+    </main>
+  );
 }
