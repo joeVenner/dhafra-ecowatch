@@ -19,7 +19,7 @@ export function Hero({ headingRef }: { readonly headingRef: RefObject<HTMLHeadin
         <Image
           src="/illustrations/hero-wide.webp"
           fill
-          priority
+          preload
           sizes="100vw"
           alt=""
           className="hero-pan object-cover object-[70%_center] md:object-center"
@@ -28,11 +28,11 @@ export function Hero({ headingRef }: { readonly headingRef: RefObject<HTMLHeadin
       <div className="absolute inset-0 bg-linear-to-t from-sand from-35% via-sand/75 to-sand/0 md:bg-linear-to-r md:from-sand md:from-25% md:via-sand/80 md:to-sand/0 md:rtl:bg-linear-to-l" />
       <div className="relative mx-auto flex min-h-[min(88svh,780px)] max-w-6xl flex-col justify-end px-4 pb-10 pt-32 sm:pt-48 md:justify-center md:pb-24 md:pt-24">
         <div className="flex max-w-xl flex-col gap-5">
-          <p className="chip w-fit bg-paper/80 text-ink ring-1 ring-inset ring-line backdrop-blur">
+          <p className="chip w-fit bg-paper/85 text-ink ring-1 ring-inset ring-line">
             <Icon name="pin" className="h-3.5 w-3.5" />
             {t("heroEyebrow")}
           </p>
-          <h1 id="hero-heading" ref={headingRef} tabIndex={-1} className="text-4xl font-extrabold leading-[1.08] outline-none sm:text-5xl lg:text-6xl">
+          <h1 id="hero-heading" ref={headingRef} tabIndex={-1} className="text-4xl font-extrabold leading-[1.08] outline-none sm:text-5xl lg:text-6xl rtl:leading-[1.3]">
             {t("tagline")}
           </h1>
           <p className="max-w-md text-lg text-ink/80">{t("heroSubtitle")}</p>
@@ -41,7 +41,7 @@ export function Hero({ headingRef }: { readonly headingRef: RefObject<HTMLHeadin
               <Icon name="camera" className="h-5 w-5" />
               {t("reportWaste")}
             </Link>
-            <Link href="/map" className="btn btn-secondary btn-lg bg-paper/80 backdrop-blur">
+            <Link href="/map" className="btn btn-secondary btn-lg bg-paper/85">
               <Icon name="map" className="h-5 w-5" />
               {t("viewMap")}
             </Link>

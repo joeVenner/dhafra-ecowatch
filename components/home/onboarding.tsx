@@ -26,8 +26,8 @@ function hasSeenOnboarding(): boolean {
 }
 
 /**
- * First-visit introduction in three short cards. Inline under the Report button, never a
- * modal: reporting stays one tap away, and Skip ends it for good on this browser.
+ * First-visit introduction in three short cards, inline right after the hero, never a modal:
+ * the Report button stays first and one tap away, and Skip ends it for good on this browser.
  */
 export function Onboarding({ returnFocusTo }: { readonly returnFocusTo: RefObject<HTMLElement | null> }) {
   const { t } = useI18n();

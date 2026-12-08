@@ -26,11 +26,12 @@ export function HomeScreen() {
     <div className="flex w-full flex-col gap-16 md:gap-24">
       <div className="flex flex-col gap-8">
         <Hero headingRef={heroHeading} />
-        <div className="mx-auto w-full max-w-5xl">
+        {/* empty:hidden: on return visits Onboarding renders nothing and must not leave a gap. */}
+        <div className="mx-auto w-full max-w-5xl empty:hidden">
           <Onboarding returnFocusTo={heroHeading} />
         </div>
       </div>
-      <div className="mx-auto flex w-full max-w-5xl flex-col">
+      <div className="mx-auto flex w-full max-w-5xl flex-col empty:hidden">
         <ImpactNumbers />
       </div>
       <div className="flex flex-col gap-16 md:gap-20">

@@ -36,7 +36,7 @@ export function HowItWorks() {
   return (
     <section aria-labelledby="how-heading" className="flex flex-col gap-8">
       <SectionHeading id="how-heading" title="howItWorksTitle" lead="howItWorksLead" />
-      <ol className="grid gap-5 sm:grid-cols-3">
+      <ol role="list" className="grid gap-5 sm:grid-cols-3">
         {STEPS.map((step, index) => (
           <li key={step.text} className="card flex flex-col overflow-hidden">
             <div className="relative aspect-[16/9] bg-sand-deep sm:aspect-[4/3]">
@@ -60,7 +60,7 @@ export function Features() {
   return (
     <section aria-labelledby="features-heading" className="flex flex-col gap-8">
       <SectionHeading id="features-heading" title="featuresTitle" />
-      <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+      <ul role="list" className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
         {FEATURES.map((feature) => (
           <li key={feature.title} className="flex gap-4">
             <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-paper text-ink shadow-soft ring-1 ring-line">
