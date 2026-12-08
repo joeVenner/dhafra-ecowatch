@@ -21,6 +21,7 @@ alter table public.spots add column assigned_to uuid references public.profiles 
 alter table public.spots add column assigned_at timestamptz;
 create index spots_assigned_to_idx on public.spots (assigned_to) where assigned_to is not null;
 
--- Account and role changes are audited against the person they affect.
-alter table public.audit_events add column subject_id uuid references public.profiles (id) on delete set null;
+-- Account and role changes are audited against the person they affect. No cascade: accounts are
+-- disabled, never deleted, so an audit row can never lose who it was about.
+alter table public.audit_events add column subject_id uuid references public.profiles (id);
 create index audit_events_subject_idx on public.audit_events (subject_id) where subject_id is not null;
