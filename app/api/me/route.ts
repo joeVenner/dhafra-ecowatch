@@ -3,7 +3,7 @@ import { requireCaller } from "@/lib/server/auth";
 import { apiError, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
 
-/** GET /api/me: the caller's own role, nickname and points. Never another user's. */
+/** GET /api/me: the caller's own role, nickname, points and account email. Never another user's. */
 export async function GET(request: Request): Promise<Response> {
   try {
     const access = await requireCaller(request);
@@ -22,7 +22,13 @@ export async function GET(request: Request): Promise<Response> {
     if (!data) {
       return apiError("unauthorized");
     }
-    return Response.json({ role: data.role, nickname: data.nickname, points: data.points });
+    return Response.json({
+      role: data.role,
+      nickname: data.nickname,
+      points: data.points,
+      email: caller.email,
+      isAnonymous: caller.isAnonymous,
+    });
   } catch (error) {
     // Let Next.js's prerender bail-out (from reading request headers) through untouched.
     unstable_rethrow(error);

@@ -15,6 +15,8 @@ export interface Caller {
   readonly role: Role;
   readonly isDisabled: boolean;
   readonly isAnonymous: boolean;
+  /** Set for staff and optional reporter accounts; null for anonymous sessions. */
+  readonly email: string | null;
 }
 
 const BEARER_PREFIX = "Bearer ";
@@ -54,6 +56,7 @@ async function getCaller(request: Request): Promise<Caller | null> {
     role: profile.role,
     isDisabled: profile.is_disabled === true,
     isAnonymous: data.user.is_anonymous === true,
+    email: data.user.email ?? null,
   };
 }
 

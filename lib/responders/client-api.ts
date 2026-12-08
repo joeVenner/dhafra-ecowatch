@@ -7,7 +7,13 @@ import { worklistResponseSchema, type WorklistEntry } from "./worklist";
 
 export type { Role } from "@/lib/auth/roles";
 
-const meSchema = z.object({ role: z.enum(ROLES), nickname: z.string().nullable(), points: z.number().int() });
+const meSchema = z.object({
+  role: z.enum(ROLES),
+  nickname: z.string().nullable(),
+  points: z.number().int(),
+  email: z.string().nullable(),
+  isAnonymous: z.boolean(),
+});
 export type Me = z.infer<typeof meSchema>;
 
 const redeemSchema = z.object({ role: z.enum(ROLES) });

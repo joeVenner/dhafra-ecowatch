@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 interface FakeUser {
   readonly id: string;
   readonly is_anonymous: boolean;
+  readonly email?: string;
 }
 interface FakeProfile {
   readonly role: string;
