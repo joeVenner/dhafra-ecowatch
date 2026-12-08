@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { AccountProvider } from "@/lib/auth/use-account";
 import { I18nProvider } from "@/lib/i18n/i18n-provider";
 import "./globals.css";
 
@@ -33,7 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: APPLY_SAVED_LANGUAGE }} />
       </head>
       <body className="min-h-full">
-        <I18nProvider>{children}</I18nProvider>
+        <I18nProvider>
+          <AccountProvider>{children}</AccountProvider>
+        </I18nProvider>
       </body>
     </html>
   );

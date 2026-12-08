@@ -93,6 +93,12 @@ export function messageForError(status: number, error: string | undefined, detai
   if (error === "conflict" || status === 409) {
     return "errorConflict";
   }
+  if (error === "forbidden" && detail === "account_disabled") {
+    return "errorAccountDisabled";
+  }
+  if (error === "forbidden" && detail === "staff_account_required") {
+    return "errorStaffAccountRequired";
+  }
   if (error === "forbidden" && detail === "wrong_code") {
     return "errorWrongCode";
   }
