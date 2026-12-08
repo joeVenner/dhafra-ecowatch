@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { accessToken, adminClient, bearer, newPerson, reportSpot, userIdOf } from "./helpers";
+import { accessToken, adminClient, bearer, createStaff, newPerson, reportSpot, userIdOf } from "./helpers";
 
 test("a reporter saves their anonymous reports into an account and sees them on another phone", async ({ browser, request }) => {
   const phone = await newPerson(browser);
@@ -22,12 +22,20 @@ test("a reporter saves their anonymous reports into an account and sees them on 
   await form.getByRole("button", { name: "Save my reports" }).click();
   await expect(phone.page.getByText(`Signed in as ⁦${email}⁩`)).toBeVisible();
 
+  await expect(phone.page.getByRole("main").getByRole("status").first()).toHaveText("Saved. Sign in with this email on any phone to see your reports.");
+
   // Same user, same points, now named, still only a reporter.
   expect(await userIdOf(phone.page)).toBe(anonymousId);
   const { data: user } = await adminClient().auth.admin.getUserById(anonymousId);
   expect(user.user).toMatchObject({ email, is_anonymous: false });
   expect(await (await request.get("/api/me", { headers: bearer(await accessToken(phone.page)) })).json()).toMatchObject({ role: "reporter", points: 10, isAnonymous: false });
   await expect(phone.page.getByRole("region", { name: "Your reports" }).getByRole("listitem")).toHaveCount(1);
+
+  // An admin cannot promote a self-made account: its email was never verified.
+  const admin = await createStaff("admin");
+  const promote = await request.patch(`/api/admin/accounts/${anonymousId}`, { headers: bearer(admin.token), data: { role: "responder" } });
+  expect(promote.status()).toBe(409);
+  expect(await promote.json()).toMatchObject({ detail: "not_provisioned" });
 
   // A second phone signs in and sees the same reports.
   const other = await newPerson(browser);
