@@ -30,7 +30,9 @@ test("an admin creates, promotes and disables a staff account", async ({ browser
   const password = await form.getByLabel("Temporary password").inputValue();
   expect(password).toHaveLength(16);
   await form.getByRole("button", { name: "Create account" }).click();
-  await expect(form.getByRole("status")).toHaveText(`Account created for ${email}. Hand over the password in person.`);
+  await expect(form.getByRole("status")).toContainText(email);
+  await expect(form.getByRole("status")).toContainText(password);
+  await expect(form.getByLabel("Temporary password")).toHaveValue("");
 
   // The new worker can sign in with it.
   const workerToken = await tokenFor(email, password);
@@ -43,9 +45,11 @@ test("an admin creates, promotes and disables a staff account", async ({ browser
   await row.getByRole("button", { name: "Tap again to disable" }).click();
   const updated = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: email }) });
   await expect(updated.getByText("Disabled", { exact: true })).toBeVisible();
-  expect((await request.get("/api/me", { headers: bearer(workerToken ?? "") })).status()).toBe(403);
+  // Refused either by the sign-in ban (401) or the disabled flag (403).
+  expect([401, 403]).toContain((await request.get("/api/me", { headers: bearer(workerToken ?? "") })).status());
 
   // Re-enable and promote to worker admin.
+  await expect(updated.getByRole("status")).toHaveText("This person may know the worker invite code: change it in Vercel and redeploy.");
   await updated.getByRole("button", { name: "Enable" }).click();
   await expect(updated.getByText("Active", { exact: true })).toBeVisible();
   await updated.getByLabel("Role").selectOption("supervisor");
@@ -55,8 +59,9 @@ test("an admin creates, promotes and disables a staff account", async ({ browser
 
   // Every change is in the activity feed.
   const feed = page.getByRole("region", { name: "Recent activity" });
-  await expect(feed.getByText(`Role of ${email}: Worker → Worker admin`)).toBeVisible();
-  await expect(feed.getByText(`${email}: Disabled`)).toBeVisible();
+  // Emails are wrapped in Unicode isolate marks for right-to-left text.
+  await expect(feed.getByText(`Role of \u2066${email}\u2069: Worker → Worker admin`)).toBeVisible();
+  await expect(feed.getByText(`\u2066${email}\u2069: Disabled`)).toBeVisible();
 
   // Your own row has no controls.
   const selfRow = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: admin.email }) });
