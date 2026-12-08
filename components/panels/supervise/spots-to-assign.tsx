@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import { assignSpot } from "@/lib/supervise/client-api";
+import type { MessageKey } from "@/lib/i18n/messages";
 import type { AssignableSpot, TeamMember } from "@/lib/supervise/supervise";
 import { fieldClass, secondaryButton } from "../styles";
 import { SpotSummary } from "./spot-summary";
@@ -22,28 +23,26 @@ function AssignRow({
   readonly team: readonly TeamMember[];
   readonly token: string;
   readonly now: Date;
-  readonly onChanged: () => void;
+  readonly onChanged: (message: MessageKey | null) => void;
 }) {
   const { t } = useI18n();
   const nameOf = useMemberName();
   const headingId = useId();
   const selectId = useId();
-  // A draft over the server value; cleared after a save so the row follows the refreshed data.
+  // A draft over the server value. The row is keyed by its server assignee, so it remounts
+  // (dropping the draft) whenever the saved value changes, whoever changed it.
   const [draft, setDraft] = useState<string | null>(null);
   const selected = draft ?? spot.assignedTo ?? NONE;
   const isUnchanged = selected === (spot.assignedTo ?? NONE);
-  const { isBusy, feedback, run } = useRowAction(onChanged);
+  const { isBusy, feedback, run } = useRowAction(onChanged, "assignSaved");
   // Someone assigned earlier may since have been disabled: keep them visible in the list.
   const isAssigneeListed = spot.assignedTo === null || team.some((member) => member.id === spot.assignedTo);
 
   const save = () => {
-    if (isUnchanged) {
+    if (isBusy || isUnchanged) {
       return;
     }
-    void run(async () => {
-      await assignSpot(token, spot.id, selected === NONE ? null : selected);
-      setDraft(null);
-    });
+    void run(() => assignSpot(token, spot.id, selected === NONE ? null : selected));
   };
 
   return (
@@ -56,7 +55,7 @@ function AssignRow({
           </label>
           <select id={selectId} value={selected} onChange={(event) => setDraft(event.target.value)} className={fieldClass}>
             <option value={NONE}>{t("notAssigned")}</option>
-            {!isAssigneeListed && spot.assignedTo && <option value={spot.assignedTo}>—</option>}
+            {!isAssigneeListed && spot.assignedTo && <option value={spot.assignedTo}>{t("formerWorker")}</option>}
             {team.map((member) => (
               <option key={member.id} value={member.id}>
                 {nameOf(member)}
@@ -68,9 +67,6 @@ function AssignRow({
           {t("assignSave")}
         </button>
       </div>
-      <p role="status" className="min-h-5 text-sm font-semibold">
-        {feedback?.kind === "ok" ? t("accountUpdated") : null}
-      </p>
       <p role="alert" className="min-h-5 text-sm font-semibold text-danger">
         {feedback?.kind === "error" ? t(feedback.message) : null}
       </p>
@@ -84,7 +80,7 @@ export function SpotsToAssign(props: {
   readonly team: readonly TeamMember[];
   readonly token: string;
   readonly now: Date;
-  readonly onChanged: () => void;
+  readonly onChanged: (message: MessageKey | null) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -98,7 +94,7 @@ export function SpotsToAssign(props: {
       ) : (
         <ul className="flex flex-col gap-3">
           {props.spots.map((spot) => (
-            <AssignRow key={spot.id} spot={spot} team={props.team} token={props.token} now={props.now} onChanged={props.onChanged} />
+            <AssignRow key={`${spot.id}:${spot.assignedTo ?? ""}`} spot={spot} team={props.team} token={props.token} now={props.now} onChanged={props.onChanged} />
           ))}
         </ul>
       )}

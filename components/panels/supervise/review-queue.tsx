@@ -1,13 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { reviewSpot } from "@/lib/supervise/client-api";
 import { actionsFor, type ReviewAction, type ReviewItem, type ReviewReason } from "@/lib/supervise/supervise";
 import { secondaryButton } from "../styles";
 import { SpotSummary } from "./spot-summary";
-import { useRowAction } from "./use-action";
+import { useArmed, useRowAction } from "./use-action";
 
 const REASON_KEYS: Readonly<Record<ReviewReason, MessageKey>> = {
   ai_unsure: "reasonAiUnsure",
@@ -28,13 +28,18 @@ const CONFIRM_KEYS: Partial<Readonly<Record<ReviewAction, MessageKey>>> = {
   reopen: "actionConfirmReopen",
 };
 
-function ReviewCard({ item, token, now, onChanged }: { readonly item: ReviewItem; readonly token: string; readonly now: Date; readonly onChanged: () => void }) {
+type Changed = (message: MessageKey | null) => void;
+
+function ReviewCard({ item, token, now, onChanged }: { readonly item: ReviewItem; readonly token: string; readonly now: Date; readonly onChanged: Changed }) {
   const { t } = useI18n();
   const headingId = useId();
-  const [armed, setArmed] = useState<ReviewAction | null>(null);
-  const { isBusy, feedback, run } = useRowAction(onChanged);
+  const [armed, setArmed] = useArmed<ReviewAction>();
+  const { isBusy, feedback, run } = useRowAction(onChanged, "reviewDone");
 
   const handle = (action: ReviewAction) => {
+    if (isBusy) {
+      return;
+    }
     if (CONFIRM_KEYS[action] && armed !== action) {
       setArmed(action);
       return;
@@ -66,16 +71,13 @@ function ReviewCard({ item, token, now, onChanged }: { readonly item: ReviewItem
             type="button"
             aria-disabled={isBusy}
             onClick={() => handle(action)}
-            onBlur={() => setArmed((current) => (current === action ? null : current))}
+            onBlur={() => setArmed(null)}
             className={`${secondaryButton} ${armed === action ? "border-danger bg-danger text-white" : ""}`}
           >
             {armed === action && armedKey ? t(armedKey) : t(ACTION_KEYS[action])}
           </button>
         ))}
       </div>
-      <p role="status" className="min-h-5 text-sm font-semibold">
-        {armedKey ? t(armedKey) : feedback?.kind === "ok" ? t("reviewDone") : null}
-      </p>
       <p role="alert" className="min-h-5 text-sm font-semibold text-danger">
         {feedback?.kind === "error" ? t(feedback.message) : null}
       </p>
@@ -83,12 +85,25 @@ function ReviewCard({ item, token, now, onChanged }: { readonly item: ReviewItem
   );
 }
 
-/** Spots the AI was unsure about, doubtful clean-ups and hidden spots, newest first. */
-export function ReviewQueue({ items, token, now, onChanged }: { readonly items: readonly ReviewItem[]; readonly token: string; readonly now: Date; readonly onChanged: () => void }) {
+/** Spots the AI was unsure about, doubtful clean-ups and hidden spots. */
+export function ReviewQueue({
+  items,
+  token,
+  now,
+  onChanged,
+  headingRef,
+}: {
+  readonly items: readonly ReviewItem[];
+  readonly token: string;
+  readonly now: Date;
+  readonly onChanged: Changed;
+  readonly headingRef: RefObject<HTMLHeadingElement | null>;
+}) {
   const { t } = useI18n();
   return (
     <section aria-labelledby="review-heading" className="flex flex-col gap-3">
-      <h2 id="review-heading" className="text-xl font-bold">
+      {/* Focus lands here after an action removes a card, instead of falling to the page. */}
+      <h2 id="review-heading" ref={headingRef} tabIndex={-1} className="text-xl font-bold outline-none">
         {t("reviewTitle")}
       </h2>
       {items.length === 0 ? (

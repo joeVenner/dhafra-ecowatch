@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { REVIEW_ROLES } from "@/lib/auth/roles";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -12,28 +12,44 @@ import { ReviewQueue } from "./supervise/review-queue";
 import { SpotsToAssign } from "./supervise/spots-to-assign";
 import { TeamList } from "./supervise/team-list";
 
-type State =
-  | { readonly kind: "loading" }
-  | { readonly kind: "error"; readonly message: MessageKey }
-  | { readonly kind: "ready"; readonly data: SuperviseResponse; readonly loadedAt: Date };
+interface Loaded {
+  readonly data: SuperviseResponse;
+  readonly loadedAt: Date;
+}
 
 function SuperviseContent({ token }: { readonly token: string }) {
   const { t } = useI18n();
-  const [state, setState] = useState<State>({ kind: "loading" });
+  // The last good data stays on screen if a refresh fails, so nobody loses their place.
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [loadError, setLoadError] = useState<MessageKey | null>(null);
+  const [announcement, setAnnouncement] = useState<MessageKey | null>(null);
   const [version, setVersion] = useState(0);
-  const refresh = useCallback(() => setVersion((value) => value + 1), []);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+
+  const handleChanged = useCallback((message: MessageKey | null) => {
+    setAnnouncement(message);
+    setVersion((value) => value + 1);
+  }, []);
+  const handleReviewed = useCallback(
+    (message: MessageKey | null) => {
+      handleChanged(message);
+      reviewHeading.current?.focus();
+    },
+    [handleChanged],
+  );
 
   useEffect(() => {
     let isCancelled = false;
     getSupervise(token)
       .then((data) => {
         if (!isCancelled) {
-          setState({ kind: "ready", data, loadedAt: new Date() });
+          setLoaded({ data, loadedAt: new Date() });
+          setLoadError(null);
         }
       })
       .catch((error: unknown) => {
         if (!isCancelled) {
-          setState({ kind: "error", message: error instanceof ReportApiError ? error.messageKey : "errorGeneric" });
+          setLoadError(error instanceof ReportApiError ? error.messageKey : "errorGeneric");
         }
       });
     return () => {
@@ -44,17 +60,18 @@ function SuperviseContent({ token }: { readonly token: string }) {
   return (
     <>
       <h1 className="text-3xl font-extrabold">{t("panelSuperviseTitle")}</h1>
-      {state.kind === "loading" && <p role="status">{t("loading")}</p>}
-      {state.kind === "error" && (
-        <p role="alert" className="text-lg font-semibold">
-          {t(state.message)}
-        </p>
-      )}
-      {state.kind === "ready" && (
+      {/* One live region for the panel: rows can disappear after a change, this cannot. */}
+      <p role="status" className="min-h-6 font-semibold">
+        {loaded === null && loadError === null ? t("loading") : announcement ? t(announcement) : null}
+      </p>
+      <p role="alert" className="min-h-6 font-semibold text-danger">
+        {loadError ? t(loadError) : null}
+      </p>
+      {loaded && (
         <>
-          <ReviewQueue items={state.data.review} token={token} now={state.loadedAt} onChanged={refresh} />
-          <SpotsToAssign spots={state.data.spots} team={state.data.team} token={token} now={state.loadedAt} onChanged={refresh} />
-          <TeamList team={state.data.team} />
+          <ReviewQueue items={loaded.data.review} token={token} now={loaded.loadedAt} onChanged={handleReviewed} headingRef={reviewHeading} />
+          <SpotsToAssign spots={loaded.data.spots} team={loaded.data.team} token={token} now={loaded.loadedAt} onChanged={handleChanged} />
+          <TeamList team={loaded.data.team} />
         </>
       )}
     </>

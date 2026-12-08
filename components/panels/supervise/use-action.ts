@@ -1,13 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
 
-export type ActionFeedback = { readonly kind: "ok" } | { readonly kind: "error"; readonly message: MessageKey } | null;
+export type ActionFeedback = { readonly kind: "error"; readonly message: MessageKey } | null;
 
-/** Runs one server action at a time for a row and keeps its feedback. A ref blocks same-tick double taps. */
-export function useRowAction(onDone: () => void) {
+/**
+ * Runs one server action at a time for a row. A ref blocks same-tick double taps.
+ * Success is reported to the panel (`onDone(message)`), whose live region survives the row
+ * disappearing. A conflict also refreshes, because the row on screen is out of date.
+ */
+export function useRowAction(onDone: (message: MessageKey | null) => void, successMessage: MessageKey) {
   const [isBusy, setIsBusy] = useState(false);
   const [feedback, setFeedback] = useState<ActionFeedback>(null);
   const isRunning = useRef(false);
@@ -21,14 +25,32 @@ export function useRowAction(onDone: () => void) {
     setFeedback(null);
     try {
       await action();
-      setFeedback({ kind: "ok" });
-      onDone();
+      onDone(successMessage);
     } catch (error) {
-      setFeedback({ kind: "error", message: error instanceof ReportApiError ? error.messageKey : "errorGeneric" });
+      const message = error instanceof ReportApiError ? error.messageKey : "errorGeneric";
+      setFeedback({ kind: "error", message });
+      if (error instanceof ReportApiError && error.status === 409) {
+        onDone(null);
+      }
     } finally {
       isRunning.current = false;
       setIsBusy(false);
     }
   };
   return { isBusy, feedback, run };
+}
+
+const DISARM_AFTER_MS = 5000;
+
+/** Two-tap confirm state that disarms itself after a few seconds (blur is unreliable on Safari). */
+export function useArmed<T>(): readonly [T | null, (value: T | null) => void] {
+  const [armed, setArmed] = useState<T | null>(null);
+  useEffect(() => {
+    if (armed === null) {
+      return;
+    }
+    const timer = window.setTimeout(() => setArmed(null), DISARM_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [armed]);
+  return [armed, setArmed] as const;
 }
