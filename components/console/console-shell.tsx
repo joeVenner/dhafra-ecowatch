@@ -57,7 +57,7 @@ function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly child
               aria-current={isCurrent ? "page" : undefined}
               className={
                 layout === "rail"
-                  ? `relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[15px] transition-colors focus-visible:outline-3 focus-visible:outline-focus ${
+                  ? `relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] transition-colors focus-visible:outline-3 focus-visible:outline-focus ${
                       isCurrent
                         ? "bg-ink/[0.06] font-semibold text-ink before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-ink"
                         : "font-medium text-muted hover:bg-ink/[0.04] hover:text-ink"
@@ -78,8 +78,8 @@ function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly child
 
   return (
       <div className="flex min-h-dvh flex-col md:flex-row">
-        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-e border-line bg-paper/70 px-3 py-4 md:flex">
-          <Link href="/" className="flex min-h-11 items-center gap-2.5 px-2 text-[15px] font-bold tracking-tight">
+        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 overflow-y-auto border-e border-line bg-paper/70 px-3 py-4 md:flex">
+          <Link href="/console" className="flex min-h-11 items-center gap-2.5 px-2 text-[15px] font-bold">
             <BrandMark className="h-8 w-8" />
             <span className="flex flex-col leading-tight">
               {t("appName")}
@@ -109,10 +109,7 @@ function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly child
                 ) : null}
               </p>
               <div className="flex items-center gap-1.5">
-                <Link href="/" className="btn btn-quiet btn-sm hidden sm:inline-flex md:hidden">
-                  {t("navPublicSite")}
-                </Link>
-                {me && (
+                                {me && (
                   <button type="button" onClick={handleSignOut} disabled={isSigningOut} className="btn btn-quiet btn-sm">
                     {t("signOut")}
                   </button>

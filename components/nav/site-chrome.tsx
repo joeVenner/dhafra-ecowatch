@@ -53,7 +53,7 @@ export function SiteChrome({ children }: { readonly children: ReactNode }) {
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-sand/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
-          <Link href="/" className="flex min-h-11 items-center gap-2.5 text-[17px] font-bold tracking-tight">
+          <Link href="/" className="flex min-h-11 items-center gap-2.5 text-[17px] font-bold">
             <BrandMark className="h-8 w-8" />
             <span className="hidden sm:inline">{t("appName")}</span>
           </Link>
@@ -97,7 +97,7 @@ export function SiteChrome({ children }: { readonly children: ReactNode }) {
                   <Link
                     href={item.href}
                     aria-current={isCurrent ? "page" : undefined}
-                    className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 text-[11px] focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus ${
+                    className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 text-xs focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus ${
                       isCurrent ? "font-semibold text-ink" : "font-medium text-muted"
                     }`}
                   >
