@@ -2,11 +2,21 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
+/** True only for http(s) URLs whose host is this machine (parsed, so "localhost@evil" fails). */
+function isLocalUrl(value: string): boolean {
+  try {
+    const { protocol, hostname, username, password } = new URL(value);
+    return (protocol === "http:" || protocol === "https:") && !username && !password && ["127.0.0.1", "localhost"].includes(hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Service-role client for assertions on the LOCAL database only (see scripts/e2e.mjs). */
 export function adminClient(): SupabaseClient {
   const url = process.env.E2E_SUPABASE_URL;
   const key = process.env.E2E_SERVICE_ROLE_KEY;
-  if (!url || !key || !/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) {
+  if (!url || !key || !isLocalUrl(url)) {
     throw new Error("E2E tests need the local Supabase env; run them with npm run test:e2e");
   }
   return createClient(url, key, { auth: { persistSession: false } });
