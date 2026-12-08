@@ -33,6 +33,7 @@ export const worklistEntrySchema = z.object({
   lng: z.number(),
   photoUrl: z.string().nullable(),
   isClaimedByMe: z.boolean(),
+  isAssignedToMe: z.boolean().default(false),
   canClaim: z.boolean(),
   canRelease: z.boolean(),
   voiceNote: voiceNoteSchema.nullable().default(null),
@@ -55,6 +56,7 @@ export interface SpotRow {
   readonly report_count: number;
   readonly first_reported_at: string;
   readonly claimed_by: string | null;
+  readonly assigned_to?: string | null;
 }
 
 export interface Coordinates {
@@ -95,6 +97,7 @@ export function buildWorklist(
       lng: at?.lng,
       photoUrl: photoUrls.get(row.id) ?? null,
       isClaimedByMe,
+      isAssignedToMe: row.assigned_to === callerId,
       canClaim: row.status === "open",
       canRelease: row.status === "claimed" && (isClaimedByMe || isAdmin),
     });
@@ -107,8 +110,9 @@ export function buildWorklist(
   const sorted = sortWorklist(
     spots.map((spot) => ({ ...spot, firstReportedAt: new Date(spot.firstReportedAt), entry: spot })),
   ).map((item) => item.entry);
-  // My own claimed spots come first: they are the work in hand (decision logged 8 Dec).
-  const ordered = [...sorted.filter((s) => s.isClaimedByMe), ...sorted.filter((s) => !s.isClaimedByMe)];
+  // Work in hand first (my claims, decision logged 8 Dec), then what a worker admin assigned to me, then the rest.
+  const rank = (spot: WorklistEntry): number => (spot.isClaimedByMe ? 0 : spot.isAssignedToMe ? 1 : 2);
+  const ordered = [0, 1, 2].flatMap((group) => sorted.filter((spot) => rank(spot) === group));
   return { spots: ordered.slice(0, WORKLIST_LIMIT), skippedIds, isTruncated: ordered.length > WORKLIST_LIMIT };
 }
 

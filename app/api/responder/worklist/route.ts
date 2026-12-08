@@ -31,7 +31,7 @@ export async function GET(request: Request): Promise<Response> {
     const { data: rows, error: spotsError } = await admin
       .from("spots")
       .select(
-        "id, status, waste_types, amount, animal_risk, priority_level, priority_score, priority_reasons, is_hazard, needs_review, report_count, first_reported_at, claimed_by",
+        "id, status, waste_types, amount, animal_risk, priority_level, priority_score, priority_reasons, is_hazard, needs_review, report_count, first_reported_at, claimed_by, assigned_to",
       )
       .in("status", [...WORKLIST_STATUSES])
       .order("priority_score", { ascending: false })

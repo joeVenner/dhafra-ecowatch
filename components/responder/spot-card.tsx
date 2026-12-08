@@ -60,6 +60,12 @@ export function SpotCard({ spot, distanceM, now, isBusy, onClaim, onRelease }: S
               {t("hazardBadge")}
             </p>
           )}
+          {spot.isAssignedToMe && (
+            <p className="w-fit rounded-md bg-ink px-2 py-0.5 text-sm font-bold text-sand">
+              <span aria-hidden="true">★ </span>
+              {t("assignedToMe")}
+            </p>
+          )}
           {spot.status === "claimed" && <p className="text-sm font-semibold">{spot.isClaimedByMe ? t("claimedByMe") : t("claimedByOther")}</p>}
           {spot.status === "pending_review" && <p className="text-sm font-semibold">{t("awaitingReview")}</p>}
         </div>

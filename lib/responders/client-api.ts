@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ROLES, WORKER_ROLES, type Role } from "@/lib/auth/roles";
 import { callApi } from "@/lib/report/client-api";
+import { workStatsSchema, type WorkStats } from "@/lib/work/stats";
 import { worklistResponseSchema, type WorklistEntry } from "./worklist";
 
 /** Browser calls for the caller's profile and responder sign-in. */
@@ -55,4 +56,9 @@ export async function setClaim(token: string, spotId: string, action: "claim" | 
     },
     claimResultSchema,
   );
+}
+
+/** The caller's own clean-up numbers and points (worker roles). */
+export function getWorkStats(token: string): Promise<WorkStats> {
+  return callApi("/api/work/stats", { headers: { Authorization: `Bearer ${token}` } }, workStatsSchema);
 }
