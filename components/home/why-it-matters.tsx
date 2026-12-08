@@ -25,7 +25,7 @@ export function WhyItMatters() {
   const { t, language } = useI18n();
   return (
     <section aria-labelledby="why-heading" className="grid gap-8 md:grid-cols-[1fr_1.05fr] md:items-center md:gap-12">
-      <figure className="relative overflow-hidden rounded-3xl shadow-[var(--shadow-lift)]">
+      <figure className="relative overflow-hidden rounded-3xl shadow-lift">
         <Image
           src="/illustrations/facts-camel.webp"
           width={1200}

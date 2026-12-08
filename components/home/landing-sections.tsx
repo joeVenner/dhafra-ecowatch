@@ -63,7 +63,7 @@ export function Features() {
       <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
         {FEATURES.map((feature) => (
           <li key={feature.title} className="flex gap-4">
-            <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-paper text-ink shadow-[var(--shadow-soft)] ring-1 ring-line">
+            <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-paper text-ink shadow-soft ring-1 ring-line">
               <Icon name={feature.icon} className="h-5 w-5" />
             </span>
             <div className="flex flex-col gap-1">
@@ -106,7 +106,7 @@ export function OpenDataAndStaff() {
           </a>
         </div>
       </section>
-      <section aria-labelledby="staff-heading" className="relative overflow-hidden rounded-2xl bg-ink text-sand shadow-[var(--shadow-lift)]">
+      <section aria-labelledby="staff-heading" className="relative overflow-hidden rounded-2xl bg-ink text-sand shadow-lift">
         <Image src="/illustrations/console.webp" alt="" fill sizes="(min-width: 768px) 55vw, 100vw" className="object-cover opacity-35" />
         <div className="absolute inset-0 bg-linear-to-t from-ink via-ink/80 to-ink/30" />
         <div className="relative flex h-full min-h-72 flex-col justify-end gap-3 p-6">
@@ -115,7 +115,7 @@ export function OpenDataAndStaff() {
           </h2>
           <p className="max-w-md text-[15px] text-sand/85">{t("staffBody")}</p>
           <div className="flex flex-wrap gap-2">
-            <Link href="/login" className="btn bg-sand text-ink hover:bg-white">
+            <Link href="/login" className="btn bg-sand text-ink hover:bg-white focus-visible:outline-sand">
               {t("staffSignIn")}
             </Link>
             <Link href="/responder" className="btn btn-on-dark">

@@ -55,7 +55,7 @@ export function ImpactNumbers() {
         <p className="font-semibold">{t("impactEmpty")}</p>
       ) : (
         <dl
-          className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-line shadow-[var(--shadow-soft)] ring-1 ring-line sm:grid-cols-4"
+          className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-line shadow-soft ring-1 ring-line sm:grid-cols-4"
           aria-busy={summary === null}
         >
           {TILES.map((tile) => (
