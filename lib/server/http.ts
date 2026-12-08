@@ -37,3 +37,21 @@ export function serverError(context: string, error: unknown): Response {
   console.error(`[api] ${context}`, error);
   return apiError("server_error");
 }
+
+export type BodyResult<T> = { readonly ok: true; readonly data: T } | { readonly ok: false; readonly response: Response };
+
+/**
+ * Reads a small JSON body: refuses a missing or oversized Content-Length before reading,
+ * then validates the shape. Error details are short codes, never echoed input.
+ */
+export async function readJsonBody<T>(request: Request, schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } }, maxBytes: number): Promise<BodyResult<T>> {
+  const contentLength = Number(request.headers.get("content-length"));
+  if (!Number.isFinite(contentLength) || contentLength <= 0 || contentLength > maxBytes) {
+    return { ok: false, response: apiError("invalid_request", "body_size") };
+  }
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return { ok: false, response: apiError("invalid_request", "invalid_body") };
+  }
+  return { ok: true, data: parsed.data };
+}
