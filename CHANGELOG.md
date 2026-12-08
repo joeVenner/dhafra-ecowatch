@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-08
+
+Tagged `field-test-1`: the version frozen for the first field test (12–13 Dec). Proof screenshots of every page and panel in English and Arabic are in `docs/screenshots/`.
+
 ### Added
 
 - Report waste with a live photo: camera, GPS and capture time, with faces blurred on the phone before upload (fails closed).
