@@ -8,6 +8,7 @@ describe("reviewReasonFor", () => {
     ["cleaned", true, "doubtful_cleanup"],
     ["open", true, "ai_unsure"],
     ["claimed", true, "ai_unsure"],
+    ["pending_review", true, "ai_unsure"],
     ["open", false, null],
     ["cleaned", false, null],
   ] as const)("%s with needs_review=%s is %s", (status, needsReview, reason) => {

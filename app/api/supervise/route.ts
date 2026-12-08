@@ -11,6 +11,7 @@ import {
   SPOTS_TO_ASSIGN_LIMIT,
   type AssignableSpot,
   type ReviewItem,
+  superviseResponseSchema,
   type SuperviseResponse,
   type TeamMember,
 } from "@/lib/supervise/supervise";
@@ -65,28 +66,26 @@ export async function GET(request: Request): Promise<Response> {
       return access.response;
     }
     const db = getAdminClient();
-    const [team, active, review] = await Promise.all([
+    const [team, active, unsure, hidden] = await Promise.all([
       db.rpc("supervise_team"),
       db.from("spots").select(SPOT_FIELDS).in("status", ["open", "claimed"]).order("priority_score", { ascending: false }).limit(SPOTS_TO_ASSIGN_LIMIT * 3),
-      db
-        .from("spots")
-        .select(SPOT_FIELDS)
-        .or("needs_review.eq.true,status.eq.flagged")
-        .order("last_reported_at", { ascending: false })
-        .limit(REVIEW_LIMIT),
+      // Two queries, so a burst of unsure reports can never push hidden spots out of the queue.
+      db.from("spots").select(SPOT_FIELDS).eq("needs_review", true).neq("status", "flagged").order("last_reported_at", { ascending: false }).limit(REVIEW_LIMIT),
+      db.from("spots").select(SPOT_FIELDS).eq("status", "flagged").order("last_reported_at", { ascending: false }).limit(REVIEW_LIMIT),
     ]);
-    const failed = [team, active, review].find((result) => result.error);
+    const failed = [team, active, unsure, hidden].find((result) => result.error);
     if (failed?.error) {
       return serverError("GET /api/supervise", failed.error);
     }
 
-    const reviewRows = ((review.data ?? []) as SpotRow[]).flatMap((row) => {
+    const reviewRows = [...((unsure.data ?? []) as SpotRow[]), ...((hidden.data ?? []) as SpotRow[])].flatMap((row) => {
       const reason = reviewReasonFor(row.status, row.needs_review);
       return reason ? [{ row, reason }] : [];
     });
     const photoUrls = await signedPhotoUrls(db, reviewRows.map(({ row }) => row.id), reviewRows.filter(({ reason }) => reason === "doubtful_cleanup").map(({ row }) => row.id));
 
-    const body: SuperviseResponse = {
+    // Validated on the way out: a changed column fails loudly here instead of silently in the browser.
+    const body: SuperviseResponse = superviseResponseSchema.parse({
       team: ((team.data ?? []) as TeamRow[]).map((row) => ({
         id: row.id,
         email: row.email,
@@ -105,7 +104,7 @@ export async function GET(request: Request): Promise<Response> {
         photoUrl: photoUrls.before.get(row.id) ?? null,
         afterPhotoUrl: photoUrls.after.get(row.id) ?? null,
       })),
-    };
+    });
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     unstable_rethrow(error);
@@ -151,13 +150,16 @@ async function signedPhotoUrls(
       }
     }
   }
-  const paths = [...pathsBySpot.before.values(), ...pathsBySpot.after.values()];
+  const paths = [...new Set([...pathsBySpot.before.values(), ...pathsBySpot.after.values()])];
+  if (paths.length === 0) {
+    return { before, after };
+  }
   const { data: signed, error: signError } = await db.storage.from("photos").createSignedUrls(paths, PHOTO_URL_TTL_S);
   if (signError) {
     console.error("[api] supervise photo signing failed", signError);
     return { before, after };
   }
-  const urlByPath = new Map((signed ?? []).filter((entry) => entry.signedUrl && entry.path).map((entry) => [entry.path as string, entry.signedUrl]));
+  const urlByPath = new Map((signed ?? []).flatMap((entry) => (typeof entry.path === "string" && entry.signedUrl && !entry.error ? [[entry.path, entry.signedUrl] as const] : [])));
   for (const [kind, map] of [["before", before], ["after", after]] as const) {
     for (const [spotId, photoPath] of pathsBySpot[kind]) {
       const url = urlByPath.get(photoPath);
