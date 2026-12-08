@@ -76,9 +76,16 @@ export interface AuditRow {
   readonly to_status: string | null;
 }
 
-/** Status history, newest first; rows with unknown statuses are dropped rather than failing the page. */
+/**
+ * Status history, newest first. Only real status changes are kept: other audit rows (an
+ * assignment stores "assign:<user id>" in the status columns, an approval keeps the same
+ * status) are dropped, so no user id can reach a worker through the history.
+ */
 export function toTimeline(rows: readonly AuditRow[]): readonly TimelineEvent[] {
   return rows.flatMap((row) => {
+    if (row.from_status !== null && row.from_status === row.to_status) {
+      return [];
+    }
     const parsed = timelineEventSchema.safeParse({ at: row.created_at, fromStatus: row.from_status, toStatus: row.to_status });
     return parsed.success ? [parsed.data] : [];
   });

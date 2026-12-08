@@ -106,6 +106,18 @@ describe("helpers", () => {
     ]);
   });
 
+  it("keeps user ids and non-changes out of the history", () => {
+    const assignee = "3f1c2b6e-0a4d-4e8f-9b7a-1c2d3e4f5a6b";
+    const timeline = toTimeline([
+      { created_at: "2026-12-08T11:00:00Z", from_status: `assign:${assignee}`, to_status: `assign:${assignee}` },
+      { created_at: "2026-12-08T10:30:00Z", from_status: "open", to_status: `assign:${assignee}` },
+      { created_at: "2026-12-08T10:15:00Z", from_status: "pending_review", to_status: "pending_review" },
+      { created_at: "2026-12-08T10:00:00Z", from_status: "open", to_status: "claimed" },
+    ]);
+    expect(timeline).toEqual([{ at: "2026-12-08T10:00:00Z", fromStatus: "open", toStatus: "claimed" }]);
+    expect(JSON.stringify(timeline)).not.toContain(assignee);
+  });
+
   it("maps a clean-up and nulls unexpected values", () => {
     const cleanup = toSpotCleanup(
       { id: "c1", created_at: "2026-12-08T10:00:00Z", after_photo_path: "p", ai_verdict: "maybe", human_verdict: "confirmed", kg_removed: "2.5", bags_filled: 1 },
