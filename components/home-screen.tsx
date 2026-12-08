@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { AccountMenu } from "@/components/auth/account-menu";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { HomeStats } from "@/components/home/home-stats";
 import { MyActivity } from "@/components/home/my-activity";
@@ -24,12 +25,15 @@ export function HomeScreen() {
 
   return (
     <main className="screen-in mx-auto flex min-h-dvh max-w-lg flex-col gap-8 p-6">
-      <header className="flex items-center justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-3 text-lg font-bold">
           <BrandMark />
           {t("appName")}
         </p>
-        <LanguageToggle />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <AccountMenu />
+          <LanguageToggle />
+        </div>
       </header>
 
       <section className="flex flex-1 flex-col justify-center gap-6">
