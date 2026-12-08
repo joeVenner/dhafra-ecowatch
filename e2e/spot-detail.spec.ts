@@ -1,39 +1,70 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { accessToken, bearer, createStaff, newPerson, reportSpot, spotOfReporter, userIdOf } from "./helpers";
+import { accessToken, adminClient, bearer, createStaff, newPerson, reportSpot, spotOfReporter, userIdOf } from "./helpers";
 
 /**
  * A worker opens one spot in full: exact location, photos with the stored AI description,
  * directions inside the app, and the same claim as on the list. Workers only, never cached.
  */
-test("the spot detail route is for workers only and never leaks who reported", async ({ browser, request }) => {
+/** Every key in a JSON value, at any depth. */
+function keysOf(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.flatMap(keysOf);
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.entries(value).flatMap(([key, child]) => [key, ...keysOf(child)]);
+  }
+  return [];
+}
+
+test("the spot detail route is for workers only and never leaks who reported or who was assigned", async ({ browser, request }) => {
   const reporter = await newPerson(browser);
   await reportSpot(reporter.page);
   const reporterId = await userIdOf(reporter.page);
   const reporterToken = await accessToken(reporter.page);
   const spotId = await spotOfReporter(reporterId);
   const worker = await createStaff("responder");
+  const supervisor = await createStaff("supervisor");
   const path = `/api/work/spots/${spotId}`;
+  // An assignment writes the assignee's id into the audit trail; it must not reach the history.
+  expect((await request.post(`/api/spots/${spotId}/assign`, { headers: bearer(supervisor.token), data: { assigneeId: worker.userId } })).status()).toBe(200);
 
-  expect((await request.get(path)).status()).toBe(401);
+  const noToken = await request.get(path);
+  expect(noToken.status()).toBe(401);
+  expect(noToken.headers()["cache-control"]).toContain("no-store");
   expect((await request.get(path, { headers: bearer(reporterToken) })).status()).toBe(403);
-  expect((await request.get(`/api/work/spots/${randomUUID()}`, { headers: bearer(worker.token) })).status()).toBe(404);
+  const unknown = await request.get(`/api/work/spots/${randomUUID()}`, { headers: bearer(worker.token) });
+  expect(unknown.status()).toBe(404);
+  expect(unknown.headers()["cache-control"]).toContain("no-store");
   expect((await request.get("/api/work/spots/not-a-uuid", { headers: bearer(worker.token) })).status()).toBe(404);
 
   const response = await request.get(path, { headers: bearer(worker.token) });
   expect(response.status()).toBe(200);
-  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(response.headers()["cache-control"]).toBe("private, no-store");
   const body = await response.json();
-  expect(body.spot).toMatchObject({ id: spotId, canClaim: true });
+  expect(body.spot).toMatchObject({ id: spotId, canClaim: true, isAssignedToMe: true });
   expect(typeof body.spot.lat).toBe("number");
-  expect(body.reports).toHaveLength(1);
-  expect(body.reports[0].ai).toMatchObject({ source: "model" });
-  expect(body.reports[0].photoUrl).toContain("token=");
-  const text = JSON.stringify(body);
-  expect(text).not.toContain(reporterId);
-  for (const field of ["photo_path", "reporter_id", "reporterId", "evidence_path", "actor_id"]) {
-    expect(text, field).not.toContain(field);
+  // Other tests report at the same place, so their reports may share this spot.
+  expect(body.reports.length).toBeGreaterThanOrEqual(1);
+  for (const report of body.reports) {
+    expect(report.ai).toMatchObject({ source: "model" });
+    expect(report.photoUrl).toContain("token=");
   }
+  const text = JSON.stringify(body);
+  for (const userId of [reporterId, worker.userId, supervisor.userId]) {
+    expect(text).not.toContain(userId);
+  }
+  expect(text).not.toContain("assign:");
+  const leakyKeys = keysOf(body).filter((key) => key !== "id" && /(_id|Id$|path|Path|actor|reporter|assigned_to|claimed_by)/.test(key));
+  expect(leakyKeys).toEqual([]);
+
+  // A closed spot is not a responder's business (same 404 as an unknown id); reviewers still see it.
+  const { error } = await adminClient().from("spots").update({ status: "cleaned" }).eq("id", spotId);
+  expect(error).toBeNull();
+  const closedForWorker = await request.get(path, { headers: bearer(worker.token) });
+  expect(closedForWorker.status()).toBe(404);
+  expect(await closedForWorker.json()).toEqual(await unknown.json());
+  expect((await request.get(path, { headers: bearer(supervisor.token) })).status()).toBe(200);
   await reporter.context.close();
 });
 
