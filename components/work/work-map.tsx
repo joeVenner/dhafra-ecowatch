@@ -1,7 +1,7 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
-import type { CircleMarker, LayerGroup, Map as LeafletMap, Marker } from "leaflet";
+import type { CircleMarker, LayerGroup, LeafletKeyboardEvent, Map as LeafletMap, Marker } from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { markerElement } from "@/components/map/marker-element";
 import { useI18n } from "@/lib/i18n/i18n-provider";
@@ -45,8 +45,9 @@ export interface WorkMapProps {
 
 /**
  * Interactive map of the worklist with exact locations (workers only). The Leaflet map is
- * created once, so selecting a spot or refreshing the list never resets the view; only the
- * affected markers change. Markers are keyboard focusable and named by waste type and priority.
+ * created once, so selecting a spot or refreshing the list never resets the view (markers are
+ * redrawn on refresh, restyled in place on selection). Markers are keyboard focusable, select
+ * with Enter or Space, and are named by waste type and priority.
  */
 export function WorkMap({ spots, selectedId, onSelect, here, className = "" }: WorkMapProps) {
   const { t, language } = useI18n();
@@ -141,6 +142,14 @@ export function WorkMap({ spots, selectedId, onSelect, here, className = "" }: W
         zIndexOffset: spot.id === selectedRef.current ? 1000 : 0,
       });
       marker.on("click", () => onSelectRef.current(spot.id));
+      // Leaflet makes markers focusable buttons but only wires Enter to popups; select on Enter and Space too.
+      marker.on("keydown", (event: LeafletKeyboardEvent) => {
+        const { key } = event.originalEvent;
+        if (key === "Enter" || key === " ") {
+          event.originalEvent.preventDefault();
+          onSelectRef.current(spot.id);
+        }
+      });
       marker.addTo(layer);
       markersRef.current.set(spot.id, { marker, spot });
     }

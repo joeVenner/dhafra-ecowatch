@@ -87,7 +87,12 @@ test("a worker opens a spot from the list, sees the AI description and direction
   await page.getByRole("button", { name: "Map", exact: true }).click();
   await expect(page.getByRole("region", { name: "Map of spots to clean" })).toBeVisible();
   await expect(card).toBeHidden();
+  // Markers work from the keyboard: focus one and press Enter to select its spot.
+  const marker = page.locator(".leaflet-marker-icon").first();
+  await marker.focus();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "List", exact: true }).click();
+  await expect(page.locator("article[data-selected]")).toHaveCount(1);
 
   await card.getByRole("link", { name: "Details" }).click();
   await expect(page).toHaveURL(new RegExp(`/console/work/${spotId}$`));

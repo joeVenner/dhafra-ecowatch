@@ -46,9 +46,11 @@ export function SpotCard({ spot, distanceM, now, isBusy, isSelected, headingLeve
   };
 
   return (
-    // Selecting from the card is a pointer shortcut; keyboard users pick markers on the map or open Details.
+    // Selecting from the card is a pointer shortcut; keyboard users select markers on the map (Enter) or open Details.
     <article
       aria-labelledby={headingId}
+      // Clear of the sticky console header when scrolled or focused into view.
+      style={{ scrollMarginTop: "5rem" }}
       data-selected={isSelected || undefined}
       onClick={selectFromCard}
       className={`card flex cursor-pointer flex-col gap-3 p-3 transition-[box-shadow,border-color] ${
