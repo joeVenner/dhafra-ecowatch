@@ -45,6 +45,8 @@ test("wrong passwords, disabled accounts and visitors are kept out", async ({ br
   expect(error).toBeNull();
   await signIn(person.page, worker.email, worker.password);
   await expect(person.page.getByRole("main").getByRole("alert")).toHaveText("This account is disabled. Ask an admin.");
+  // The refused account is not left signed in.
+  await person.page.goto("/");
   await expect(person.page.getByRole("link", { name: "Staff sign-in" })).toBeVisible();
 
   // A visitor without an account sees who a panel is for and a sign-in link, never the panel.
