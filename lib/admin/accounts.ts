@@ -107,6 +107,8 @@ export function changeOutcome(result: unknown): ChangeOutcome {
       return { ok: false, code: "forbidden", detail: "not_admin" };
     case "anonymous_subject":
       return { ok: false, code: "conflict", detail: "anonymous_subject" };
+    case "not_provisioned":
+      return { ok: false, code: "conflict", detail: "not_provisioned" };
     default:
       throw new Error(`Unexpected admin_change_account result: ${String(result)}`);
   }

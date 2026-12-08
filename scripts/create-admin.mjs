@@ -78,6 +78,19 @@ async function main() {
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   let user = await findUserByEmail(db, email);
+  if (user && user.app_metadata?.staff_provisioned !== true) {
+    // Reporters can save an account with any email without proving it is theirs. Promoting
+    // such an account would hand admin rights to whoever chose its password.
+    const { data: profile } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (!profile || profile.role === "reporter") {
+      prompter.close();
+      console.error(
+        "This email belongs to a self-made reporter account, which cannot be made admin. Use another email, " +
+          "or delete that account in the Supabase dashboard (Authentication > Users) if it is yours, then run this again.",
+      );
+      process.exit(1);
+    }
+  }
   const action = user ? "PROMOTE the existing account (it keeps its password)" : "CREATE a new account";
   const answer = await ask(`Project ${new URL(url).host}: ${action} ${email} as admin. Type "yes" to continue: `);
   if (answer.toLowerCase() !== "yes") {
@@ -96,12 +109,20 @@ async function main() {
       console.error("The passwords do not match.");
       process.exit(1);
     }
-    const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true });
+    const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { staff_provisioned: true } });
     if (error || !data.user) {
       console.error(`Could not create the account: ${error?.message ?? "no user returned"}`);
       process.exit(1);
     }
     user = data.user;
+  }
+
+  if (user.app_metadata?.staff_provisioned !== true) {
+    const { error: markError } = await db.auth.admin.updateUserById(user.id, { app_metadata: { staff_provisioned: true } });
+    if (markError) {
+      console.error(`Could not mark the account as staff: ${markError.message}`);
+      process.exit(1);
+    }
   }
 
   // Role and audit row are written together by one database function.

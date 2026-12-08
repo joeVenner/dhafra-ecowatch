@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { saveAccountFailure, type SaveAccountFailure, type SaveAccountInput } from "@/lib/me/account";
 
 /**
  * Browser Supabase client, used only to hold the session: anonymous for reporters,
@@ -93,6 +94,42 @@ export async function signInWithPassword(email: string, password: string): Promi
     return { ok: true, token: data.session.access_token };
   } catch (error) {
     console.warn("Password sign-in failed", error);
+    return { ok: false, reason: "network" };
+  }
+}
+
+export type SaveAccountResult =
+  | { readonly ok: true; readonly needsConfirmation: boolean }
+  | { readonly ok: false; readonly reason: SaveAccountFailure };
+
+/**
+ * Turns this browser's anonymous session into an email + password account **in place**:
+ * same user id, so reports and points stay. Starts an anonymous session first if there is none.
+ * Refuses to touch a session that already has an email (that would change someone's login).
+ * With email confirmation off (our setting) the email applies at once; if it is on, Supabase
+ * only stages it, and the caller is told to check their email.
+ */
+export async function saveAnonymousAccount(input: SaveAccountInput): Promise<SaveAccountResult> {
+  try {
+    const supabase = getBrowserClient();
+    await getAccessToken();
+    const { data: current } = await supabase.auth.getUser();
+    if (!current.user?.is_anonymous) {
+      return { ok: false, reason: "already_named" };
+    }
+    const { data, error } = await supabase.auth.updateUser({ email: input.email, password: input.password });
+    if (error) {
+      return { ok: false, reason: saveAccountFailure(error) };
+    }
+    // A fresh token carries the new (non-anonymous) claims for our API routes.
+    const { error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError) {
+      console.warn("Session refresh after saving the account failed", refreshError);
+    }
+    // With confirmations on, Supabase stages the address in new_email and leaves email empty.
+    return { ok: true, needsConfirmation: !data.user?.email && Boolean(data.user?.new_email) };
+  } catch (error) {
+    console.warn("Saving the account failed", error);
     return { ok: false, reason: "network" };
   }
 }

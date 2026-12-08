@@ -21,8 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Staff sign-in (email + password) with a panel per role: worker, worker admin and admin.
 - Admin panel: live totals, staff accounts (create with a temporary password, change role, disable/enable) and recent activity. You cannot change your own account or remove the last active admin; every change is audited.
 - Worker admin panel: review queue (AI unsure, doubtful clean-ups, hidden spots) with approve, hide, show again and reopen; assign spots to workers; team workload. Every action is audited.
-- Worker panel: spots assigned to me come right after my claims, marked "Assigned to you", and a "My work" block shows verified clean-ups, kg, bags, points and current assignments. The invite-code page links to it.
+- Worker panel: spots assigned to me come right after my claims, marked "Assigned to you", and a "My numbers" block shows verified clean-ups, kg, bags, points and current assignments. The invite-code page links to it.
 - Landing page: hand-drawn desert hero with "Report waste" first, live impact tiles, how it works, features, open data downloads and a staff entry; a skippable three-card introduction on the first visit (never on the report screen).
+- Optional reporter account: "Save my reports" on My account turns the anonymous session into an email + password account in place (same reports and points), to sign in on another phone. No email confirmation.
 - Public map with locations rounded to about 100 m.
 - Insights page: open and cleaned spots, waste types, reports by day and hour, time to clean-up, kg removed, hotspots, languages and channels.
 - Public anonymised export as CSV and GeoJSON.

@@ -21,6 +21,7 @@ describe("messageForError", () => {
   it.each([
     [409, "conflict", "email_taken", "errorEmailTaken"],
     [409, "conflict", "last_admin", "errorLastAdmin"],
+    [409, "conflict", "not_provisioned", "errorNotProvisioned"],
     [409, "conflict", undefined, "errorConflict"],
     [403, "forbidden", "cannot_change_self", "errorCannotChangeSelf"],
     [400, "invalid_request", "invalid_assignee", "errorInvalidAssignee"],

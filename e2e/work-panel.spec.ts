@@ -17,7 +17,7 @@ test("a worker sees assigned spots first and their own numbers", async ({ browse
   await expect(page).toHaveURL(/\/work$/);
 
   // My numbers: one spot assigned now, nothing cleaned yet.
-  const stats = page.getByRole("region", { name: "My work" });
+  const stats = page.getByRole("region", { name: "My numbers" });
   await expect(stats.getByText("Assigned to me now")).toBeVisible();
   expect(await (await request.get("/api/work/stats", { headers: bearer(worker.token) })).json()).toEqual({
     cleanups: 0,

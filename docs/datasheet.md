@@ -19,8 +19,10 @@ and measure how well the AI's suggestions match what people on the ground say.
 the AI's suggestion and the reporter's confirmed labels (waste present, types, amount),
 an optional voice transcript with EN/AR translations, and the "use for training" choice.
 A report within 50 m of an open or claimed spot that shares a waste type merges into it. Clean-ups add an after
-photo, the AI verdict, the responder's decision and optional kg/bags. There are no names, phone
-numbers or emails; accounts are anonymous.
+photo, the AI verdict, the responder's decision and optional kg/bags. The dataset holds no names,
+phone numbers or emails. Reporter accounts are anonymous unless a reporter chooses to add an email
+to keep their reports across phones; staff sign in with email. Emails live only in the sign-in
+system and are never part of any export or the eval set.
 
 **Collection.** People photograph litter that is already there, through the app, with a live
 camera (no gallery uploads) and a GPS fix. Faces are blurred on the phone. The field test is

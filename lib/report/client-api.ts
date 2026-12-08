@@ -93,6 +93,9 @@ export function messageForError(status: number, error: string | undefined, detai
   if (error === "conflict" && detail === "email_taken") {
     return "errorEmailTaken";
   }
+  if (error === "conflict" && (detail === "not_provisioned" || detail === "anonymous_subject")) {
+    return "errorNotProvisioned";
+  }
   if (error === "conflict" && detail === "last_admin") {
     return "errorLastAdmin";
   }
