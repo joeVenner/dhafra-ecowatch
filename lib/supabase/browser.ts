@@ -73,7 +73,9 @@ export async function getAccessToken(): Promise<string> {
   return pendingSignIn;
 }
 
-export type SignInResult = { readonly ok: true; readonly token: string } | { readonly ok: false; readonly reason: "invalid_credentials" | "network" };
+export type SignInResult =
+  | { readonly ok: true; readonly token: string }
+  | { readonly ok: false; readonly reason: "invalid_credentials" | "rate_limited" | "network" };
 
 /**
  * Signs in with email and password, replacing any anonymous session in this browser.
@@ -82,6 +84,9 @@ export type SignInResult = { readonly ok: true; readonly token: string } | { rea
 export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
   try {
     const { data, error } = await getBrowserClient().auth.signInWithPassword({ email, password });
+    if (error?.status === 429) {
+      return { ok: false, reason: "rate_limited" };
+    }
     if (error || !data.session) {
       return { ok: false, reason: "invalid_credentials" };
     }

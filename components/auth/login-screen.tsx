@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { AppHeader } from "@/components/auth/app-header";
 import { homePathFor } from "@/lib/auth/roles";
 import { useI18n } from "@/lib/i18n/i18n-provider";
@@ -23,17 +23,25 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [message, setMessage] = useState<MessageKey | null>(null);
+  const messageRef = useRef<HTMLParagraphElement>(null);
+
+  // After a failed attempt, move focus to the error so keyboard and screen-reader users hear it in place.
+  useEffect(() => {
+    if (message) {
+      messageRef.current?.focus();
+    }
+  }, [message]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isBusy) {
+    if (isBusy || email.trim() === "" || password === "") {
       return;
     }
     setIsBusy(true);
     setMessage(null);
     const result = await signInWithPassword(email.trim(), password);
     if (!result.ok) {
-      setMessage(result.reason === "network" ? "errorNetwork" : "signInFailed");
+      setMessage(result.reason === "network" ? "errorNetwork" : result.reason === "rate_limited" ? "errorRateLimited" : "signInFailed");
       setIsBusy(false);
       return;
     }
@@ -42,7 +50,10 @@ export function LoginScreen() {
       router.replace(homePathFor(me.role));
     } catch (error) {
       // A disabled account can sign in to Supabase but our API refuses it: do not leave it signed in.
-      await signOut();
+      // Other failures (network, server) keep the session so a retry works.
+      if (error instanceof ReportApiError && error.status === 403) {
+        await signOut().catch((signOutError: unknown) => console.warn("Sign-out after refusal failed", signOutError));
+      }
       setMessage(error instanceof ReportApiError ? error.messageKey : "errorGeneric");
       setIsBusy(false);
     }
@@ -82,15 +93,14 @@ export function LoginScreen() {
               className={field}
             />
           </label>
-          {message && (
-            <p role="alert" className="font-semibold text-danger">
-              {t(message)}
-            </p>
-          )}
+          <p ref={messageRef} tabIndex={-1} role="alert" className="font-semibold text-danger empty:hidden">
+            {message ? t(message) : null}
+          </p>
           <button
             type="submit"
-            disabled={isBusy || email.trim() === "" || password === ""}
-            className="min-h-14 rounded-2xl bg-ink px-6 text-xl font-bold text-sand focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+            // aria-disabled, not disabled: a disabled button drops keyboard focus to the page body.
+            aria-disabled={isBusy || email.trim() === "" || password === ""}
+            className="min-h-14 rounded-2xl bg-ink px-6 text-xl font-bold text-sand focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40"
           >
             {isBusy ? t("signingIn") : t("signInButton")}
           </button>
