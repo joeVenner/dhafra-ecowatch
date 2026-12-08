@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Sample reports carry an AI description (title, reason, waste types) and a photo that matches their waste type; their model is recorded as `sample-data` so they never count as real AI output.
 
+### Changed
+- New shared controls: one button style in sizes small, normal and large (44 px tall on touch screens), quieter navigation (underline for the current page), plain stroke icons.
+- Every emoji and symbol glyph is replaced by an SVG icon; a test fails if one comes back. Hazards use a flame icon; map markers use the same priority icons as the badges.
+- The staff console has a way back to the public site on every screen size.
+
 ### Fixed
 - Insights and the public map show new numbers within about a minute (the CDN kept them for up to 15 minutes).
 - Clean-ups recorded on sample spots are marked as sample data, so removing the samples also removes them and their photos.
