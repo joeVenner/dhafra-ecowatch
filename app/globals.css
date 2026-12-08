@@ -257,8 +257,12 @@ body {
   }
 }
 
+/*
+ * "backwards", not "both": a transform animation that keeps filling after it ends makes the
+ * screen the containing block for position: fixed children (the phone action bar on a spot).
+ */
 @utility screen-in {
-  animation: screen-in 220ms ease-out both;
+  animation: screen-in 220ms ease-out backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
