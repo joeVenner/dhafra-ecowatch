@@ -1,17 +1,28 @@
 @import "tailwindcss";
 
 /*
- * High-contrast palette for use in bright sun (WCAG 2.1 AA target, spec 13).
- * ink on sand is about 16:1; priority never relies on colour alone.
+ * Warm, high-contrast palette for use in bright sun (WCAG 2.1 AA target, spec 13).
+ * ink on sand is about 16:1, muted on sand about 6.8:1; priority never relies on colour alone.
+ * One accent (leaf) for positive actions; warn and danger are reserved for status.
  */
 @theme {
   --color-ink: #1c1917;
+  --color-ink-hover: #2f2a26;
+  --color-muted: #57534e;
   --color-sand: #f7f1e3;
+  --color-sand-deep: #efe5cf;
+  --color-paper: #fffdf8;
+  --color-line: #e4d9c2;
+  --color-line-strong: #8a7f72;
+  --color-dune: #b4531a;
   --color-warn: #f5b301;
   --color-danger: #b42318;
   --color-focus: #1d4ed8;
   --color-leaf: #166534;
+  --color-leaf-hover: #14532d;
   --font-sans: var(--font-plex-arabic), system-ui, sans-serif;
+  --shadow-soft: 0 1px 2px rgb(92 64 24 / 0.06), 0 8px 24px -12px rgb(92 64 24 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(92 64 24 / 0.08), 0 16px 32px -16px rgb(92 64 24 / 0.28);
 }
 
 html {
@@ -24,15 +35,190 @@ body {
   font-family: var(--font-sans);
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Tighter tracking for Latin headlines only: spacing breaks Arabic letter joins. */
+:lang(en) :is(h1, h2) {
+  letter-spacing: -0.015em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 [hidden] {
   display: none !important;
 }
 
-/* One card look for every screen: white panel, ink border, generous radius. */
+/* One card look for every screen: warm paper, hairline border, soft warm shadow. */
 @utility card {
   border-radius: var(--radius-2xl);
-  border: 2px solid var(--color-ink);
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-soft);
+}
+
+/*
+ * Buttons. 44 px tall on touch screens (spec 13: tap targets at least 44 x 44 px),
+ * a little tighter where there is a mouse. One base plus a variant: `btn btn-primary`.
+ */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: 0.625rem;
+  border: 1px solid transparent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 100ms ease;
+  &:active {
+    transform: translateY(1px);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.5;
+    transform: none;
+  }
+}
+
+@utility btn-primary {
+  background: var(--color-ink);
+  color: var(--color-sand);
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.2);
+  &:hover {
+    background: var(--color-ink-hover);
+  }
+}
+
+@utility btn-accent {
+  background: var(--color-leaf);
+  color: white;
+  box-shadow: 0 1px 2px rgb(20 83 45 / 0.25);
+  &:hover {
+    background: var(--color-leaf-hover);
+  }
+}
+
+@utility btn-secondary {
+  background: var(--color-paper);
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
+  &:hover {
+    background: var(--color-sand-deep);
+    border-color: var(--color-ink);
+  }
+}
+
+@utility btn-quiet {
+  background: transparent;
+  color: var(--color-ink);
+  &:hover {
+    background: rgb(28 25 23 / 0.06);
+  }
+}
+
+@utility btn-danger {
+  background: var(--color-danger);
+  color: white;
+  &:hover {
+    background: #912018;
+  }
+}
+
+/* On a dark band: light outline button. */
+@utility btn-on-dark {
+  background: transparent;
+  border-color: rgb(247 241 227 / 0.55);
+  color: var(--color-sand);
+  &:hover {
+    background: rgb(247 241 227 / 0.1);
+    border-color: var(--color-sand);
+  }
+}
+
+@utility btn-sm {
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  @media (pointer: fine) {
+    min-height: 2.25rem;
+  }
+}
+
+@utility btn-lg {
+  min-height: 3rem;
+  padding-inline: 1.5rem;
+  font-size: 1rem;
+  border-radius: 0.75rem;
+}
+
+/* Text inputs and selects: 3:1 border against the page, clear focus. */
+@utility field {
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--color-line-strong);
   background: white;
+  padding-inline: 0.75rem;
+  font-size: 1rem;
+  color: var(--color-ink);
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 1px;
+    border-color: var(--color-ink);
+  }
+}
+
+/* Small status label. Always text, never colour alone. */
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+/* Inline text link with a calm underline. */
+@utility link {
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-color: rgb(28 25 23 / 0.35);
+  text-underline-offset: 4px;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+/* Numbers line up in tiles and tables. */
+@utility num {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Screens fade and rise in slightly. Movement only for people who have not asked for less. */

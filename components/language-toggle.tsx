@@ -10,7 +10,7 @@ export function LanguageToggle() {
       type="button"
       onClick={() => setLanguage(next)}
       lang={next}
-      className="min-h-12 rounded-full border-2 border-ink px-5 text-base font-semibold text-ink focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="btn btn-secondary btn-sm"
     >
       {t("switchLanguage")}
     </button>
