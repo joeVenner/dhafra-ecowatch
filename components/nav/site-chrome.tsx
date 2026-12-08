@@ -11,9 +11,6 @@ import { useI18n } from "@/lib/i18n/i18n-provider";
 import { isCurrentPath, SITE_NAV } from "@/lib/nav/sections";
 import { Icon } from "./icons";
 
-const pill =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-4 text-sm font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
-
 /** Flows that use the whole screen (camera, forms with a bottom action): no tab bar there. */
 const FULL_SCREEN_FLOWS = ["/report"];
 
@@ -27,7 +24,7 @@ function StaffEntry() {
   }
   if (account.kind === "ready" && isStaffSession(account.me)) {
     return (
-      <Link href={homePathFor(account.me.role)} className={`${pill} bg-ink text-sand`}>
+      <Link href={homePathFor(account.me.role)} className="btn btn-primary btn-sm">
         <Icon name="grid" className="h-4 w-4" />
         {t("navConsole")}
       </Link>
@@ -37,7 +34,7 @@ function StaffEntry() {
     return null;
   }
   return (
-    <Link href="/login" className={pill}>
+    <Link href="/login" className="btn btn-quiet btn-sm">
       {t("staffSignIn")}
     </Link>
   );
@@ -54,26 +51,25 @@ export function SiteChrome({ children }: { readonly children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b-2 border-ink/10 bg-sand/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2">
-          <Link href="/" className="flex min-h-12 items-center gap-2 text-lg font-bold">
+      <header className="sticky top-0 z-30 border-b border-line bg-sand/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+          <Link href="/" className="flex min-h-11 items-center gap-2.5 text-[17px] font-bold tracking-tight">
             <BrandMark className="h-8 w-8" />
             <span className="hidden sm:inline">{t("appName")}</span>
           </Link>
-          <nav aria-label={t("navMain")} className="hidden md:block">
-            <ul className="flex items-center gap-1">
+          <nav aria-label={t("navMain")} className="hidden h-full md:block">
+            <ul className="flex h-full items-center gap-1">
               {SITE_NAV.map((item) => {
                 const isCurrent = isCurrentPath(pathname, item.href);
                 return (
-                  <li key={item.href}>
+                  <li key={item.href} className="h-full">
                     <Link
                       href={item.href}
                       aria-current={isCurrent ? "page" : undefined}
-                      className={`flex min-h-11 items-center gap-2 rounded-full px-4 font-bold focus-visible:outline-4 focus-visible:outline-focus ${
-                        isCurrent ? "bg-ink text-sand" : "hover:bg-ink/10"
+                      className={`relative flex h-full items-center px-3 text-[15px] transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus ${
+                        isCurrent ? "font-semibold text-ink after:bg-ink" : "font-medium text-muted hover:text-ink"
                       }`}
                     >
-                      <Icon name={item.icon} />
                       {t(item.label)}
                     </Link>
                   </li>
@@ -91,7 +87,7 @@ export function SiteChrome({ children }: { readonly children: ReactNode }) {
       <main className={`screen-in mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 ${hasTabBar ? "pb-28 md:pb-8" : ""}`}>{children}</main>
 
       {hasTabBar && (
-        <nav aria-label={t("navMain")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink/15 bg-sand/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        <nav aria-label={t("navMain")} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
           <ul className="mx-auto grid max-w-lg grid-cols-5">
             {SITE_NAV.map((item) => {
               const isCurrent = isCurrentPath(pathname, item.href);
@@ -101,16 +97,13 @@ export function SiteChrome({ children }: { readonly children: ReactNode }) {
                   <Link
                     href={item.href}
                     aria-current={isCurrent ? "page" : undefined}
-                    className={`flex min-h-16 w-full flex-col items-center justify-center gap-0.5 text-xs font-bold focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-focus ${
-                      isCurrent ? "text-ink" : "text-ink/70"
+                    className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 text-[11px] focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus ${
+                      isCurrent ? "font-semibold text-ink" : "font-medium text-muted"
                     }`}
                   >
-                    <span
-                      className={`flex items-center justify-center rounded-full ${
-                        isReport ? "-mt-6 h-14 w-14 bg-ink text-sand shadow-lg" : `h-8 w-12 ${isCurrent ? "bg-ink/10" : ""}`
-                      }`}
-                    >
-                      <Icon name={item.icon} className={isReport ? "h-7 w-7" : "h-5 w-5"} />
+                    {isCurrent && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-ink" />}
+                    <span className={`flex items-center justify-center ${isReport ? "h-8 w-10 rounded-lg bg-ink text-sand" : "h-8 w-10"}`}>
+                      <Icon name={item.icon} className="h-5 w-5" />
                     </span>
                     {t(item.label)}
                   </Link>

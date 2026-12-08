@@ -31,9 +31,6 @@ export function useStaff(): Staff {
   return staff;
 }
 
-const pill =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-4 text-sm font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
-
 function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly children: ReactNode }) {
   const { t } = useI18n();
   const pathname = usePathname();
@@ -50,7 +47,7 @@ function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly child
   };
 
   const menu = (layout: "rail" | "strip") => (
-    <ul className={layout === "rail" ? "flex flex-col gap-1" : "flex gap-1 overflow-x-auto px-4 pb-2"}>
+    <ul className={layout === "rail" ? "flex flex-col gap-0.5" : "flex gap-1 overflow-x-auto px-2"}>
       {sections.map((section) => {
         const isCurrent = isCurrentPath(pathname, section.href);
         return (
@@ -58,11 +55,19 @@ function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly child
             <Link
               href={section.href}
               aria-current={isCurrent ? "page" : undefined}
-              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 font-bold focus-visible:outline-4 focus-visible:outline-focus ${
-                isCurrent ? "bg-ink text-sand" : "hover:bg-ink/10"
-              } ${layout === "strip" ? "rounded-full border-2 border-ink/20 text-sm" : ""}`}
+              className={
+                layout === "rail"
+                  ? `relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[15px] transition-colors focus-visible:outline-3 focus-visible:outline-focus ${
+                      isCurrent
+                        ? "bg-ink/[0.06] font-semibold text-ink before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-ink"
+                        : "font-medium text-muted hover:bg-ink/[0.04] hover:text-ink"
+                    }`
+                  : `relative flex min-h-11 items-center gap-2 px-3 text-sm after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-focus ${
+                      isCurrent ? "font-semibold text-ink after:bg-ink" : "font-medium text-muted"
+                    }`
+              }
             >
-              <Icon name={section.icon} />
+              <Icon name={section.icon} className={`h-[18px] w-[18px] ${isCurrent ? "" : "opacity-80"}`} />
               {t(section.label)}
             </Link>
           </li>
@@ -73,36 +78,49 @@ function ConsoleFrame({ me, children }: { readonly me: Me | null; readonly child
 
   return (
       <div className="flex min-h-dvh flex-col md:flex-row">
-        <aside className="hidden w-64 shrink-0 flex-col gap-6 border-e-2 border-ink/10 bg-white/60 p-4 md:flex">
-          <Link href="/console" className="flex min-h-12 items-center gap-2 text-lg font-bold">
+        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-e border-line bg-paper/70 px-3 py-4 md:flex">
+          <Link href="/" className="flex min-h-11 items-center gap-2.5 px-2 text-[15px] font-bold tracking-tight">
             <BrandMark className="h-8 w-8" />
-            {t("navConsole")}
+            <span className="flex flex-col leading-tight">
+              {t("appName")}
+              <span className="text-xs font-medium text-muted">{t("navConsole")}</span>
+            </span>
           </Link>
           <nav aria-label={t("consoleMenu")}>{menu("rail")}</nav>
-          <Link href="/" className="mt-auto flex min-h-11 items-center gap-2 px-3 font-semibold underline underline-offset-4">
-            <Icon name="globe" />
+          <Link href="/" className="btn btn-quiet btn-sm mt-auto justify-start text-muted">
+            <Icon name="back" className="h-4 w-4" />
             {t("navPublicSite")}
           </Link>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b-2 border-ink/10 bg-sand/95 backdrop-blur">
-            <div className="flex items-center justify-between gap-3 px-4 py-2">
-              <Link href="/console" className="flex min-h-12 items-center gap-2 font-bold md:hidden">
-                <BrandMark className="h-8 w-8" />
-                {t("navConsole")}
+          <header className="sticky top-0 z-30 border-b border-line bg-sand/85 backdrop-blur-md">
+            <div className="flex h-14 items-center justify-between gap-2 px-4 md:h-16 md:px-8">
+              <Link href="/" className="flex min-h-11 items-center gap-2 font-bold md:hidden" aria-label={t("navPublicSite")}>
+                <Icon name="back" className="h-4 w-4 text-muted" />
+                <BrandMark className="h-7 w-7" />
               </Link>
-              <p className="hidden font-semibold md:block">{me ? t(ROLE_LABEL_KEYS[me.role]) : null}</p>
-              <div className="flex items-center gap-2">
+              <p className="hidden items-center gap-2 text-sm font-medium text-muted md:flex">
+                {me ? (
+                  <>
+                    <span className="chip bg-ink/[0.06] text-ink">{t(ROLE_LABEL_KEYS[me.role])}</span>
+                    {me.nickname}
+                  </>
+                ) : null}
+              </p>
+              <div className="flex items-center gap-1.5">
+                <Link href="/" className="btn btn-quiet btn-sm hidden sm:inline-flex md:hidden">
+                  {t("navPublicSite")}
+                </Link>
                 {me && (
-                  <button type="button" onClick={handleSignOut} disabled={isSigningOut} className={`${pill} disabled:opacity-40`}>
+                  <button type="button" onClick={handleSignOut} disabled={isSigningOut} className="btn btn-quiet btn-sm">
                     {t("signOut")}
                   </button>
                 )}
                 <LanguageToggle />
               </div>
             </div>
-            <nav aria-label={t("consoleMenu")} className="md:hidden">
+            <nav aria-label={t("consoleMenu")} className="border-t border-line/70 md:hidden">
               {menu("strip")}
             </nav>
           </header>
