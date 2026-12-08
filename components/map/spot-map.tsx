@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n/i18n-provider";
 import { LEVEL_LABELS, WASTE_TYPE_LABELS } from "@/lib/i18n/messages";
 import { MARKER_STYLES, markerKind } from "@/lib/public/marker";
 import type { PublicSpot } from "@/lib/public/spots";
+import { markerElement } from "./marker-element";
 
 /** Al Dhafra region, used when there are no spots yet. */
 const DEFAULT_CENTER: [number, number] = [23.4, 53.6];
@@ -45,9 +46,7 @@ export function SpotMap({ spots, statusLabel }: { readonly spots: readonly Publi
       const points: [number, number][] = [];
       for (const spot of spots) {
         const style = MARKER_STYLES[markerKind(spot.status, spot.priorityLevel)];
-        const icon = document.createElement("div");
-        icon.textContent = style.symbol;
-        icon.style.cssText = `width:${MARKER_SIZE}px;height:${MARKER_SIZE}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 16px/1 system-ui;background:${style.background};color:${style.foreground};border:2px solid #1c1917;box-shadow:0 1px 3px rgba(0,0,0,.4)`;
+        const icon = markerElement(style, MARKER_SIZE);
         // Popup built from DOM text nodes, never HTML strings.
         const popup = document.createElement("div");
         popup.dir = language === "ar" ? "rtl" : "ltr";
@@ -76,5 +75,5 @@ export function SpotMap({ spots, statusLabel }: { readonly spots: readonly Publi
     };
   }, [spots, language, t, statusLabel]);
 
-  return <div ref={containerRef} role="region" aria-label={t("mapTitle")} dir="ltr" className="h-[60dvh] min-h-80 w-full rounded-2xl border-2 border-ink" />;
+  return <div ref={containerRef} role="region" aria-label={t("mapTitle")} dir="ltr" className="h-[60dvh] min-h-80 w-full rounded-2xl border border-line shadow-[var(--shadow-soft)]" />;
 }

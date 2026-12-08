@@ -10,6 +10,7 @@ import { summarise, type PublicSpot } from "@/lib/public/spots";
 import { ReportApiError } from "@/lib/report/client-api";
 import { SpotMap } from "./spot-map";
 import { SampleNote } from "@/components/insights/sample-note";
+import { Icon } from "@/components/nav/icons";
 
 type State =
   | { readonly kind: "loading" }
@@ -96,10 +97,10 @@ export function MapScreen() {
                   <li key={kind} className="flex items-center gap-2 text-sm font-semibold">
                     <span
                       aria-hidden="true"
-                      className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-ink font-bold"
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-line-strong text-sm font-semibold"
                       style={{ background: style.background, color: style.foreground }}
                     >
-                      {style.symbol}
+                      {"text" in style.mark ? style.mark.text : <Icon name={style.mark.icon} className="h-4 w-4" />}
                     </span>
                     {t(label)}
                   </li>
@@ -108,7 +109,7 @@ export function MapScreen() {
             </ul>
           </section>
           <details className="card p-3">
-            <summary className="min-h-12 cursor-pointer content-center text-lg font-bold">{t("spotsList", { count: state.spots.length })}</summary>
+            <summary className="min-h-11 cursor-pointer content-center text-base font-semibold">{t("spotsList", { count: state.spots.length })}</summary>
             {state.spots.length === 0 ? (
               <p className="mt-2">{t("mapEmpty")}</p>
             ) : (
@@ -128,7 +129,7 @@ export function MapScreen() {
         </>
       )}
       <footer className="flex flex-wrap gap-6 pb-4">
-        <Link href="/insights" className="inline-flex min-h-12 items-center text-base font-semibold underline underline-offset-4">
+        <Link href="/insights" className="link inline-flex min-h-11 items-center">
           {t("insightsLink")}
         </Link>
       </footer>

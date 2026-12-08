@@ -74,8 +74,8 @@ describe("markerKind", () => {
     expect(markerKind("open", "critical")).toBe("critical");
   });
 
-  it("gives every marker a distinct symbol", () => {
-    const symbols = Object.values(MARKER_STYLES).map((style) => style.symbol);
+  it("gives every marker a distinct mark", () => {
+    const symbols = Object.values(MARKER_STYLES).map((style) => JSON.stringify(style.mark));
     expect(new Set(symbols).size).toBe(symbols.length);
   });
 });
