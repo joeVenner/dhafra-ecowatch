@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Points for reporters and responders, and an audit trail of every status change.
 - Staff sign-in (email + password) with a panel per role: worker, worker admin and admin.
 - Admin panel: live totals, staff accounts (create with a temporary password, change role, disable/enable) and recent activity. You cannot change your own account or remove the last active admin; every change is audited.
+- Worker admin panel: review queue (AI unsure, doubtful clean-ups, hidden spots) with approve, hide, show again and reopen; assign spots to workers; team workload. Every action is audited.
 - Public map with locations rounded to about 100 m.
 - Insights page: open and cleaned spots, waste types, reports by day and hour, time to clean-up, kg removed, hotspots, languages and channels.
 - Public anonymised export as CSV and GeoJSON.

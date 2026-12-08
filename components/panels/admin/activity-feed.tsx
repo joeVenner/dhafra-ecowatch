@@ -39,6 +39,7 @@ export function ActivityFeed({ activity }: { readonly activity: readonly Activit
     const values = { subject, from: label(entry, entry.from), to: label(entry, entry.to) };
     if (entry.kind === "role") return t("activityRole", values);
     if (entry.kind === "account") return t("activityAccount", values);
+    if (entry.kind === "assign") return entry.to === "none" ? t("activityUnassign") : t("activityAssign", values);
     return t("activitySpot", values);
   };
 

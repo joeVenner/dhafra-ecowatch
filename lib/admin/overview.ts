@@ -14,7 +14,7 @@ export const overviewTotalsSchema = z.object({
 });
 export type OverviewTotals = z.infer<typeof overviewTotalsSchema>;
 
-export const activityKinds = ["role", "account", "spot"] as const;
+export const activityKinds = ["role", "account", "assign", "spot"] as const;
 
 export const activityEntrySchema = z.object({
   id: z.number().int(),
@@ -42,17 +42,17 @@ export interface AuditRow {
 }
 
 function stripPrefix(value: string | null): string | null {
-  return value === null ? null : value.replace(/^(role|account):/, "");
+  return value === null ? null : value.replace(/^(role|account|assign):/, "");
 }
 
 /**
- * Audit rows to activity entries. Role and account changes carry a "role:"/"account:" prefix;
+ * Audit rows to activity entries. Role, account and assignment changes carry a "role:"/"account:"/"assign:" prefix;
  * everything else is a spot status change. Emails only for named accounts; free-text notes are left out.
  */
 export function toActivity(rows: readonly AuditRow[], emailsById: ReadonlyMap<string, string | null>): ActivityEntry[] {
   return rows.map((row) => {
     const marker = row.to_status ?? row.from_status ?? "";
-    const kind = marker.startsWith("role:") ? "role" : marker.startsWith("account:") ? "account" : "spot";
+    const kind = marker.startsWith("role:") ? "role" : marker.startsWith("account:") ? "account" : marker.startsWith("assign:") ? "assign" : "spot";
     return {
       id: row.id,
       kind,

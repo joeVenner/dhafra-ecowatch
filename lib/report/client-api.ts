@@ -99,6 +99,9 @@ export function messageForError(status: number, error: string | undefined, detai
   if (error === "conflict" || status === 409) {
     return "errorConflict";
   }
+  if (error === "invalid_request" && detail === "invalid_assignee") {
+    return "errorInvalidAssignee";
+  }
   if (error === "forbidden" && detail === "cannot_change_self") {
     return "errorCannotChangeSelf";
   }

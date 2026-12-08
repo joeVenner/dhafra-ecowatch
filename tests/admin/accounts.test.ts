@@ -82,6 +82,7 @@ describe("toActivity", () => {
         { ...base, id: 3, from_status: "role:reporter", to_status: "role:responder" },
         { ...base, id: 2, from_status: "account:active", to_status: "account:disabled" },
         { ...base, id: 1, spot_id: "s", subject_id: null, actor_id: "anon", from_status: "open", to_status: "claimed" },
+        { ...base, id: 0, spot_id: "s", from_status: "assign:none", to_status: "assign:worker-1" },
       ],
       emails,
     );
@@ -89,6 +90,7 @@ describe("toActivity", () => {
       ["role", "reporter", "responder"],
       ["account", "active", "disabled"],
       ["spot", "open", "claimed"],
+      ["assign", "none", "worker-1"],
     ]);
     expect(entries[0]).toMatchObject({ actorEmail: "boss@x.test", subjectEmail: "w@x.test", hasSpot: false });
     expect(entries[2]).toMatchObject({ actorEmail: null, subjectEmail: null, hasSpot: true });

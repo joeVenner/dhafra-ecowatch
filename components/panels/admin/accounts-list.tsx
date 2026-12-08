@@ -8,7 +8,7 @@ import { isRole, ROLES, type Role } from "@/lib/auth/roles";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
-import { fieldClass, secondaryButton } from "./create-staff-form";
+import { fieldClass, secondaryButton } from "../styles";
 
 type RowFeedback = { readonly kind: "ok" } | { readonly kind: "error"; readonly message: MessageKey } | { readonly kind: "warn_invite_code" };
 

@@ -21,7 +21,7 @@ my voice". An AI service (OpenAI) analyses the blurred photo and the voice note.
 | Voice note (optional) | You add one | Our server, then OpenAI for transcription and translation | Transcribed in memory. The audio is stored only if you tick "keep my voice to improve the AI". Phone numbers and email addresses are removed from the stored **text**; the audio itself reaches OpenAI as recorded, and a kept recording is stored as recorded. Names are not removed automatically, so please do not say any. |
 | An anonymous account id | First report | Supabase (our database host) | Created automatically, linked to this browser only. No email or phone. |
 | Responders: invite code and optional nickname | Responder sign-in | Our server | |
-| Staff accounts: email, optional name, role, last sign-in time | An admin creates the account | Supabase | Seen only by admins in the admin panel, which also shows recent role, account and spot changes with the email of the staff member who made them. Reporters without an account appear as "someone without an account". |
+| Staff accounts: email, optional name, role, last sign-in time | An admin creates the account | Supabase | Worker admins see workers' names or emails and their workload. Otherwise seen only by admins in the admin panel, which also shows recent role, account and spot changes with the email of the staff member who made them. Reporters without an account appear as "someone without an account". |
 | Responders: after photo, GPS, kg and bags (optional) | Clean-up check | Our server, then OpenAI with the before photo | |
 
 Your browser also contacts two other services directly:

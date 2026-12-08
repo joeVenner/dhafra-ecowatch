@@ -9,13 +9,8 @@ import { isolateLtr } from "@/lib/i18n/bidi";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
+import { fieldClass, primaryButton, secondaryButton } from "../styles";
 
-export const fieldClass =
-  "min-h-12 rounded-xl border-2 border-ink bg-white px-3 text-base focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus";
-export const primaryButton =
-  "min-h-12 rounded-xl bg-ink px-5 font-bold text-sand focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40";
-export const secondaryButton =
-  "min-h-12 rounded-xl border-2 border-ink px-4 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-40";
 
 type Feedback = { readonly kind: "ok"; readonly email: string; readonly password: string } | { readonly kind: "error"; readonly message: MessageKey } | null;
 
