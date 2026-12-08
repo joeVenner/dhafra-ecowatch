@@ -61,12 +61,15 @@ function SuperviseContent({ token }: { readonly token: string }) {
     <>
       <h1 className="text-3xl font-extrabold">{t("panelSuperviseTitle")}</h1>
       {/* One live region for the panel: rows can disappear after a change, this cannot. */}
-      <p role="status" className="min-h-6 font-semibold">
-        {loaded === null && loadError === null ? t("loading") : announcement ? t(announcement) : null}
-      </p>
-      <p role="alert" className="min-h-6 font-semibold text-danger">
-        {loadError ? t(loadError) : null}
-      </p>
+      {/* Grouped so the two (usually empty) live regions take almost no room under the title. */}
+      <div className="-mt-4 flex flex-col">
+        <p role="status" className="font-semibold">
+          {loaded === null && loadError === null ? t("loading") : announcement ? t(announcement) : null}
+        </p>
+        <p role="alert" className="font-semibold text-danger">
+          {loadError ? t(loadError) : null}
+        </p>
+      </div>
       {loaded && (
         <>
           <ReviewQueue items={loaded.data.review} token={token} now={loaded.loadedAt} onChanged={handleReviewed} headingRef={reviewHeading} />
