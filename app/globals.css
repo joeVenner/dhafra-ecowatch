@@ -272,56 +272,128 @@ body {
   }
 }
 
+/* Full-width band inside the centred page column (works in both reading directions). */
+@utility full-bleed {
+  margin-inline: calc(50% - 50vw);
+}
+
 /* Generated hero art drifts very slowly; still for people who ask for less motion (rule above). */
 @keyframes hero-pan {
   from {
-    transform: scale(1.06) translateX(1.5%);
+    transform: scale(1.04) translateX(0.8%);
   }
   to {
-    transform: scale(1.06) translateX(-1.5%);
+    transform: scale(1.04) translateX(-0.8%);
   }
 }
 
 .hero-pan {
-  animation: hero-pan 18s ease-in-out infinite alternate;
+  animation: hero-pan 24s ease-in-out infinite alternate;
 }
 
-/* The camel walks right to left in Arabic and left to right in English, facing its way. */
-@keyframes camel-walk {
+/*
+ * The caravan: each camel's legs swing from the hip and fold at the knee in a pacing gait
+ * (both legs on one side together, like real camels), the body rises slightly twice per
+ * stride, and the whole caravan crosses the band. Transforms only. With reduced motion it
+ * stands still in the middle of the band.
+ */
+@keyframes caravan-cross {
   from {
-    inset-inline-start: -140px;
+    transform: translateX(-100%);
   }
   to {
-    inset-inline-start: 100%;
+    transform: translateX(100vw);
   }
 }
 
-@keyframes camel-bob {
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
-.camel-walker {
-  inset-inline-start: 45%;
-  animation: camel-walk 28s linear -12s infinite;
-}
-
-.camel-bob {
-  animation: camel-bob 0.9s ease-in-out infinite;
-}
-
-[dir="rtl"] .camel-bob {
-  transform: scaleX(-1);
-  animation-name: camel-bob-rtl;
-}
-
-@keyframes camel-bob-rtl {
+@keyframes camel-leg-upper {
   0%,
   100% {
-    transform: scaleX(-1);
+    rotate: -19deg;
   }
-  50% {
-    transform: scaleX(-1) translateY(-3px);
+  62% {
+    rotate: 17deg;
+  }
+}
+
+@keyframes camel-leg-lower {
+  0%,
+  58%,
+  100% {
+    rotate: 0deg;
+  }
+  78% {
+    rotate: 42deg;
+  }
+}
+
+@keyframes camel-body-bob {
+  0%,
+  50%,
+  100% {
+    translate: 0 0;
+  }
+  25%,
+  75% {
+    translate: 0 -1.6px;
+  }
+}
+
+@keyframes camel-head-nod {
+  0%,
+  50%,
+  100% {
+    rotate: 0deg;
+  }
+  25%,
+  75% {
+    rotate: 2.5deg;
+  }
+}
+
+/* Speeds roughly match the stride, so the feet do not slide on the sand. */
+.caravan-row {
+  animation: caravan-cross var(--caravan-duration, 32s) linear infinite;
+  animation-delay: -15s;
+}
+
+@media (min-width: 768px) {
+  .caravan-row {
+    --caravan-duration: 58s;
+    animation-delay: -27s;
+  }
+}
+
+.camel-svg {
+  --stride: 1.3s;
+}
+
+.camel-svg .leg-upper {
+  animation: camel-leg-upper var(--stride) cubic-bezier(0.45, 0, 0.55, 1) var(--phase, 0s) infinite;
+}
+
+.camel-svg .leg-lower {
+  animation: camel-leg-lower var(--stride) ease-in-out var(--phase, 0s) infinite;
+}
+
+.camel-svg .leg-far {
+  animation-delay: calc(var(--phase, 0s) - var(--stride) / 2);
+}
+
+.camel-svg .camel-body {
+  animation: camel-body-bob calc(var(--stride) / 2) ease-in-out var(--phase, 0s) infinite;
+}
+
+.camel-svg .camel-head {
+  animation: camel-head-nod var(--stride) ease-in-out var(--phase, 0s) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caravan-row {
+    animation: none;
+    transform: translateX(calc(50vw - 50%));
+  }
+  .camel-svg * {
+    animation: none !important;
   }
 }
