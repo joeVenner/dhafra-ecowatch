@@ -90,8 +90,17 @@ export function messageForError(status: number, error: string | undefined, detai
   if (error === "invalid_request" && detail === "no_speech") {
     return "errorNoSpeech";
   }
+  if (error === "conflict" && detail === "email_taken") {
+    return "errorEmailTaken";
+  }
+  if (error === "conflict" && detail === "last_admin") {
+    return "errorLastAdmin";
+  }
   if (error === "conflict" || status === 409) {
     return "errorConflict";
+  }
+  if (error === "forbidden" && detail === "cannot_change_self") {
+    return "errorCannotChangeSelf";
   }
   if (error === "forbidden" && detail === "account_disabled") {
     return "errorAccountDisabled";

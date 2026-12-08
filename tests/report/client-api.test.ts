@@ -18,6 +18,17 @@ describe("messageForError", () => {
     expect(messageForError(503, "ai_unavailable", undefined)).toBe("errorAiUnavailable");
   });
 
+  it.each([
+    [409, "conflict", "email_taken", "errorEmailTaken"],
+    [409, "conflict", "last_admin", "errorLastAdmin"],
+    [409, "conflict", undefined, "errorConflict"],
+    [403, "forbidden", "cannot_change_self", "errorCannotChangeSelf"],
+    [403, "forbidden", "account_disabled", "errorAccountDisabled"],
+    [403, "forbidden", "staff_account_required", "errorStaffAccountRequired"],
+  ] as const)("maps %i %s/%s to %s", (status, error, detail, key) => {
+    expect(messageForError(status, error, detail)).toBe(key);
+  });
+
   it("falls back to a generic message", () => {
     expect(messageForError(500, "server_error", undefined)).toBe("errorGeneric");
     expect(messageForError(400, undefined, undefined)).toBe("errorGeneric");

@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Responder sign-in with an invite code, a worklist sorted by priority with photos, distance and directions, and claim/release.
 - Clean-up check: after photo at the spot, AI before/after comparison, and a human decision; "partly cleaned" keeps the spot open.
 - Points for reporters and responders, and an audit trail of every status change.
+- Staff sign-in (email + password) with a panel per role: worker, worker admin and admin.
+- Admin panel: live totals, staff accounts (create with a temporary password, change role, disable/enable) and recent activity. You cannot change your own account or remove the last active admin; every change is audited.
 - Public map with locations rounded to about 100 m.
 - Insights page: open and cleaned spots, waste types, reports by day and hour, time to clean-up, kg removed, hotspots, languages and channels.
 - Public anonymised export as CSV and GeoJSON.
