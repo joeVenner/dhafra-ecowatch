@@ -3,7 +3,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * Browser Supabase client, used only to hold the reporter's anonymous session.
+ * Browser Supabase client, used only to hold the session: anonymous for reporters,
+ * email + password for staff and optional reporter accounts.
  * All data goes through our API routes; the anon key has no table access.
  */
 
@@ -70,4 +71,41 @@ export async function getAccessToken(): Promise<string> {
     pendingSignIn = null;
   });
   return pendingSignIn;
+}
+
+export type SignInResult = { readonly ok: true; readonly token: string } | { readonly ok: false; readonly reason: "invalid_credentials" | "network" };
+
+/**
+ * Signs in with email and password, replacing any anonymous session in this browser.
+ * Supabase rate-limits password attempts per IP on its side.
+ */
+export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
+  try {
+    const { data, error } = await getBrowserClient().auth.signInWithPassword({ email, password });
+    if (error || !data.session) {
+      return { ok: false, reason: "invalid_credentials" };
+    }
+    return { ok: true, token: data.session.access_token };
+  } catch (error) {
+    console.warn("Password sign-in failed", error);
+    return { ok: false, reason: "network" };
+  }
+}
+
+/** Ends this browser's session only (other devices stay signed in). */
+export async function signOut(): Promise<void> {
+  const { error } = await getBrowserClient().auth.signOut({ scope: "local" });
+  if (error) {
+    console.warn("Sign-out failed", error);
+  }
+}
+
+/** Calls `listener` whenever this browser signs in or out (any tab). Returns an unsubscribe function. */
+export function onSessionChange(listener: () => void): () => void {
+  const { data } = getBrowserClient().auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+      listener();
+    }
+  });
+  return () => data.subscription.unsubscribe();
 }
