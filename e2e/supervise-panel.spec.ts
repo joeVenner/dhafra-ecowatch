@@ -24,7 +24,7 @@ test("a worker admin assigns a spot and reviews doubtful items", async ({ browse
   const row = page.locator(`[data-spot-id="${spotId}"]`).filter({ has: page.getByLabel("Assign to") });
   await row.getByLabel("Assign to").selectOption(worker.userId);
   await row.getByRole("button", { name: "Save" }).click();
-  await expect(row.getByRole("status")).toHaveText("Saved.");
+  await expect(page.getByRole("main").getByRole("status").first()).toHaveText("Assignment saved.");
   const team = page.getByRole("region", { name: "Workers" });
   await expect(team.getByRole("listitem").filter({ hasText: worker.email })).toContainText("Assigned: 1");
   const db = adminClient();
@@ -52,8 +52,8 @@ test("a worker admin assigns a spot and reviews doubtful items", async ({ browse
   expect(audit).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ from_status: "assign:none", to_status: `assign:${worker.userId}` }),
-      expect.objectContaining({ from_status: "open", to_status: "flagged", note: "review:flag" }),
-      expect.objectContaining({ from_status: "flagged", to_status: "open", note: "review:unflag" }),
+      expect.objectContaining({ from_status: "open", to_status: "flagged", note: expect.stringMatching(/^review:flag;/) }),
+      expect.objectContaining({ from_status: "flagged", to_status: "open", note: expect.stringMatching(/^review:unflag;/) }),
     ]),
   );
 
@@ -80,6 +80,17 @@ test("only worker admins and admins can assign or review", async ({ browser, req
   expect(badAssignee.status()).toBe(400);
   expect(await badAssignee.json()).toMatchObject({ detail: "invalid_assignee" });
   expect((await request.post(`/api/spots/${spotId}/review`, { headers: bearer(supervisor.token), data: { action: "delete" } })).status()).toBe(400);
+
+  // Reopen only works on a cleaned spot marked for review, and marks it so no points are paid twice.
+  const db = adminClient();
+  await db.from("spots").update({ status: "cleaned", needs_review: false, cleaned_at: new Date().toISOString(), kg_removed: 3 }).eq("id", spotId);
+  const early = await request.post(`/api/spots/${spotId}/review`, { headers: bearer(supervisor.token), data: { action: "reopen" } });
+  expect(early.status()).toBe(409);
+  await db.from("spots").update({ needs_review: true }).eq("id", spotId);
+  expect((await request.post(`/api/spots/${spotId}/review`, { headers: bearer(supervisor.token), data: { action: "reopen" } })).status()).toBe(200);
+  const reopened = (await db.from("spots").select("status, reopened_at, kg_removed, cleaned_at").eq("id", spotId).single()).data;
+  expect(reopened).toMatchObject({ status: "open", kg_removed: null, cleaned_at: null });
+  expect(reopened?.reopened_at).not.toBeNull();
 
   // A disabled worker admin is refused even with a live token.
   await adminClient().from("profiles").update({ is_disabled: true }).eq("id", supervisor.userId);
