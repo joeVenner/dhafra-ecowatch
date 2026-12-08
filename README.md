@@ -4,7 +4,7 @@
 
 Tatweer Hackathon Edition 2, Track 1: Environment. Team Fomy.
 
-Camels in Al Dhafra die from eating plastic left at desert camps. Dhafra EcoWatch lets anyone report waste with a live photo in under a minute, lets an invited responder clean it up and verify it with a before/after photo, and turns every confirmed report into data on where waste builds up.
+Camels in Al Dhafra die from eating plastic left at desert camps. About 1% of camel deaths in the UAE are estimated to come from swallowed plastic, mostly bags and rope ([Eriksen et al., 2021](https://doi.org/10.1016/j.jaridenv.2020.104374)); Al Dhafra has 122,977 camels (ADAFSA, 2024). Dhafra EcoWatch lets anyone report waste with a live photo in under a minute, lets an invited responder clean it up and verify it with a before/after photo, and turns every confirmed report into data on where waste builds up.
 
 ## How it works
 

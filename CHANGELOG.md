@@ -8,7 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Landing page: full-width hero, an animated caravan of three camels with jointed legs, and a "Why it matters" section with five published facts, each linked to its source.
 - Sample reports carry an AI description (title, reason, waste types) and a photo that matches their waste type; their model is recorded as `sample-data` so they never count as real AI output.
+
+### Removed
+- The old walking-camel strip and the small hero image.
 
 ### Changed
 - New shared controls: one button style in sizes small, normal and large (44 px tall on touch screens), quieter navigation (underline for the current page), plain stroke icons.
