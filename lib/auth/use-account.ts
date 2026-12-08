@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
 import { getMe, type Me } from "@/lib/responders/client-api";
@@ -12,42 +12,56 @@ export type AccountState =
   | { readonly kind: "error"; readonly message: MessageKey }
   | { readonly kind: "ready"; readonly me: Me; readonly token: string };
 
+const AccountContext = createContext<AccountState>({ kind: "loading" });
+
+async function loadAccount(): Promise<AccountState> {
+  const token = await getExistingAccessToken();
+  if (!token) {
+    return { kind: "signed_out" };
+  }
+  try {
+    return { kind: "ready", me: await getMe(token), token };
+  } catch (error) {
+    if (error instanceof ReportApiError && error.status === 401) {
+      return { kind: "signed_out" };
+    }
+    return { kind: "error", message: error instanceof ReportApiError ? error.messageKey : "errorGeneric" };
+  }
+}
+
 /**
- * Who is using this browser, re-checked whenever the session changes in any tab.
- * Never creates an account: a visitor without a session is simply "signed_out".
+ * Holds who is using this browser for the whole app (one /api/me call per session change),
+ * re-checked whenever the session changes in any tab. Never creates an account.
  */
-export function useAccount(): AccountState {
+export function AccountProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<AccountState>({ kind: "loading" });
+  const latestRequest = useRef(0);
 
   useEffect(() => {
-    let isCancelled = false;
     const load = () => {
-      getExistingAccessToken()
-        .then(async (token) => {
-          if (!token) {
-            return { kind: "signed_out" } as const;
+      // Only the newest load may update the state: an older, slower answer (for example
+      // signed-in data arriving after a sign-out) is dropped.
+      const requestId = ++latestRequest.current;
+      loadAccount()
+        .then((next) => {
+          if (requestId === latestRequest.current) {
+            setState(next);
           }
-          return { kind: "ready", me: await getMe(token), token } as const;
         })
-        .then((next) => !isCancelled && setState(next))
-        .catch((error: unknown) => {
-          if (isCancelled) {
-            return;
-          }
-          if (error instanceof ReportApiError && error.status === 401) {
-            setState({ kind: "signed_out" });
-            return;
-          }
-          setState({ kind: "error", message: error instanceof ReportApiError ? error.messageKey : "errorGeneric" });
-        });
+        .catch((error: unknown) => console.warn("Account check failed", error));
     };
     load();
     const unsubscribe = onSessionChange(load);
     return () => {
-      isCancelled = true;
+      latestRequest.current += 1;
       unsubscribe();
     };
   }, []);
 
-  return state;
+  return createElement(AccountContext.Provider, { value: state }, children);
+}
+
+/** The current account state from AccountProvider. */
+export function useAccount(): AccountState {
+  return useContext(AccountContext);
 }

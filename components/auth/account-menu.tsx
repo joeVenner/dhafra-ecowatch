@@ -23,6 +23,10 @@ export function AccountMenu() {
   const account = useAccount();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
+  // Nothing while loading, so signed-in staff never see a "Staff sign-in" flash.
+  if (account.kind === "loading") {
+    return null;
+  }
   if (account.kind !== "ready" || account.me.isAnonymous) {
     // No link to the page we are already on.
     if (pathname === "/login") {
@@ -37,9 +41,12 @@ export function AccountMenu() {
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
-    await signOut();
-    setIsSigningOut(false);
-    router.push("/");
+    try {
+      await signOut();
+      router.push("/");
+    } finally {
+      setIsSigningOut(false);
+    }
   };
 
   return (
