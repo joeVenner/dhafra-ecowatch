@@ -14,6 +14,10 @@ describe("summarizeCleanups", () => {
     ).toEqual({ cleanups: 2, kgRemoved: 3.3, bagsFilled: 1 });
   });
 
+  it("treats an unreadable kg value as zero", () => {
+    expect(summarizeCleanups([{ ai_verdict: "cleaned", human_verdict: "confirmed", kg_removed: "abc", bags_filled: 2 }])).toEqual({ cleanups: 1, kgRemoved: 0, bagsFilled: 2 });
+  });
+
   it("is all zeros for a new worker", () => {
     expect(summarizeCleanups([])).toEqual({ cleanups: 0, kgRemoved: 0, bagsFilled: 0 });
   });

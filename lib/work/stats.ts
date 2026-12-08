@@ -11,12 +11,14 @@ export const workStatsSchema = z.object({
 });
 export type WorkStats = z.infer<typeof workStatsSchema>;
 
-export interface CleanupRow {
-  readonly ai_verdict: string | null;
-  readonly human_verdict: string | null;
-  readonly kg_removed: number | string | null;
-  readonly bags_filled: number | null;
-}
+export const cleanupRowSchema = z.object({
+  ai_verdict: z.string().nullable(),
+  human_verdict: z.string().nullable(),
+  // numeric columns can arrive as strings
+  kg_removed: z.union([z.number(), z.string()]).nullable(),
+  bags_filled: z.number().int().nullable(),
+});
+export type CleanupRow = z.infer<typeof cleanupRowSchema>;
 
 /** Only clean-ups the worker confirmed on an AI "cleaned" verdict count (the same rule that closes a spot). */
 export function summarizeCleanups(rows: readonly CleanupRow[]): Pick<WorkStats, "cleanups" | "kgRemoved" | "bagsFilled"> {
