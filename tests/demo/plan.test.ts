@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_DAYS, DEMO_REPORTER_COUNT, DEMO_SPOT_COUNT, DEMO_WORKER_NAMES, planDemo } from "@/lib/demo/plan";
+import { DEMO_DAYS, DEMO_PHOTOS, DEMO_REPORTER_COUNT, DEMO_SPOT_COUNT, DEMO_WORKER_NAMES, planDemo } from "@/lib/demo/plan";
 
 const NOW = new Date("2026-12-08T12:00:00Z");
 const plan = planDemo(NOW);
@@ -60,5 +60,18 @@ describe("sample data plan", () => {
     expect(plan.reporterPoints.reduce((sum, value) => sum + value, 0)).toBe(reports * 10 + cleaned * 50);
     expect(plan.workerPoints).toHaveLength(DEMO_WORKER_NAMES.length);
     expect(plan.workerPoints.reduce((sum, value) => sum + value, 0)).toBe(cleaned * 20);
+  });
+
+  it("gives every sample report a matching photo and AI description", () => {
+    const plan = planDemo(NOW);
+    for (const spot of plan.spots) {
+      for (const report of spot.reports) {
+        expect(DEMO_PHOTOS).toContain(report.photo);
+        expect(report.ai.waste_types).toEqual(spot.wasteTypes);
+        expect(report.ai.title_en.length).toBeGreaterThan(0);
+        expect(report.ai.reason_ar.length).toBeGreaterThan(0);
+        expect(report.ai.hazard_detail === "none").toBe(!spot.isHazard);
+      }
+    }
   });
 });

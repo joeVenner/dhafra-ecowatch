@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Sample reports carry an AI description (title, reason, waste types) and a photo that matches their waste type; their model is recorded as `sample-data` so they never count as real AI output.
+
+### Fixed
+- Insights and the public map show new numbers within about a minute (the CDN kept them for up to 15 minutes).
+- Clean-ups recorded on sample spots are marked as sample data, so removing the samples also removes them and their photos.
+
 ## [0.2.0] - 2026-12-08
 
 Tagged `field-test-2`.
