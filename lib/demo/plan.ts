@@ -274,7 +274,8 @@ export function planDemo(now: Date, seed = 20261208): DemoPlan {
     const reports: DemoReport[] = [];
     let last = first;
     for (let r = 0; r < reportCount; r += 1) {
-      const at = r === 0 ? first : last + between(2, 60) * HOUR_MS;
+      // Follow-ups come hours apart but always before now (never clamped together onto "now").
+      const at = r === 0 ? first : last + Math.min(between(2, 60) * HOUR_MS, (now.getTime() - last) * between(0.2, 0.7));
       last = at;
       const reporter = Math.floor(random() ** 1.6 * DEMO_REPORTER_COUNT);
       reporterPoints[reporter] += 10;

@@ -32,7 +32,7 @@ test("roles are enforced on the server and disabled accounts are refused", async
   // A disabled account keeps its token but every call is refused.
   const { error } = await adminClient().from("profiles").update({ is_disabled: true }).eq("id", worker.userId);
   expect(error).toBeNull();
-  for (const path of ["/api/me", "/api/responder/worklist", "/api/me/reports"]) {
+  for (const path of ["/api/me", "/api/responder/worklist", "/api/me/reports", `/api/work/spots/${spotId}`]) {
     const response = await request.get(path, { headers: bearer(worker.token) });
     expect(response.status(), path).toBe(403);
     expect(await response.json()).toMatchObject({ error: "forbidden", detail: "account_disabled" });

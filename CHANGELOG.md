@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Landing page: full-width hero, an animated caravan of three camels with jointed legs, and a "Why it matters" section with five published facts, each linked to its source.
 - A "Pause animation" button on the landing page stops the drifting hero and the caravan, and is remembered on the browser.
+- "Spots to clean" shows the list next to an interactive map; selecting a card or a marker highlights the spot on both, and phones switch between List and Map.
+- A page for each spot (`/console/work/[spotId]`): every report's photo with the AI's boxes, the stored AI description next to what the reporter confirmed, directions inside the app (map, distance, compass direction, coordinates to copy), clean-ups and the status history, with claim, photo proof and release in the same place.
+- `GET /api/work/spots/[id]` for workers: exact location, reports, clean-ups and history, never who reported and never cached.
 - Sample reports carry an AI description (title, reason, waste types) and a photo that matches their waste type; their model is recorded as `sample-data` so they never count as real AI output.
 
 ### Removed
@@ -19,11 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New shared controls: one button style in sizes small, normal and large (44 px tall on touch screens), quieter navigation (underline for the current page), plain stroke icons.
 - Every emoji and symbol glyph is replaced by an SVG icon; a test fails if one comes back. Hazards use a warning-octagon icon; map markers use the same priority icons as the badges.
 - The staff console has a way back to the public site on every screen size.
+- Spot cards no longer open Google Maps directly: "Details" opens the spot's page, where Google Maps is a secondary option.
 
 ### Fixed
 - Insights and the public map show new numbers within about a minute (the CDN kept them for up to 15 minutes).
 - Clean-ups recorded on sample spots are marked as sample data, so removing the samples also removes them and their photos.
 - The camels' hooves no longer slide on the sand at common screen widths, and their legs bend correctly in Safari.
+- Pages with an id in the address (a spot's page) open instantly: the console menu no longer blocks them while reading the address.
+- A button bar fixed to the bottom of a phone screen is no longer pinned inside the page's entry animation.
+- Sample follow-up reports are spread over the hours after the first one instead of all landing on the same minute.
 - Landing facts match their source word for word in meaning (plastic bags, not rope; the 300 camels were examined by a Dubai laboratory), and the source links are 44 px tall with a visible new-tab mark.
 
 ## [0.2.0] - 2026-12-08

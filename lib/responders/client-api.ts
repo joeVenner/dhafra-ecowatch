@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ROLES, WORKER_ROLES, type Role } from "@/lib/auth/roles";
 import { callApi } from "@/lib/report/client-api";
+import { spotDetailSchema, type SpotDetail } from "@/lib/work/spot-detail";
 import { workStatsSchema, type WorkStats } from "@/lib/work/stats";
 import { worklistResponseSchema, type WorklistEntry } from "./worklist";
 
@@ -61,4 +62,9 @@ export async function setClaim(token: string, spotId: string, action: "claim" | 
 /** The caller's own clean-up numbers and points (worker roles). */
 export function getWorkStats(token: string): Promise<WorkStats> {
   return callApi("/api/work/stats", { headers: { Authorization: `Bearer ${token}` } }, workStatsSchema);
+}
+
+/** One spot in full for workers: exact location, reports with photos and AI text, history. */
+export function getSpotDetail(token: string, spotId: string): Promise<SpotDetail> {
+  return callApi(`/api/work/spots/${encodeURIComponent(spotId)}`, { headers: { Authorization: `Bearer ${token}` } }, spotDetailSchema);
 }
