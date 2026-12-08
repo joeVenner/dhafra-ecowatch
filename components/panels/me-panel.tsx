@@ -1,32 +1,34 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AppHeader } from "@/components/auth/app-header";
 import { ROLE_LABEL_KEYS } from "@/components/auth/role-label";
 import { MyActivity } from "@/components/home/my-activity";
 import { homePathFor } from "@/lib/auth/roles";
 import { useAccount } from "@/lib/auth/use-account";
 import { isolateLtr } from "@/lib/i18n/bidi";
 import { useI18n } from "@/lib/i18n/i18n-provider";
+import { signOut } from "@/lib/supabase/browser";
 import { SaveAccountForm } from "./me/save-account-form";
 import { secondaryButton } from "./styles";
 
 /**
  * "My account". Anonymous (or no session): save the reports on this phone into an account,
- * or sign in to one. Named account: who you are and your reports and points (sign-out is in the header).
+ * or sign in to one. Named account: who you are and your reports and points (sign-out is here: the site header has none).
  * Not role-gated: every person may have this page.
  */
 export function MePanel() {
   const { t } = useI18n();
   const account = useAccount();
+  const router = useRouter();
+  const [isSigningOut, setIsSigningOut] = useState(false);
   // Lives above the form, which unmounts as soon as the account reloads as a named one.
   const [isJustSaved, setIsJustSaved] = useState(false);
   const isNamed = account.kind === "ready" && !account.me.isAnonymous;
 
   return (
-    <main className="screen-in mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 p-4">
-      <AppHeader />
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <h1 className="text-3xl font-extrabold">{t("panelMeTitle")}</h1>
       {/* Always in the page, so the save is announced when the text appears. */}
       <p role="status" className="min-h-6 font-semibold empty:min-h-0">
@@ -45,9 +47,23 @@ export function MePanel() {
           <div className="flex flex-wrap gap-2">
             {account.me.role !== "reporter" && (
               <Link href={homePathFor(account.me.role)} className={`${secondaryButton} inline-flex items-center`}>
-                {t("myPanel")}
+                {t("navConsole")}
               </Link>
             )}
+            <button
+              type="button"
+              disabled={isSigningOut}
+              onClick={() => {
+                setIsSigningOut(true);
+                void signOut().finally(() => {
+                  setIsSigningOut(false);
+                  router.push("/");
+                });
+              }}
+              className={`${secondaryButton} disabled:opacity-40`}
+            >
+              {t("signOut")}
+            </button>
           </div>
         </section>
       )}
@@ -66,6 +82,6 @@ export function MePanel() {
         </>
       )}
       {account.kind === "ready" && <MyActivity key={`${account.me.isAnonymous}:${account.me.email ?? ""}`} />}
-    </main>
+    </div>
   );
 }

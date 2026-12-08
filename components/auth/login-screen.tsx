@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { AppHeader } from "@/components/auth/app-header";
 import { homePathFor } from "@/lib/auth/roles";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -60,8 +59,7 @@ export function LoginScreen() {
   };
 
   return (
-    <main className="screen-in mx-auto flex min-h-dvh max-w-lg flex-col gap-6 p-4">
-      <AppHeader />
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
       <section className="card flex flex-col gap-4 p-5">
         <h1 className="text-3xl font-extrabold">{t("signInTitle")}</h1>
         <p>{t("signInIntro")}</p>
@@ -106,6 +104,6 @@ export function LoginScreen() {
           </button>
         </form>
       </section>
-    </main>
+    </div>
   );
 }

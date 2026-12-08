@@ -1,15 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { AccountMenu } from "@/components/auth/account-menu";
-import { BrandMark } from "@/components/brand/brand-mark";
-import { HeroArt } from "@/components/home/hero-art";
+import { CamelWalk } from "@/components/home/camel-walk";
 import { ImpactNumbers } from "@/components/home/impact-numbers";
 import { Features, HowItWorks, OpenDataAndStaff } from "@/components/home/landing-sections";
 import { MyActivity } from "@/components/home/my-activity";
 import { Onboarding } from "@/components/home/onboarding";
-import { LanguageToggle } from "@/components/language-toggle";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import { preloadFaceDetector } from "@/lib/privacy/face-blur";
 
@@ -27,17 +25,7 @@ export function HomeScreen() {
   }, []);
 
   return (
-    <main className="screen-in mx-auto flex min-h-dvh max-w-5xl flex-col gap-12 p-5 sm:p-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-3 text-lg font-bold">
-          <BrandMark />
-          {t("appName")}
-        </p>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <AccountMenu />
-          <LanguageToggle />
-        </div>
-      </header>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-12">
 
       <section aria-labelledby="hero-heading" className="grid items-start gap-8 md:grid-cols-2">
         <div className="flex flex-col gap-5">
@@ -61,9 +49,20 @@ export function HomeScreen() {
           <Onboarding returnFocusTo={heroHeading} />
           <p className="text-sm">{t("privacyNote")}</p>
         </div>
-        <HeroArt className="w-full" />
+        <div className="relative overflow-hidden rounded-3xl border-2 border-ink">
+          <Image
+            src="/illustrations/hero.webp"
+            width={1536}
+            height={1024}
+            alt=""
+            priority
+            sizes="(min-width: 768px) 50vw, 100vw"
+            className="hero-pan h-64 w-full object-cover object-right sm:h-80 md:h-full"
+          />
+        </div>
       </section>
 
+      <CamelWalk />
       <ImpactNumbers />
       <HowItWorks />
       <Features />
@@ -71,6 +70,6 @@ export function HomeScreen() {
 
       {/* Last: it loads after first paint and must not push anything above it around. */}
       <MyActivity />
-    </main>
+    </div>
   );
 }
