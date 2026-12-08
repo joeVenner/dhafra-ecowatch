@@ -15,6 +15,7 @@ const spot = (overrides: Partial<PublicSpot> = {}): PublicSpot => ({
   cleanedAt: null,
   kgRemoved: null,
   bagsFilled: null,
+  isSample: false,
   ...overrides,
 });
 const report = (createdAt: string, uiLanguage: string | null = "ar", channel = "web"): InsightReport => ({ createdAt, uiLanguage, channel });
@@ -31,7 +32,7 @@ describe("median", () => {
 describe("computeInsights", () => {
   it("returns zeros and empty days for no data", () => {
     const insights = computeInsights([], [], NOW);
-    expect(insights.totals).toEqual({ spots: 0, open: 0, inProgress: 0, cleaned: 0, reports: 0, kgRemoved: 0, bagsFilled: 0 });
+    expect(insights.totals).toEqual({ spots: 0, open: 0, inProgress: 0, cleaned: 0, reports: 0, kgRemoved: 0, bagsFilled: 0, sampleSpots: 0 });
     expect(insights.medianHoursToClean).toBeNull();
     expect(insights.reportsByDay).toHaveLength(INSIGHTS_DAYS);
     expect(insights.reportsByDay.at(-1)).toEqual({ date: "2026-12-08", count: 0 });
@@ -98,5 +99,27 @@ describe("computeInsights", () => {
       NOW,
     );
     expect(insights.hotspots.map((hotspot) => hotspot.reportCount)).toEqual([4, 3]);
+  });
+
+  it("counts clean-ups per day on the same days as reports, ignoring older ones", () => {
+    const insights = computeInsights(
+      [
+        spot({ status: "cleaned", cleanedAt: "2026-12-08" }),
+        spot({ status: "cleaned", cleanedAt: "2026-12-08T09:00:00Z" }),
+        spot({ status: "cleaned", cleanedAt: "2026-11-01" }),
+        spot({ status: "open", cleanedAt: null }),
+      ],
+      [],
+      NOW,
+    );
+    expect(insights.cleanedByDay.map((day) => day.date)).toEqual(insights.reportsByDay.map((day) => day.date));
+    expect(insights.cleanedByDay.at(-1)).toEqual({ date: "2026-12-08", count: 2 });
+    expect(insights.cleanedByDay.reduce((sum, day) => sum + day.count, 0)).toBe(2);
+  });
+
+  it("counts sample spots so every page can label them", () => {
+    const insights = computeInsights([spot({ isSample: true }), spot({ isSample: true }), spot()], [], NOW);
+    expect(insights.totals.sampleSpots).toBe(2);
+    expect(insights.totals.spots).toBe(3);
   });
 });
