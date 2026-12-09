@@ -26,8 +26,12 @@ export function adminClient(): SupabaseClient {
  * A fresh person: own browser context, so their own anonymous Supabase session. English UI.
  * Onboarding is marked as seen unless a test asks for a true first visit.
  */
-export async function newPerson(browser: Browser, options: { readonly isFirstVisit?: boolean } = {}): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext();
+export async function newPerson(
+  browser: Browser,
+  options: { readonly isFirstVisit?: boolean; readonly location?: { readonly latitude: number; readonly longitude: number; readonly accuracy: number } } = {},
+): Promise<{ context: BrowserContext; page: Page }> {
+  // A spec that leaves spots open passes its own location, so it never merges into other specs' spots.
+  const context = await browser.newContext(options.location ? { geolocation: options.location } : {});
   await context.addInitScript(() => window.localStorage.setItem("dhafra.language", "en"));
   if (!options.isFirstVisit) {
     await context.addInitScript(() => window.localStorage.setItem("dhafra.onboarding.done", "1"));
