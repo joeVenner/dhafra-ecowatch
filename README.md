@@ -55,6 +55,8 @@ Details and known failure modes: `docs/model-card.md`.
 
 **Sample data.** The demo database also holds generated sample history (`npm run seed:demo`, removable with `-- --remove`). Every sample spot is marked: pages that show totals say how many are samples, and downloads carry `is_sample`. Field-test results must be counted from real rows only (`is_demo = false`).
 
+**Test accounts.** For field tests the sign-in page shows shared worker, worker admin and admin logins (from the `DEMO_LOGINS` environment variable, set with `npm run demo-logins`). Anyone with the link can use them; run the script again and redeploy to change the passwords.
+
 **Roles.** Anyone can report without an account. Reporters may create an optional account to keep their points on another phone. Staff sign in: a **worker** cleans spots, a **worker admin** assigns spots and reviews clean-ups, an **admin** manages staff accounts. Each role has its own panel; every action is checked on the server and audited.
 
 The AI tools for staff were brought forward and finished on 9 December, so the field test (12–13 December) uses the build that will be submitted. The app is frozen for the field test on 11 December evening; after that only fixes for problems found in testing.

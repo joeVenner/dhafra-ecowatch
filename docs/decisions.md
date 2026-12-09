@@ -168,3 +168,15 @@ Decisions taken where the spec (`docs/spec.md`) was unclear, impossible, or need
 - **What changed:** Yassir asked for the sample-data notice to be quieter. Banners and the "Sample data" badge became an (i) button (`components/ui/info-tip.tsx`) beside the totals they qualify.
 - **Why it stays honest:** the note is still on every page that shows sample-inclusive numbers, it opens on hover, keyboard focus and tap (phones have no hover), it is each button's accessible description, and exports still mark `is_sample = yes`. The AI section of a sample spot still says "Sample description", so demo text is never presented as AI output. Field-test figures are still counted from real rows only.
 - **Impact:** `components/insights/sample-note.tsx`, map, insights, console overview, hotspots, Ask panel, spot detail; `e2e/hotspots.spec.ts` checks hover, focus and Escape.
+
+## 2026-12-09 Shared test logins shown on the public sign-in page
+
+- **What changed:** `/login` shows a worker, a worker admin and an admin login in full, each with a "Try as" button, so field testers can try every role from the shared link.
+- **Why:** Yassir's decision. Claude advised limited demo accounts instead, because anyone with the link gets full admin rights (create admins, disable staff, see exact locations and photos, spend the AI budget); Yassir chose full logins to keep testing simple.
+- **How it is kept manageable:** passwords are never in the code; they live in the `DEMO_LOGINS` Vercel variable written by `npm run demo-logins`. Re-running the script and redeploying changes all three passwords, which is the plan after the field test. The script never gives staff rights to a self-made reporter account. The page tells testers not to enter real information. Accounts can still not change themselves, and the AI tools stay on the daily dollar budget.
+- **Impact:** `lib/auth/demo-logins.ts`, `components/auth/login-screen.tsx`, `app/(site)/login/page.tsx`, `scripts/demo-logins.mjs`, `e2e/demo-logins.spec.ts`.
+
+## 2026-12-09 Console layout pass and landing facts
+
+- **What changed:** each console page has a one-line description; Accounts and Assign were made denser (summary card, one-line rows, two-column assign cards); "Up to 64 kg" replaced "About 1%" as the landing headline, and two facts got small pictures of their own numbers.
+- **Why:** Yassir found the Accounts and Assign pages sparse and hard to scan, and the 1% headline weak. The pictures only redraw published figures; no new number is printed.
