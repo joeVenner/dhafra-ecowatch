@@ -31,6 +31,7 @@ const CONSOLE_SECTIONS: readonly ConsoleSection[] = [
   { href: "/console/team", label: "consoleTeam", icon: "users", roles: REVIEW_ROLES },
   { href: "/console/accounts", label: "consoleAccounts", icon: "key", roles: ADMIN_ROLES },
   { href: "/console/activity", label: "consoleActivity", icon: "clock", roles: ADMIN_ROLES },
+  { href: "/console/hotspots", label: "consoleHotspots", icon: "map", roles: REVIEW_ROLES },
   { href: "/console/analytics", label: "consoleAnalytics", icon: "chart", roles: WORKER_ROLES },
 ];
 

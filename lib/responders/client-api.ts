@@ -1,3 +1,5 @@
+import type { Patterns } from "@/lib/hotspots/patterns";
+import { patternsResponseSchema, preventionResponseSchema, type PreventionResponse } from "@/lib/hotspots/prevention";
 import { missionResponseSchema, type MissionResponse } from "@/lib/mission/briefing";
 import { z } from "zod";
 import { ROLES, WORKER_ROLES, type Role } from "@/lib/auth/roles";
@@ -80,5 +82,23 @@ export function planMissionRun(token: string, start: { readonly lat: number; rea
       body: JSON.stringify({ start }),
     },
     missionResponseSchema,
+  );
+}
+
+/** Hotspots and patterns so far (supervisor and admin). */
+export function getHotspots(token: string): Promise<Patterns> {
+  return callApi("/api/supervise/hotspots", { headers: { Authorization: `Bearer ${token}` } }, patternsResponseSchema);
+}
+
+/** AI drafts of prevention messages for one hotspot (budgeted; nothing is sent). */
+export function draftPrevention(token: string, key: string): Promise<PreventionResponse> {
+  return callApi(
+    "/api/supervise/hotspots/prevention",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ key }),
+    },
+    preventionResponseSchema,
   );
 }
