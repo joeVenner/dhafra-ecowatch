@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- "Plan my run" for workers: the most urgent spots they can take within 30 km, in order (urgent first, then nearest-next), with bags, crew size, kit, fixed safety steps written by people and Google Maps links of up to four stops each (the phone limit). A short AI briefing in Arabic and English is added when the daily AI budget allows; the plan works without it.
 - A daily dollar budget for the newer AI tools (`AI_DAILY_BUDGET_USD`, default $10) with a per-person hourly limit and daily share. Each call reserves its worst-case cost in Postgres before it runs and records its real cost after, so parallel calls cannot overspend. Reporting and clean-up checks keep their own call cap and are never blocked by it.
 - "How our AI is doing" (`/ai`): live totals from real reports only, including suggestions accepted without change, what people kept, removed or added per waste type, repeated corrections, how sure the AI was and clean-up checks people agreed with. A rate appears only from 10 real cases, with its count.
 - Landing page "AI at work": what the AI does at each step, one real answer from the production model on an example photo with its boxes, and live totals.

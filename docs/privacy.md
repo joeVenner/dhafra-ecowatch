@@ -70,6 +70,9 @@ This is a pilot that runs until the end of the hackathon (19 December 2026).
   report photos, exact locations and kept voice recordings, and keep only the rounded public
   data and the human-confirmed labels.
 - Voice recordings without the "keep my voice" opt-in are never stored.
+- "Plan my run" uses the worker's position once, for that answer only; it is never stored. The
+  AI briefing is sent only priorities, waste types, amounts, risk to animals, hazard flags,
+  distances and counts: no coordinates, ids, photos or words people wrote.
 - The AI budget ledger (`ai_spend_events`) stores, per call of the newer AI tools, the staff
   account id, the tool name, the cost and the time: no prompt, answer or location. It exists to
   cap spending and per-person use; the account link is removed if the account is deleted, and
