@@ -196,16 +196,39 @@ body {
 /* Text inputs and selects: 3:1 border against the page, clear focus. */
 @utility field {
   min-height: 2.75rem;
-  border-radius: 0.625rem;
+  border-radius: 0.75rem;
   border: 1px solid var(--color-line-strong);
-  background: white;
-  padding-inline: 0.75rem;
+  background-color: white;
+  padding-inline: 0.875rem;
   font-size: 1rem;
   color: var(--color-ink);
-  &:focus-visible {
-    outline: 3px solid var(--color-focus);
-    outline-offset: 1px;
+  transition: border-color 150ms, box-shadow 150ms, background-color 150ms;
+  &:hover {
     border-color: var(--color-ink);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-color: var(--color-ink);
+  }
+  /* Dropdowns: no browser chrome, one drawn chevron at the end (flipped side in right-to-left). */
+  &:is(select) {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    font-weight: 500;
+    padding-inline-end: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2357534e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 1.125rem;
+    background-position: right 0.75rem center;
+    box-shadow: 0 1px 0 rgb(28 25 23 / 0.04);
+  }
+  &:is(select):hover {
+    background-color: var(--color-paper);
+  }
+  &:is(select):is([dir="rtl"] *) {
+    background-position: left 0.75rem center;
   }
 }
 
