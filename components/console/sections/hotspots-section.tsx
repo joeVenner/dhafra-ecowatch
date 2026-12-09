@@ -33,36 +33,64 @@ function useNumber(): (value: number) => string {
   return (value) => value.toLocaleString(locale);
 }
 
-function CopyButton({ text }: { readonly text: string }) {
+type CopyState = "idle" | "copied" | "failed";
+
+/** Copies one draft text; the result is announced from a status line outside the button. */
+function CopyButton({ text, label }: { readonly text: string; readonly label: string }) {
   const { t } = useI18n();
-  const [isCopied, setIsCopied] = useState(false);
+  const [state, setState] = useState<CopyState>("idle");
+  const timer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+    }
+  }, []);
   const copy = async () => {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+    }
     try {
       await navigator.clipboard.writeText(text);
-      setIsCopied(true);
-      window.setTimeout(() => setIsCopied(false), 2000);
+      setState("copied");
+      timer.current = window.setTimeout(() => setState("idle"), 2000);
     } catch (error) {
-      // Clipboard blocked: the text stays on screen to select by hand.
+      // Clipboard blocked (permissions, insecure page): the text stays on screen to select.
       console.warn("Copy failed", error);
+      setState("failed");
     }
   };
   return (
-    <button type="button" onClick={copy} className="btn btn-quiet btn-sm">
-      <Icon name={isCopied ? "check" : "copy"} className="h-4 w-4" />
-      <span aria-live="polite">{isCopied ? t("hotspotCopied") : t("hotspotCopy")}</span>
-    </button>
+    <div className="flex flex-col items-end gap-1">
+      <button type="button" onClick={copy} aria-label={label} className="btn btn-quiet btn-sm">
+        <Icon name={state === "copied" ? "check" : "copy"} className="h-4 w-4" />
+        {state === "copied" ? t("hotspotCopied") : t("hotspotCopy")}
+      </button>
+      <span role="status" className={state === "failed" ? "text-xs font-semibold text-danger" : "sr-only"}>
+        {state === "copied" ? t("hotspotCopied") : state === "failed" ? t("hotspotCopyFailed") : ""}
+      </span>
+    </div>
   );
 }
 
-function DraftText({ label, text }: { readonly label: MessageKey; readonly text: string }) {
+const DRAFT_LANGUAGES = [
+  { code: "ar", name: "languageArabic", dir: "rtl" },
+  { code: "en", name: "languageEnglish", dir: "ltr" },
+] as const;
+
+/** A draft in both languages: signs for visitors are needed in Arabic and English whatever the UI language. */
+function DraftText({ label, text }: { readonly label: MessageKey; readonly text: { readonly en: string; readonly ar: string } }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl bg-paper p-3 ring-1 ring-line">
-      <div className="flex items-center justify-between gap-2">
-        <h5 className="text-sm font-bold">{t(label)}</h5>
-        <CopyButton text={text} />
-      </div>
-      <p className="whitespace-pre-line text-[15px]">{text}</p>
+    <div className="flex flex-col gap-2 rounded-xl bg-paper p-3 ring-1 ring-line">
+      <h5 className="text-sm font-bold">{t(label)}</h5>
+      {DRAFT_LANGUAGES.map((language) => (
+        <div key={language.code} className="flex items-start justify-between gap-3 border-t border-line pt-2 first-of-type:border-0 first-of-type:pt-0">
+          <p lang={language.code} dir={language.dir} className="flex-1 whitespace-pre-line text-[15px]">
+            {text[language.code]}
+          </p>
+          <CopyButton text={text[language.code]} label={t("hotspotCopyLabel", { what: t(label), language: t(language.name) })} />
+        </div>
+      ))}
     </div>
   );
 }
@@ -71,14 +99,19 @@ function HotspotCard({ hotspot, index, token }: { readonly hotspot: Hotspot; rea
   const { t, language } = useI18n();
   const number = useNumber();
   const [draft, setDraft] = useState<DraftState>({ kind: "idle" });
-  const resultRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLHeadingElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const isDrafting = draft.kind === "drafting";
-  const date = (iso: string) => new Date(iso).toLocaleDateString(language === "ar" ? "ar-AE" : "en-AE", { day: "numeric", month: "short" });
+  // UAE time, like the weekday counts, whatever the browser's time zone.
+  const date = (iso: string) => new Date(iso).toLocaleDateString(language === "ar" ? "ar-AE" : "en-AE", { day: "numeric", month: "short", timeZone: "Asia/Dubai" });
   const headingId = `hotspot-${index}`;
 
   useEffect(() => {
-    if (draft.kind === "done" || draft.kind === "error") {
-      resultRef.current?.focus();
+    // Land keyboard and screen-reader users on the draft heading, or on the message instead.
+    if (draft.kind === "done") {
+      (resultRef.current ?? errorRef.current)?.focus();
+    } else if (draft.kind === "error") {
+      errorRef.current?.focus();
     }
   }, [draft.kind]);
 
@@ -91,7 +124,9 @@ function HotspotCard({ hotspot, index, token }: { readonly hotspot: Hotspot; rea
       setDraft({ kind: "done", response: await draftPrevention(token, hotspot.key) });
     } catch (error) {
       console.warn("Prevention draft failed", error);
-      setDraft({ kind: "error", messageKey: error instanceof ReportApiError ? error.messageKey : "errorGeneric" });
+      // 404: the hotspot changed since the list loaded (new spots move its members).
+      const messageKey: MessageKey = error instanceof ReportApiError ? (error.status === 404 ? "hotspotChanged" : error.messageKey) : "errorGeneric";
+      setDraft({ kind: "error", messageKey });
     }
   };
 
@@ -101,7 +136,8 @@ function HotspotCard({ hotspot, index, token }: { readonly hotspot: Hotspot; rea
     { label: "hotspotOpen", value: number(hotspot.open) },
     { label: "hotspotCameBack", value: number(hotspot.cameBack) },
     { label: "hotspotHighRisk", value: number(hotspot.highRisk) },
-    { label: "hotspotWeekend", value: hotspot.weekendShare === null ? "–" : `${number(hotspot.weekendShare)}%` },
+    // With a count beside it: 2 of 7 days are the weekend, so a share alone on 5 spots overstates.
+    { label: "hotspotWeekend", value: t("hotspotWeekendValue", { share: number(hotspot.weekendShare), count: number(hotspot.weekendSpots), total: number(hotspot.spots) }) },
   ];
 
   return (
@@ -111,6 +147,7 @@ function HotspotCard({ hotspot, index, token }: { readonly hotspot: Hotspot; rea
           {t("hotspotTitle", { n: number(index + 1), lat: isolateLtr(hotspot.centre.lat.toFixed(3)), lng: isolateLtr(hotspot.centre.lng.toFixed(3)) })}
         </h3>
         <p className="text-sm text-muted">
+          {/* Locations are rounded to about 110 m, so nothing finer than 100 m is meaningful. */}
           {t("hotspotSpread", { m: number(Math.max(100, Math.round(hotspot.radiusMeters / 100) * 100)) })} · {t("hotspotSeen", { first: date(hotspot.firstSeen), last: date(hotspot.lastSeen) })}
         </p>
         {hotspot.samples > 0 && <p className="text-sm text-muted">{t("hotspotSamples", { count: number(hotspot.samples) })}</p>}
@@ -134,18 +171,25 @@ function HotspotCard({ hotspot, index, token }: { readonly hotspot: Hotspot; rea
         <Icon name="sparkle" className="h-4 w-4" />
         {isDrafting ? t("hotspotDrafting") : t("hotspotDraft")}
       </button>
-      <div ref={resultRef} tabIndex={-1} aria-busy={isDrafting} className="outline-none focus-visible:ring-2 focus-visible:ring-focus">
-        {draft.kind === "error" && <p className="text-sm font-semibold text-danger">{t(draft.messageKey)}</p>}
+      <p role="status" className="sr-only">
+        {isDrafting ? t("hotspotDrafting") : ""}
+      </p>
+      <div>
+        {draft.kind === "error" && (
+          <p ref={errorRef} tabIndex={-1} role="alert" className="text-sm font-semibold text-danger outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            {t(draft.messageKey)}
+          </p>
+        )}
         {draft.kind === "done" &&
           (draft.response.draft ? (
             <section aria-labelledby={`${headingId}-draft`} className="flex flex-col gap-3 rounded-2xl bg-ink p-4 text-sand">
-              <h4 id={`${headingId}-draft`} className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-warn">
+              <h4 ref={resultRef} tabIndex={-1} id={`${headingId}-draft`} className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-warn outline-none focus-visible:ring-2 focus-visible:ring-focus">
                 <Icon name="sparkle" className="h-4 w-4" />
                 {t("hotspotDraftTitle")}
               </h4>
               <div className="flex flex-col gap-2 text-ink">
-                <DraftText label="hotspotSign" text={draft.response.draft.sign[language]} />
-                <DraftText label="hotspotPost" text={draft.response.draft.post[language]} />
+                <DraftText label="hotspotSign" text={draft.response.draft.sign} />
+                <DraftText label="hotspotPost" text={draft.response.draft.post} />
               </div>
               <p className="text-sm text-sand/85">
                 <span className="font-semibold">{t("hotspotWhy")}:</span> {draft.response.draft.why[language]}
@@ -153,7 +197,7 @@ function HotspotCard({ hotspot, index, token }: { readonly hotspot: Hotspot; rea
               <p className="text-xs text-sand/75">{t("hotspotDraftNote", { model: isolateLtr(draft.response.draft.model) })}</p>
             </section>
           ) : (
-            <p className="rounded-xl bg-sand-deep p-3 text-sm">{t(DRAFT_FALLBACK[draft.response.status === "ready" ? "unavailable" : draft.response.status])}</p>
+            <p ref={errorRef} tabIndex={-1} className="rounded-xl bg-sand-deep p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus">{t(DRAFT_FALLBACK[draft.response.status === "ready" ? "unavailable" : draft.response.status])}</p>
           ))}
       </div>
     </article>
@@ -198,7 +242,7 @@ export function HotspotsSection() {
           <p className="text-sm text-muted">{t("hotspotsBasis", { spots: number(patterns.spots), samples: number(patterns.samples) })}</p>
           <section aria-labelledby="hotspots-list-heading" className="flex flex-col gap-4">
             <h2 id="hotspots-list-heading" className="sr-only">
-              {t("consoleHotspots")}
+              {t("hotspotsListHeading")}
             </h2>
             {patterns.hotspots.length === 0 ? (
               <p className="text-sm">{t("hotspotsNone", { min: number(HOTSPOT_MIN_SPOTS) })}</p>

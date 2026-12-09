@@ -9,11 +9,11 @@ describe("console sections", () => {
   });
 
   it("adds review, assign and team for worker admins, not accounts or activity", () => {
-    expect(hrefs("supervisor")).toEqual(["/console", "/console/work", "/console/review", "/console/assign", "/console/team", "/console/analytics"]);
+    expect(hrefs("supervisor")).toEqual(["/console", "/console/work", "/console/review", "/console/assign", "/console/team", "/console/hotspots", "/console/analytics"]);
   });
 
   it("shows admins every section", () => {
-    expect(hrefs("admin")).toHaveLength(8);
+    expect(hrefs("admin")).toHaveLength(9);
     expect(hrefs("admin")).toContain("/console/accounts");
   });
 
