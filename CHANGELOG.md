@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Test accounts on the sign-in page: a worker, a worker admin and an admin login, shown in full with a one-tap "Try as" button, so testers can try each role. The logins come from the `DEMO_LOGINS` environment variable, written by `npm run demo-logins` (re-running it changes all three passwords). No password is in the code.
+- Test accounts on the sign-in page: a worker, a worker admin and an admin login, shown in full with a one-tap "Try as" button, so testers can try each role. The logins come from the `DEMO_LOGINS` environment variable, written by `npm run demo-logins` (re-running it changes all three passwords). No password is in the code. Test accounts cannot add accounts or change real ones, see other people's emails masked, and the sign-in page is kept out of search engines.
 - Every console page now says what it is for, under its title.
 - "Ask the data" for staff (top of Analytics): type a question in Arabic or English. The AI only maps it to one of seven fixed queries (spots reported, cleaned, still open, most common waste, busiest days, hotspots, or "can't answer"), with optional period, waste type and animal-risk filters; the app counts the answer from rounded data and writes every word shown, including how the question was understood. Questions are not stored; each one is on the daily AI budget.
 - Accounts page reworked: counts per role, disabled and not-yet-signed-in at the top; search by email or name; role and status filters; "Add staff member" folds away until needed; shorter rows with your own account first and disabled accounts last.
