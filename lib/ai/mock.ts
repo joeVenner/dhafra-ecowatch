@@ -60,6 +60,15 @@ export function createMockAiClient(): AiClient {
       return result(output);
     },
     transcribe: async () => result({ text: "There are bags near the camels.", language: "en" }),
+    writeMissionBriefing: async ({ factsJson }) => {
+      // Built from the facts so tests can check the briefing matches the plan it describes.
+      const stops = (JSON.parse(factsJson) as { stops?: readonly unknown[] }).stops?.length ?? 0;
+      return result({
+        summary_en: `Sample briefing (demo mode). Stops: ${stops}, most urgent first.`,
+        summary_ar: `ملخص تجريبي (وضع العرض). عدد المواقع: ${stops}، الأكثر إلحاحاً أولاً.`,
+        stop_notes: stops > 0 ? [{ stop: 1, en: "Sample note for the first stop.", ar: "ملاحظة تجريبية للموقع الأول." }] : [],
+      });
+    },
     extractVoiceSlots: async (): Promise<AiResult<VoiceSlots>> =>
       result({
         still_there: true,
