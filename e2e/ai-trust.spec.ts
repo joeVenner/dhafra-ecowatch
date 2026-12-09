@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { TEST_LOCATION } from "../playwright.config";
 import { adminClient, newPerson, reportSpot, userIdOf } from "./helpers";
+
+/** About 1 km from the shared test spot: these reports stay open and must not merge into it. */
+const OWN_LOCATION = { ...TEST_LOCATION, latitude: TEST_LOCATION.latitude + 0.01 };
 
 interface TrustTotals {
   readonly photos: { readonly count: number };
@@ -14,7 +18,7 @@ test("the AI trust totals count real model answers only and expose no ids", asyn
   const read = async (): Promise<TrustTotals> => (await (await request.get("/api/ai-trust")).json()) as TrustTotals;
   const before = await read();
 
-  const reporter = await newPerson(browser);
+  const reporter = await newPerson(browser, { location: OWN_LOCATION });
   await reportSpot(reporter.page);
   const reporterId = await userIdOf(reporter.page);
   const db = adminClient();
@@ -53,7 +57,7 @@ test("the AI trust totals count real model answers only and expose no ids", asyn
   await reporter.context.close();
 
   // A sample report never counts, even with an answer from a real model.
-  const sampler = await newPerson(browser);
+  const sampler = await newPerson(browser, { location: OWN_LOCATION });
   await reportSpot(sampler.page);
   const samplerId = await userIdOf(sampler.page);
   const { data: sample } = await db.from("reports").select("id").eq("reporter_id", samplerId).single();
