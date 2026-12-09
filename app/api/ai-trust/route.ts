@@ -67,7 +67,18 @@ async function loadAiTrust(): Promise<AiTrust> {
     }
   }
 
-  const visionRows = (vision.data ?? []) as unknown as VisionQueryRow[];
+  // Newest first: keep one analysis per report, so a retried call never counts twice.
+  const seenReports = new Set<string>();
+  const visionRows = ((vision.data ?? []) as unknown as VisionQueryRow[]).filter((row) => {
+    if (row.report_id === null) {
+      return true;
+    }
+    if (seenReports.has(row.report_id)) {
+      return false;
+    }
+    seenReports.add(row.report_id);
+    return true;
+  });
   // A confirmation counts only when the suggestion it confirms came from a real model.
   const realReportIds = new Set(visionRows.flatMap((row) => (row.report_id ? [row.report_id] : [])));
   const visionInput: VisionRow[] = visionRows.map((row) => ({

@@ -33,7 +33,7 @@ describe("AI trust summary", () => {
       [],
       [],
     );
-    expect(trust.photos).toEqual({ count: 4, medianSeconds: 6, confidence: { low: 1, medium: 1, high: 1 }, flagged: 1 });
+    expect(trust.photos).toEqual({ count: 3, medianSeconds: 6, confidence: { low: 1, medium: 1, high: 1 }, flagged: 1 });
   });
 
   it("separates kept, removed and added types and lists repeated swaps", () => {
@@ -77,5 +77,29 @@ describe("AI trust summary", () => {
   it("shows a share only from the minimum sample upwards", () => {
     expect(shareOrNull(5, TRUST_MIN_SAMPLE - 1)).toBeNull();
     expect(shareOrNull(7, TRUST_MIN_SAMPLE)).toBe(70);
+  });
+
+  it("never rounds to 0% or 100% unless it is none or all", () => {
+    expect(shareOrNull(199, 200)).toBe(99);
+    expect(shareOrNull(1, 400)).toBe(1);
+    expect(shareOrNull(0, 400)).toBe(0);
+    expect(shareOrNull(400, 400)).toBe(100);
+  });
+
+  it("treats clearing the amount as a change", () => {
+    const cleared: LabelRow = {
+      aiLabels: { waste_present: true, waste_types: ["plastic_bag"], amount: "small" },
+      humanLabels: { waste_present: true, waste_types: ["plastic_bag"], amount: null },
+    };
+    const { confirmations } = computeAiTrust([], [cleared], []);
+    expect(confirmations.acceptedUnchanged).toBe(0);
+    expect(confirmations.amountCompared).toBe(0);
+  });
+
+  it("counts a correction only for a clean one-for-one swap", () => {
+    const rows = Array.from({ length: 3 }, () => label(["plastic_bag", "plastic_bottle"], ["rope_or_net", "food_waste"]));
+    const { confirmations } = computeAiTrust([], rows, []);
+    expect(confirmations.count).toBe(3);
+    expect(confirmations.corrections).toEqual([]);
   });
 });

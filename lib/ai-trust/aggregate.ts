@@ -20,7 +20,8 @@ export const TRUST_MIN_TYPE_SUPPORT = 5;
 export const TRUST_MIN_CORRECTION = 2;
 export const TRUST_MAX_CORRECTIONS = 3;
 /** Rows read per table; far above pilot volumes. */
-export const TRUST_ROW_LIMIT = 5000;
+/** Matches the API's max_rows (supabase/config.jsonc); past this the totals cover the newest rows only. */
+export const TRUST_ROW_LIMIT = 1000;
 /** Model names that are not a real model: seeded sample answers and the demo-mode mock. */
 export const NOT_A_MODEL = ["sample-data", "mock"] as const;
 
@@ -105,18 +106,21 @@ function median(values: readonly number[]): number | null {
 function summarisePhotos(rows: readonly VisionRow[]): AiTrust["photos"] {
   const confidence = { low: 0, medium: 0, high: 0 };
   let flagged = 0;
+  let count = 0;
   for (const row of rows) {
     const parsed = visionOutputSchema.safeParse(row.output);
     if (!parsed.success) {
       continue;
     }
+    count += 1;
     confidence[parsed.data.confidence] += 1;
     flagged += parsed.data.plausibility === "ok" ? 0 : 1;
   }
   const latencies = rows.flatMap((row) => (row.latencyMs !== null && row.latencyMs >= 0 ? [row.latencyMs] : []));
   const medianMs = median(latencies);
   return {
-    count: rows.length,
+    // Only answers that could be read, so the confidence bars always add up to this total.
+    count,
     medianSeconds: medianMs === null ? null : Math.round(medianMs / 100) / 10,
     confidence,
     flagged,
@@ -144,7 +148,8 @@ function summariseConfirmations(rows: readonly LabelRow[]): AiTrust["confirmatio
     const sameTypes = aiTypes.size === humanTypes.size && [...aiTypes].every((type) => humanTypes.has(type));
     const samePresence = ai.data.waste_present === human.data.waste_present;
     const hasBothAmounts = ai.data.amount != null && human.data.amount != null;
-    const sameAmount = !hasBothAmounts || ai.data.amount === human.data.amount;
+    // Clearing or adding an amount is a change too (null vs a value).
+    const sameAmount = (ai.data.amount ?? null) === (human.data.amount ?? null);
 
     wastePresentAgreed += samePresence ? 1 : 0;
     amountCompared += hasBothAmounts ? 1 : 0;
@@ -162,14 +167,12 @@ function summariseConfirmations(rows: readonly LabelRow[]): AiTrust["confirmatio
       }
       perType.set(type, stat);
     }
-    // A swap: the AI named one type the reporter removed, and the reporter added another.
+    // A clean swap only (one type removed, one added), so a count never exceeds the reports behind it.
     const removedTypes = [...aiTypes].filter((type) => !humanTypes.has(type));
     const addedTypes = [...humanTypes].filter((type) => !aiTypes.has(type));
-    for (const from of removedTypes) {
-      for (const to of addedTypes) {
-        const key = `${from}>${to}`;
-        corrections.set(key, (corrections.get(key) ?? 0) + 1);
-      }
+    if (removedTypes.length === 1 && addedTypes.length === 1) {
+      const key = `${removedTypes[0]}>${addedTypes[0]}`;
+      corrections.set(key, (corrections.get(key) ?? 0) + 1);
     }
   }
 
@@ -224,7 +227,15 @@ export function computeAiTrust(
 
 /** A share in whole percent, or null while there are fewer than TRUST_MIN_SAMPLE cases. */
 export function shareOrNull(part: number, total: number): number | null {
-  return total >= TRUST_MIN_SAMPLE && total > 0 ? Math.round((part / total) * 100) : null;
+  if (total < TRUST_MIN_SAMPLE || total <= 0) {
+    return null;
+  }
+  const percent = (part / total) * 100;
+  if (part <= 0 || part >= total) {
+    return part <= 0 ? 0 : 100;
+  }
+  // Never shows 0% or 100% unless it really is none or all.
+  return Math.min(Math.max(Math.round(percent), 1), 99);
 }
 
 /** True for model names that are real models (not seeded sample answers or the demo mock). */
