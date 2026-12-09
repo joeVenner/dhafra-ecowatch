@@ -10,6 +10,8 @@ import { useI18n } from "@/lib/i18n/i18n-provider";
 import { WASTE_TYPE_LABELS, WEEKDAY_KEYS as WEEKDAYS, type MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
 import { draftPrevention, getHotspots } from "@/lib/responders/client-api";
+import { SampleNote } from "@/components/insights/sample-note";
+import { InfoTip } from "@/components/ui/info-tip";
 import { PageHeading } from "../page-heading";
 import { useStaff } from "../console-shell";
 
@@ -142,14 +144,16 @@ function HotspotCard({ hotspot, index, token }: { readonly hotspot: Hotspot; rea
   return (
     <article aria-labelledby={headingId} className="flex flex-col gap-4 rounded-2xl bg-paper p-4 shadow-soft ring-1 ring-line">
       <div className="flex flex-col gap-1">
-        <h3 id={headingId} className="text-lg font-bold">
-          {t("hotspotTitle", { n: number(index + 1), lat: isolateLtr(hotspot.centre.lat.toFixed(3)), lng: isolateLtr(hotspot.centre.lng.toFixed(3)) })}
-        </h3>
+        <div className="flex items-center gap-2">
+          <h3 id={headingId} className="text-lg font-bold">
+            {t("hotspotTitle", { n: number(index + 1), lat: isolateLtr(hotspot.centre.lat.toFixed(3)), lng: isolateLtr(hotspot.centre.lng.toFixed(3)) })}
+          </h3>
+          {hotspot.samples > 0 && <InfoTip label={t("sampleDataLabel")} text={t("hotspotSamples", { count: number(hotspot.samples) })} align="end" />}
+        </div>
         <p className="text-sm text-muted">
           {/* Locations are rounded to about 110 m, so nothing finer than 100 m is meaningful. */}
           {t("hotspotSpread", { m: number(Math.max(100, Math.round(hotspot.radiusMeters / 100) * 100)) })} · {t("hotspotSeen", { first: date(hotspot.firstSeen), last: date(hotspot.lastSeen) })}
         </p>
-        {hotspot.samples > 0 && <p className="text-sm text-muted">{t("hotspotSamples", { count: number(hotspot.samples) })}</p>}
       </div>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {facts.map((fact) => (
@@ -238,7 +242,9 @@ export function HotspotsSection() {
       <PageHeading title={t("consoleHotspots")} lead={t("hotspotsLead")} status={patterns || error ? null : "loading"} error={error} />
       {patterns && (
         <>
-          <p className="text-sm text-muted">{t("hotspotsBasis", { spots: number(patterns.spots), samples: number(patterns.samples) })}</p>
+          <p className="text-sm text-muted">
+            {t("hotspotsBasis", { spots: number(patterns.spots) })} <SampleNote count={patterns.samples} />
+          </p>
           <section aria-labelledby="hotspots-list-heading" className="flex flex-col gap-4">
             <h2 id="hotspots-list-heading" className="sr-only">
               {t("hotspotsListHeading")}

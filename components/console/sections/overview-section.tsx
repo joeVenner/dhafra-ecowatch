@@ -138,11 +138,13 @@ export function OverviewSection() {
 
       {data && (
         <>
-          <SampleNote count={data.totals.sampleSpots} />
           <section aria-labelledby="headline-heading" className="flex flex-col gap-3">
-            <h2 id="headline-heading" className="text-xl font-bold">
-              {t("consoleHeadline")}
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 id="headline-heading" className="text-xl font-bold">
+                {t("consoleHeadline")}
+              </h2>
+              <SampleNote count={data.totals.sampleSpots} />
+            </div>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {tiles.map(([label, value]) => (
                 <div key={label} className="card flex flex-col gap-1 p-3">

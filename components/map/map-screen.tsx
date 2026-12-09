@@ -55,8 +55,9 @@ export function MapScreen() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <h1 className="text-3xl font-extrabold">{t("mapTitle")}</h1>
-      {state.kind === "ready" && <SampleNote count={state.spots.filter((spot) => spot.isSample).length} />}
-      <p className="text-base">{t("mapIntro")}</p>
+      <p className="text-base">
+        {t("mapIntro")} {state.kind === "ready" && <SampleNote count={state.spots.filter((spot) => spot.isSample).length} />}
+      </p>
 
       {state.kind === "loading" && <p role="status">{t("loading")}</p>}
       {state.kind === "error" && (
