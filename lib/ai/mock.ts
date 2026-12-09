@@ -69,14 +69,15 @@ export function createMockAiClient(): AiClient {
           ? "spots_open"
           : /type|kind|waste|common|نوع|شيوع/.test(text)
             ? "waste_mix"
-            : /day|يوم/.test(text)
+            : /\bdays?\b|أيام/.test(text)
               ? "busiest_days"
               : /hotspot|بؤر/.test(text)
                 ? "hotspots"
                 : /how many|كم/.test(text)
                   ? "spots_reported"
                   : "unsupported";
-      return result({ intent, period_days: /week|أسبوع/.test(text) ? 7 : null, waste_type: /bag|كيس/.test(text) ? "plastic_bag" : null, animal_risk: null });
+      const periodDays = /week|أسبوع/.test(text) ? 7 : /month|شهر/.test(text) ? 30 : /today|اليوم/.test(text) ? 1 : null;
+      return result({ intent, period_days: periodDays, waste_type: /bag|كيس/.test(text) ? "plastic_bag" : null, animal_risk: null });
     },
     draftPrevention: async () =>
       result({

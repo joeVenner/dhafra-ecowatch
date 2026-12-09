@@ -8,7 +8,8 @@ import type { AskIntent } from "@/lib/ai/schemas";
 import { ASK_QUESTION_MAX, type AskAnswer, type AskResponse } from "@/lib/ask/answer";
 import { isolateLtr } from "@/lib/i18n/bidi";
 import { useI18n } from "@/lib/i18n/i18n-provider";
-import { LOW_MEDIUM_HIGH_LABELS, WASTE_TYPE_LABELS, type MessageKey } from "@/lib/i18n/messages";
+import { LOW_MEDIUM_HIGH_LABELS, WASTE_TYPE_LABELS, WEEKDAY_KEYS as WEEKDAYS, type MessageKey } from "@/lib/i18n/messages";
+import { HOTSPOT_MIN_SPOTS } from "@/lib/hotspots/patterns";
 import { ReportApiError } from "@/lib/report/client-api";
 import { askTheData } from "@/lib/responders/client-api";
 
@@ -28,13 +29,11 @@ const FALLBACK: Readonly<Record<Exclude<AskResponse["status"], "ready">, Message
 };
 
 const EXAMPLES: readonly MessageKey[] = ["askExample1", "askExample2", "askExample3", "askExample4", "askExample5"];
-const WEEKDAYS: readonly MessageKey[] = ["weekdaySun", "weekdayMon", "weekdayTue", "weekdayWed", "weekdayThu", "weekdayFri", "weekdaySat"];
 
-type AskState =
-  | { readonly kind: "idle" }
-  | { readonly kind: "asking" }
-  | { readonly kind: "done"; readonly response: AskResponse }
-  | { readonly kind: "error"; readonly messageKey: MessageKey };
+type AskResult = { readonly kind: "done"; readonly response: AskResponse } | { readonly kind: "error"; readonly messageKey: MessageKey };
+
+/** While asking, the last result stays on screen (dimmed), so the page does not jump. */
+type AskState = { readonly kind: "idle" } | { readonly kind: "asking"; readonly previous: AskResult | null } | AskResult;
 
 /** The answer, written entirely by the app from counted numbers. */
 function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAnswer; readonly model: string | null; readonly canOpenHotspots: boolean }) {
@@ -61,8 +60,8 @@ function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAn
       <div className="flex flex-wrap items-center gap-1.5 text-sm">
         <span className="font-semibold">{t("askUnderstood")}:</span>
         <ul role="list" className="flex flex-wrap gap-1.5">
-          {chips.map((chip) => (
-            <li key={chip} className="chip bg-sand-deep text-ink">
+          {chips.map((chip, index) => (
+            <li key={`${index}-${chip}`} className="chip bg-sand-deep text-ink">
               {chip}
             </li>
           ))}
@@ -71,14 +70,19 @@ function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAn
       {isCount && (
         <p className="flex items-baseline gap-3">
           <span className="text-5xl font-extrabold num">{number(query.intent === "hotspots" ? answer.hotspots : answer.count)}</span>
-          <span className="text-lg font-semibold">{t(INTENT_LABELS[query.intent])}</span>
+          {/* The chip above already names it for screen readers. */}
+          <span aria-hidden="true" className="text-lg font-semibold">
+            {t(INTENT_LABELS[query.intent])}
+          </span>
         </p>
       )}
       {query.intent === "spots_cleaned" && answer.medianDaysToClean !== null && <p className="text-sm">{t("askMedianDays", { days: number(answer.medianDaysToClean) })}</p>}
-      {query.intent === "spots_open" && answer.oldestOpenDays !== null && <p className="text-sm">{t("askOldestDays", { days: number(answer.oldestOpenDays) })}</p>}
+      {query.intent === "spots_open" && answer.oldestOpenDays !== null && (
+        <p className="text-sm">{answer.oldestOpenDays === 0 ? t("askOldestToday") : t("askOldestDays", { days: number(answer.oldestOpenDays) })}</p>
+      )}
       {query.intent === "hotspots" && (
         <p className="flex flex-wrap items-center gap-3 text-sm">
-          {t("askHotspotsNote")}
+          {t("askHotspotsNote", { min: number(HOTSPOT_MIN_SPOTS) })}
           {canOpenHotspots && (
             <Link href="/console/hotspots" className="link py-[13px] font-semibold">
               {t("askOpenHotspots")}
@@ -93,6 +97,7 @@ function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAn
         <ColumnChart bars={answer.byWeekday.map((value, day) => ({ key: WEEKDAYS[day], label: t(WEEKDAYS[day]), value }))} formatValue={number} />
       )}
       {answer.samples > 0 && <p className="text-sm text-muted">{t("askSamples", { count: number(answer.samples) })}</p>}
+      {answer.isTruncated && <p className="text-sm font-semibold">{t("askTruncated", { count: number(answer.basisSpots) })}</p>}
       {model && <p className="text-xs text-muted">{t("askFootnote", { model: isolateLtr(model) })}</p>}
     </div>
   );
@@ -109,6 +114,7 @@ export function AskPanel({ token, canOpenHotspots }: { readonly token: string; r
   const resultRef = useRef<HTMLDivElement>(null);
   const inputId = useId();
   const isAsking = state.kind === "asking";
+  const shown: AskResult | null = state.kind === "asking" ? state.previous : state.kind === "idle" ? null : state;
 
   // Land keyboard and screen-reader users on the answer.
   useEffect(() => {
@@ -122,7 +128,7 @@ export function AskPanel({ token, canOpenHotspots }: { readonly token: string; r
     if (isAsking || trimmed.length < 3) {
       return;
     }
-    setState({ kind: "asking" });
+    setState({ kind: "asking", previous: state.kind === "done" || state.kind === "error" ? state : null });
     try {
       setState({ kind: "done", response: await askTheData(token, trimmed) });
     } catch (error) {
@@ -158,10 +164,11 @@ export function AskPanel({ token, canOpenHotspots }: { readonly token: string; r
             maxLength={ASK_QUESTION_MAX}
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            className="field min-w-0 flex-1 text-ink"
+            className="field min-w-0 flex-1 text-ink focus-visible:outline-sand"
           />
           {/* aria-disabled keeps the button focusable while counting; the click is ignored instead. */}
-          <button type="submit" aria-disabled={isAsking || question.trim().length < 3} className="btn bg-warn text-ink aria-disabled:opacity-60">
+          {/* Sand focus outline: the blue ring is under 3:1 on the ink band. */}
+          <button type="submit" aria-disabled={isAsking || question.trim().length < 3} className="btn bg-warn text-ink focus-visible:outline-sand">
             {isAsking ? t("askBusy") : t("askButton")}
           </button>
         </div>
@@ -173,11 +180,15 @@ export function AskPanel({ token, canOpenHotspots }: { readonly token: string; r
             <li key={key}>
               <button
                 type="button"
+                aria-disabled={isAsking}
                 onClick={() => {
+                  if (isAsking) {
+                    return;
+                  }
                   setQuestion(t(key));
                   void ask(t(key));
                 }}
-                className="btn btn-sm bg-sand/10 text-sand ring-1 ring-sand/30 hover:bg-sand/20"
+                className="btn btn-sm bg-sand/10 text-sand ring-1 ring-sand/30 hover:bg-sand/20 focus-visible:outline-sand"
               >
                 {t(key)}
               </button>
@@ -188,17 +199,20 @@ export function AskPanel({ token, canOpenHotspots }: { readonly token: string; r
       <p role="status" className="sr-only">
         {isAsking ? t("askBusy") : ""}
       </p>
-      <div ref={resultRef} tabIndex={-1} className="rounded-xl bg-paper p-4 text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus empty:hidden">
-        {state.kind === "error" && (
-          <p role="alert" className="text-sm font-semibold text-danger">
-            {t(state.messageKey)}
-          </p>
-        )}
-        {state.kind === "done" &&
-          (state.response.answer ? (
-            <AnswerView answer={state.response.answer} model={state.response.model} canOpenHotspots={canOpenHotspots} />
+      {/* Focus lands here with the answer; its name says what it is. */}
+      <div
+        ref={resultRef}
+        tabIndex={-1}
+        aria-label={t("askTitle")}
+        aria-busy={isAsking}
+        className={`rounded-xl bg-paper p-4 text-ink outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-sand empty:hidden ${isAsking ? "opacity-50" : ""}`}
+      >
+        {shown?.kind === "error" && <p className="text-sm font-semibold text-danger">{t(shown.messageKey)}</p>}
+        {shown?.kind === "done" &&
+          (shown.response.answer ? (
+            <AnswerView answer={shown.response.answer} model={shown.response.model} canOpenHotspots={canOpenHotspots} />
           ) : (
-            <p className="text-sm">{t(FALLBACK[state.response.status === "ready" ? "unavailable" : state.response.status])}</p>
+            <p className="text-sm">{t(FALLBACK[shown.response.status === "ready" ? "unavailable" : shown.response.status])}</p>
           ))}
       </div>
     </section>
