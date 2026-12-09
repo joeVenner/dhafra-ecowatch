@@ -19,9 +19,17 @@ function spot(lat: number, overrides: Partial<PatternSpot> = {}): PatternSpot {
 }
 
 describe("groupNearby", () => {
-  it("chains spots within 1.5 km and keeps distant ones apart", () => {
+  it("groups spots within 1.5 km and keeps distant ones apart", () => {
     const groups = groupNearby([spot(23.0), spot(23.01), spot(23.02), spot(23.5)]);
     expect(groups.map((group) => group.length).sort()).toEqual([1, 3]);
+  });
+});
+
+describe("groupNearby bounds", () => {
+  it("never chains a line of spots into one long hotspot", () => {
+    // 20 spots 1 km apart along a road: single linkage would make one 19 km group.
+    const line = Array.from({ length: 20 }, (_, index) => spot(23 + index * 0.009));
+    expect(Math.max(...groupNearby(line).map((group) => group.length))).toBeLessThanOrEqual(3);
   });
 });
 
@@ -42,16 +50,26 @@ describe("findPatterns", () => {
       spot(23.004, { isSample: true, firstReportedAt: "2026-12-02T10:00:00Z" }),
     ];
     const [hotspot] = findPatterns(spots).hotspots;
-    expect(hotspot).toMatchObject({ spots: 5, reports: 7, open: 4, cleaned: 1, cameBack: 3, highRisk: 1, samples: 1, weekendShare: 40 });
+    expect(hotspot).toMatchObject({ spots: 5, reports: 7, open: 4, cleaned: 1, cameBack: 2, highRisk: 1, samples: 1, weekendShare: 40, weekendSpots: 2 });
     expect(hotspot.types[0]).toEqual({ type: "plastic_bag", count: 4 });
     expect(hotspot.firstSeen).toBe("2026-12-01T10:00:00Z");
-    expect(hotspot.key).toBe(`${hotspot.centre.lat.toFixed(3)},${hotspot.centre.lng.toFixed(3)}`);
+    // Keyed by the smallest member, so the key survives new spots elsewhere in the group.
+    expect(hotspot.key).toBe("23.000,53.700");
+    expect(findPatterns([...spots, spot(23.005)]).hotspots[0].key).toBe("23.000,53.700");
   });
 
   it("counts weekdays in UAE time", () => {
     // 21:00 UTC Friday is already Saturday in the UAE.
     const patterns = findPatterns([spot(23.0, { firstReportedAt: "2026-12-11T21:00:00Z" })]);
     expect(patterns.byWeekday[6]).toBe(1);
+  });
+
+  it("only counts litter as back when it is near a spot cleaned before it", () => {
+    const far = [
+      spot(23.0, { status: "cleaned", cleanedAt: "2026-12-05T10:00:00Z", firstReportedAt: "2026-12-01T10:00:00Z" }),
+      ...Array.from({ length: 4 }, (_, index) => spot(23.004 + index / 1000)),
+    ];
+    expect(findPatterns(far).hotspots[0].cameBack).toBe(0);
   });
 
   it("handles no spots", () => {
@@ -65,7 +83,7 @@ describe("prevention facts and drafts", () => {
     const facts = preventionFacts(hotspot);
     expect(facts).not.toContain("23.12");
     expect(facts).not.toContain("53.7");
-    expect(JSON.parse(facts)).toMatchObject({ spots_so_far: 5, top_waste_types: [{ type: "plastic_bag", count: 5 }] });
+    expect(JSON.parse(facts)).toMatchObject({ spots_so_far: 5, top_waste_types: [{ type: "plastic_bag", count: 5 }], sample_spots_included: 0 });
   });
 
   it("refuses drafts that carry a link or a phone number", () => {

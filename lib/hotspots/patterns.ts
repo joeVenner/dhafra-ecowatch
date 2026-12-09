@@ -7,8 +7,10 @@ import type { AnimalRisk, SpotStatus, WasteType } from "@/lib/rules/types";
  * the rounded public locations (about 110 m), never exact ones.
  */
 
-/** Spots closer than this (chained) belong to one hotspot. */
+/** A hotspot is every spot within this distance of its densest spot, so none spreads further. */
 export const HOTSPOT_LINK_M = 1500;
+/** Litter "came back" when a new spot is this close to one cleaned before it. */
+export const CAME_BACK_M = 300;
 /** A place needs this many spots before it is called a hotspot. */
 export const HOTSPOT_MIN_SPOTS = 5;
 export const HOTSPOT_MAX = 10;
@@ -43,11 +45,12 @@ export interface Hotspot {
   readonly reports: number;
   readonly open: number;
   readonly cleaned: number;
-  /** Spots first reported after another spot here was cleaned: litter that came back. */
+  /** Spots first reported within CAME_BACK_M of a spot cleaned before them: litter that came back. */
   readonly cameBack: number;
   readonly highRisk: number;
   readonly types: readonly TypeCount[];
-  readonly weekendShare: number | null;
+  readonly weekendShare: number;
+  readonly weekendSpots: number;
   readonly firstSeen: string;
   readonly lastSeen: string;
   readonly samples: number;
@@ -76,51 +79,62 @@ function countTypes(spots: readonly PatternSpot[]): TypeCount[] {
   return [...counts.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
 }
 
-/** Groups spots that chain together within HOTSPOT_LINK_M (single linkage, union-find). */
+/**
+ * Groups spots around their densest points: the spot with the most neighbours within
+ * HOTSPOT_LINK_M takes all its unassigned neighbours, then the next. Unlike chaining, a group
+ * can never stretch along a road for kilometres (code review 2026-12-09).
+ */
 export function groupNearby(spots: readonly PatternSpot[]): PatternSpot[][] {
-  const parent = spots.map((_, index) => index);
-  const find = (index: number): number => {
-    let root = index;
-    while (parent[root] !== root) {
-      root = parent[root];
+  const neighbours = spots.map((spot) => spots.flatMap((other, index) => (distanceMeters(spot, other) <= HOTSPOT_LINK_M ? [index] : [])));
+  const order = spots.map((_, index) => index).sort((a, b) => neighbours[b].length - neighbours[a].length || a - b);
+  const isTaken = new Array<boolean>(spots.length).fill(false);
+  const groups: PatternSpot[][] = [];
+  for (const seed of order) {
+    if (isTaken[seed]) {
+      continue;
     }
-    parent[index] = root;
-    return root;
-  };
-  for (let a = 0; a < spots.length; a += 1) {
-    for (let b = a + 1; b < spots.length; b += 1) {
-      if (distanceMeters(spots[a], spots[b]) <= HOTSPOT_LINK_M) {
-        parent[find(a)] = find(b);
-      }
+    const members = neighbours[seed].filter((index) => !isTaken[index]);
+    for (const index of members) {
+      isTaken[index] = true;
     }
+    groups.push(members.map((index) => spots[index]));
   }
-  const groups = new Map<number, PatternSpot[]>();
-  spots.forEach((spot, index) => {
-    const root = find(index);
-    groups.set(root, [...(groups.get(root) ?? []), spot]);
-  });
-  return [...groups.values()];
+  return groups;
 }
 
-function describe(group: readonly PatternSpot[]): Hotspot {
+/** A spot counts as "came back" when a spot within CAME_BACK_M was cleaned before it was first reported. */
+function countCameBack(group: readonly PatternSpot[]): number {
+  const cleaned = group.filter((spot) => spot.cleanedAt !== null);
+  return group.filter((spot) => {
+    const reportedAt = Date.parse(spot.firstReportedAt);
+    return cleaned.some((other) => other !== spot && Date.parse(other.cleanedAt ?? "") < reportedAt && distanceMeters(other, spot) <= CAME_BACK_M);
+  }).length;
+}
+
+/** The smallest member's rounded position: stays the same as spots are added elsewhere in the group. */
+function keyOf(group: readonly PatternSpot[]): string {
+  return group.map((spot) => `${spot.lat.toFixed(3)},${spot.lng.toFixed(3)}`).sort()[0];
+}
+
+function describe(group: readonly PatternSpot[], key: string): Hotspot {
   const lat = group.reduce((sum, spot) => sum + spot.lat, 0) / group.length;
   const lng = group.reduce((sum, spot) => sum + spot.lng, 0) / group.length;
   const centre = { lat: Math.round(lat * 1000) / 1000, lng: Math.round(lng * 1000) / 1000 };
-  const firstCleanedAt = group.flatMap((spot) => (spot.cleanedAt ? [Date.parse(spot.cleanedAt)] : [])).sort((a, b) => a - b)[0];
   const reported = group.map((spot) => spot.firstReportedAt).sort();
   const weekend = group.filter((spot) => WEEKEND_DAYS.has(uaeWeekday(spot.firstReportedAt))).length;
   return {
-    key: `${centre.lat.toFixed(3)},${centre.lng.toFixed(3)}`,
+    key,
     centre,
     radiusMeters: Math.round(Math.max(...group.map((spot) => distanceMeters(centre, spot)))),
     spots: group.length,
     reports: group.reduce((sum, spot) => sum + spot.reportCount, 0),
     open: group.filter((spot) => spot.status !== "cleaned").length,
     cleaned: group.filter((spot) => spot.status === "cleaned").length,
-    cameBack: firstCleanedAt === undefined ? 0 : group.filter((spot) => Date.parse(spot.firstReportedAt) > firstCleanedAt).length,
+    cameBack: countCameBack(group),
     highRisk: group.filter((spot) => spot.animalRisk === "high").length,
     types: countTypes(group),
-    weekendShare: group.length === 0 ? null : Math.round((weekend / group.length) * 100),
+    weekendShare: Math.round((weekend / group.length) * 100),
+    weekendSpots: weekend,
     firstSeen: reported[0],
     lastSeen: reported[reported.length - 1],
     samples: group.filter((spot) => spot.isSample).length,
@@ -133,9 +147,16 @@ export function findPatterns(spots: readonly PatternSpot[]): Patterns {
   for (const spot of spots) {
     byWeekday[uaeWeekday(spot.firstReportedAt)] += 1;
   }
+  const used = new Map<string, number>();
   const hotspots = groupNearby(spots)
     .filter((group) => group.length >= HOTSPOT_MIN_SPOTS)
-    .map(describe)
+    .map((group) => {
+      // Two groups can share a rounded smallest member; a suffix keeps keys unique.
+      const base = keyOf(group);
+      const seen = used.get(base) ?? 0;
+      used.set(base, seen + 1);
+      return describe(group, seen === 0 ? base : `${base}#${seen}`);
+    })
     .sort((a, b) => b.spots - a.spots || b.cameBack - a.cameBack || a.key.localeCompare(b.key))
     .slice(0, HOTSPOT_MAX);
   return {
