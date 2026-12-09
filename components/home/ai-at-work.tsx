@@ -6,6 +6,7 @@ import { useAiTrust } from "@/components/ai-trust/use-ai-trust";
 import { Icon, type IconName } from "@/components/nav/icons";
 import { shareOrNull } from "@/lib/ai-trust/aggregate";
 import { AI_EXAMPLE } from "@/lib/content/ai-example";
+import { isolateLtr } from "@/lib/i18n/bidi";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import { AMOUNT_LABELS, LOW_MEDIUM_HIGH_LABELS, WASTE_TYPE_LABELS, type MessageKey } from "@/lib/i18n/messages";
 
@@ -52,7 +53,7 @@ function ExamplePhoto() {
           <li className="chip bg-danger text-white">{`${t("aiAnimalRisk")}: ${LOW_MEDIUM_HIGH_LABELS[AI_EXAMPLE.animalRisk][language]}`}</li>
         </ul>
       </div>
-      <figcaption className="text-xs text-sand/70">{t("aiExampleCaption", { model: AI_EXAMPLE.model, date: AI_EXAMPLE.recordedOn })}</figcaption>
+      <figcaption className="text-xs text-sand/70">{t("aiExampleCaption", { model: isolateLtr(AI_EXAMPLE.model), date: isolateLtr(AI_EXAMPLE.recordedOn) })}</figcaption>
     </figure>
   );
 }
@@ -62,7 +63,8 @@ function LiveNumbers() {
   const { t, language } = useI18n();
   const state = useAiTrust();
   if (state.kind !== "ready") {
-    return null;
+    // Holds the space so the band does not jump when the totals arrive.
+    return <div aria-hidden="true" className="min-h-[6.5rem]" />;
   }
   const { photos, confirmations, minSample } = state.trust;
   const locale = language === "ar" ? "ar-AE" : "en-AE";
@@ -80,7 +82,12 @@ function LiveNumbers() {
           {accepted === null ? (
             <span className="text-sm font-semibold">{t("aiTrustCollecting", { count: number(confirmations.count), min: number(minSample) })}</span>
           ) : (
-            <span className="text-3xl font-extrabold num">{number(accepted)}%</span>
+            <>
+              <span className="block text-3xl font-extrabold num">{number(accepted)}%</span>
+              <span className="text-sm text-sand/75 num">
+                {t("aiTrustOfTotal", { part: number(confirmations.acceptedUnchanged), total: number(confirmations.count) })}
+              </span>
+            </>
           )}
         </dd>
       </div>
@@ -97,8 +104,11 @@ function LiveNumbers() {
 export function AiAtWork() {
   const { t } = useI18n();
   return (
-    <section aria-labelledby="ai-at-work-heading" className="full-bleed relative overflow-hidden bg-ink text-sand">
-      <div aria-hidden="true" className="pointer-events-none absolute -top-40 end-[-10%] h-[36rem] w-[36rem] rounded-full bg-warn/15 blur-3xl" />
+    <section aria-labelledby="ai-at-work-heading" className="full-bleed relative bg-ink text-sand">
+      {/* The glow is clipped by its own wrapper, so the section can keep the photo sticky. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-40 end-[-10%] h-[36rem] w-[36rem] rounded-full bg-warn/15 blur-3xl" />
+      </div>
       <div className="relative mx-auto grid max-w-5xl gap-10 px-4 py-16 md:py-24 lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-14">
         <div className="flex flex-col gap-6">
           <p className="chip w-fit bg-warn text-ink">

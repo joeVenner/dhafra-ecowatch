@@ -51,6 +51,28 @@ test("the AI trust totals count real model answers only and expose no ids", asyn
   expect(text).not.toContain(reportId);
   expect(text).not.toContain(reporterId);
   await reporter.context.close();
+
+  // A sample report never counts, even with an answer from a real model.
+  const sampler = await newPerson(browser);
+  await reportSpot(sampler.page);
+  const samplerId = await userIdOf(sampler.page);
+  const { data: sample } = await db.from("reports").select("id").eq("reporter_id", samplerId).single();
+  const sampleId = (sample as { id: string }).id;
+  expect((await db.from("reports").update({ is_demo: true }).eq("id", sampleId)).error).toBeNull();
+  expect(
+    (
+      await db.from("ai_analyses").insert({
+        report_id: sampleId,
+        kind: "vision",
+        model: "e2e-real-model",
+        prompt_version: "e2e",
+        output: { plausibility: "ok", confidence: "high" },
+        latency_ms: 2000,
+      })
+    ).error,
+  ).toBeNull();
+  expect((await read()).photos.count).toBe(after.photos.count);
+  await sampler.context.close();
 });
 
 test("the landing page shows what the AI does, one real answer, and links to the live panel", async ({ browser }) => {

@@ -98,8 +98,7 @@ function TrustBody({ trust }: { readonly trust: AiTrust }) {
         <div className="card flex flex-col gap-1 p-4">
           <dt className="text-sm font-semibold">{t("aiTrustCleanupAgreed")}</dt>
           <dd>
-            <TrustRate part={cleanups.agreed} total={cleanups.count} min={minSample} />
-          </dd>
+            </dd>
         </div>
         <div className="card flex flex-col gap-1 p-4">
           <dt className="text-sm font-semibold">{t("aiTrustFlagged")}</dt>
@@ -119,7 +118,11 @@ function TrustBody({ trust }: { readonly trust: AiTrust }) {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">{t("aiTrustCollecting", { count: number(confirmations.count), min: number(minSample) })}</p>
+            <p className="text-sm text-muted">
+              {confirmations.count < minSample
+                ? t("aiTrustCollecting", { count: number(confirmations.count), min: number(minSample) })
+                : t("aiTrustTypesWaiting", { min: number(TRUST_MIN_TYPE_SUPPORT) })}
+            </p>
           )}
           <p className="text-xs text-muted">{t("aiTrustTypesNote", { min: number(TRUST_MIN_TYPE_SUPPORT) })}</p>
         </Panel>
