@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "How our AI is doing" (`/ai`): live totals from real reports only, including suggestions accepted without change, what people kept, removed or added per waste type, repeated corrections, how sure the AI was and clean-up checks people agreed with. A rate appears only from 10 real cases, with its count.
 - Landing page "AI at work": what the AI does at each step, one real answer from the production model on an example photo with its boxes, and live totals.
 
+### Changed
+- Proof refreshed for the staff AI tools: model card (tasks, oversight, failure modes, dollar budget), README (status on 9 December, "How AI is used"), datasheet and privacy notes, and 38 screenshots in English and Arabic, now including `/ai`, Hotspots, a prevention draft, a mission plan and an "Ask the data" answer.
+
 ## [0.3.0] - 2026-12-09
 
 Tagged `field-test-3`.
