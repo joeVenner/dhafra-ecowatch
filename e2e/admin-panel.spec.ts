@@ -29,7 +29,12 @@ test("an admin creates, promotes and disables a staff account", async ({ browser
 
   // Create a worker with a generated temporary password.
   const email = `new-worker-${Date.now()}@example.test`;
+  // The form folds away until asked for; opening it focuses the email field.
+  const addToggle = page.getByRole("button", { name: "Add staff member" });
+  await expect(addToggle).toHaveAttribute("aria-expanded", "false");
+  await addToggle.click();
   const form = page.getByRole("region", { name: "Add a staff account" });
+  await expect(form.getByLabel("Email")).toBeFocused();
   await form.getByLabel("Email").fill(email);
   await form.getByRole("button", { name: "Generate" }).click();
   const password = await form.getByLabel("Temporary password").inputValue();
@@ -43,6 +48,11 @@ test("an admin creates, promotes and disables a staff account", async ({ browser
   const workerToken = await tokenFor(email, password);
   expect(workerToken).not.toBeNull();
   expect(await (await request.get("/api/me", { headers: bearer(workerToken ?? "") })).json()).toMatchObject({ role: "responder" });
+
+  // Search narrows the list to the new account; the count says so.
+  await page.getByLabel("Search by email or name").fill(email);
+  await expect(page.getByRole("region", { name: "Accounts" }).getByText(/^Showing 1 of \d+$/)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: email }) })).toHaveCount(1);
 
   // Disabling takes two taps and warns about the shared invite code.
   const row = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: email }) });
@@ -61,6 +71,11 @@ test("an admin creates, promotes and disables a staff account", async ({ browser
   await updated.getByRole("button", { name: "Change role" }).click();
   await expect(page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: email }) }).locator("span", { hasText: /^Worker admin$/ })).toBeVisible();
   expect(await (await request.get("/api/me", { headers: bearer(workerToken ?? "") })).json()).toMatchObject({ role: "supervisor" });
+
+  // Filters are toggle buttons; "All" brings every account back.
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: /^All/ }).click();
+  await expect(page.getByRole("group", { name: "Show" }).getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Search by email or name").fill("");
 
   // Your own row has no controls.
   const selfRow = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: admin.email }) });
