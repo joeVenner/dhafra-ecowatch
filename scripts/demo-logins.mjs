@@ -12,7 +12,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { chmodSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { createInterface } from "node:readline/promises";
 
@@ -34,22 +34,25 @@ async function findUserByEmail(db, email) {
   return null;
 }
 
-async function provision(db, account) {
-  const password = randomBytes(12).toString("base64url");
+// Server-only marker: the app limits what these shared accounts may change (lib/admin/test-accounts.ts).
+const APP_METADATA = { staff_provisioned: true, test_login: true };
+
+async function provision(db, account, password) {
   let user = await findUserByEmail(db, account.email);
   if (user && user.app_metadata?.staff_provisioned !== true) {
     // Someone saved a reporter account under this email; never give it staff rights.
     throw new Error(`${account.email} is a self-made reporter account. Delete it in Supabase (Authentication > Users) and run this again.`);
   }
   if (user) {
-    const { error } = await db.auth.admin.updateUserById(user.id, { password });
+    // Also lifts a sign-in ban left by a tester who disabled this account.
+    const { error } = await db.auth.admin.updateUserById(user.id, { password, ban_duration: "none", app_metadata: APP_METADATA });
     if (error) throw new Error(`Could not reset the password of ${account.email}: ${error.message}`);
   } else {
     const { data, error } = await db.auth.admin.createUser({
       email: account.email,
       password,
       email_confirm: true,
-      app_metadata: { staff_provisioned: true },
+      app_metadata: APP_METADATA,
     });
     if (error || !data.user) throw new Error(`Could not create ${account.email}: ${error?.message ?? "no user returned"}`);
     user = data.user;
@@ -63,7 +66,6 @@ async function provision(db, account) {
   if (roleError || previousRole === null) throw new Error(`Could not set the role of ${account.email}: ${roleError?.message ?? "profile missing"}`);
   const { error: profileError } = await db.from("profiles").update({ is_disabled: false, nickname: account.nickname }).eq("id", user.id);
   if (profileError) throw new Error(`Could not enable ${account.email}: ${profileError.message}`);
-  return { role: account.role, email: account.email, password };
 }
 
 async function main() {
@@ -84,13 +86,19 @@ async function main() {
     return;
   }
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
-  const logins = [];
-  for (const account of ACCOUNTS) {
-    logins.push(await provision(db, account));
-    console.log(`Ready: ${account.email} (${account.role})`);
-  }
+  const logins = ACCOUNTS.map((account) => ({ role: account.role, email: account.email, password: randomBytes(12).toString("base64url") }));
+  // Written before any account changes, so the file always holds the newest passwords.
   // Only the raw value, so it can be piped straight into `vercel env add`.
   writeFileSync(OUTPUT_FILE, JSON.stringify(logins), { mode: 0o600 });
+  chmodSync(OUTPUT_FILE, 0o600);
+  for (const [index, account] of ACCOUNTS.entries()) {
+    try {
+      await provision(db, account, logins[index].password);
+    } catch (error) {
+      throw new Error(`${error instanceof Error ? error.message : error}\nSome passwords may have changed already: fix the problem and run this script again.`);
+    }
+    console.log(`Ready: ${account.email} (${account.role})`);
+  }
   console.log(`\nSaved DEMO_LOGINS to ${OUTPUT_FILE} (git-ignored). Put it on Vercel and redeploy:`);
   console.log(`  npx vercel env rm DEMO_LOGINS production --yes   # only if it already exists`);
   console.log(`  npx vercel env add DEMO_LOGINS production < ${OUTPUT_FILE}`);
