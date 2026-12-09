@@ -62,7 +62,7 @@ Details and known failure modes: `docs/model-card.md`.
 
 The AI tools for staff were brought forward and finished on 9 December, so the field test (12–13 December) uses the build that will be submitted. The app is frozen for the field test on 11 December evening; after that only fixes for problems found in testing.
 
-Not in the MVP: WhatsApp reporting, phone-call or in-app voice assistant, offline queue, QR codes, badges.
+Not in the MVP: WhatsApp reporting, phone-call or in-app voice assistant, offline queue, QR codes, badges. These are on the roadmap: `docs/roadmap.md`.
 
 ## Run locally
 
@@ -96,6 +96,7 @@ The end-to-end suite only ever runs against a local database and refuses any oth
 - `docs/model-card.md`: AI models, intended use, human oversight, known failure modes, cost limits
 - `docs/datasheet.md`: the live and evaluation datasets
 - `docs/field-tests.md`: field test log
+- `docs/roadmap.md`: what we would build next (call-to-report voice agent, WhatsApp, predictive hotspots, and more)
 - `eval/README.md`: how the AI is evaluated
 - `CHANGELOG.md`: what changed
 
