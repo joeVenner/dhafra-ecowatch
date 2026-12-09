@@ -21,7 +21,7 @@ function AccountRow({
   readonly account: AccountEntry;
   readonly isSelf: boolean;
   readonly token: string;
-  readonly onChanged: () => void;
+  readonly onChanged: (id: string) => void;
 }) {
   const { t, language } = useI18n();
   // The chosen role is a draft over the server value; it clears once the change is saved.
@@ -47,7 +47,7 @@ function AccountRow({
       setDraftRole(null);
       // A disabled worker could still know the shared invite code (until it is retired).
       setFeedback(change.isDisabled && account.role === "responder" ? { kind: "warn_invite_code" } : { kind: "ok" });
-      onChanged();
+      onChanged(account.id);
     } catch (error) {
       setFeedback({ kind: "error", message: error instanceof ReportApiError ? error.messageKey : "errorGeneric" });
     } finally {
@@ -171,7 +171,7 @@ export function AccountsList({
   readonly accounts: readonly AccountEntry[];
   readonly selfEmail: string | null;
   readonly token: string;
-  readonly onChanged: () => void;
+  readonly onChanged: (id: string) => void;
   readonly countText: string;
   readonly emptyText: string;
 }) {
@@ -184,7 +184,7 @@ export function AccountsList({
           {t("accountsTitle")}
         </h2>
         {/* Announced politely as the search or filter narrows the list. */}
-        <p role="status" className="text-sm text-muted">
+        <p role="status" aria-atomic="true" className="text-sm text-muted">
           {countText}
         </p>
       </div>

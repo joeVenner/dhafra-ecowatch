@@ -54,6 +54,10 @@ test("an admin creates, promotes and disables a staff account", async ({ browser
   await expect(page.getByRole("region", { name: "Accounts" }).getByText(/^Showing 1 of \d+$/)).toBeVisible();
   await expect(page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: email }) })).toHaveCount(1);
 
+  // With the Worker filter on, a disabled worker no longer matches it, but the row stays
+  // (with its warning) until the filter or search changes.
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: /^Worker \d/ }).click();
+
   // Disabling takes two taps and warns about the shared invite code.
   const row = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: email }) });
   await row.getByRole("button", { name: "Disable" }).click();
