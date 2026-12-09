@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Roadmap (`docs/roadmap.md`): ten next steps after the hackathon, from a call-to-report voice agent and WhatsApp reporting to predictive hotspots, herder alerts and open data for partners.
 - Smarter Assign page for worker admins: "Team right now" shows every worker as free, with spots waiting or cleaning now, with how many they cleaned today (since midnight UAE time) and this week and a load bar; the worker picker lists the least busy first and says what each is doing. "Suggest a worker" asks the AI which worker should take a spot, with a one-line reason in Arabic and English; it only sees counts and labels W1–W8 (no names, emails, ids or places), "Use this worker" only fills the picker and a person still presses Save. On the daily AI budget.
 - Test accounts on the sign-in page: a worker, a worker admin and an admin login, shown in full with a one-tap "Try as" button, so testers can try each role. The logins come from the `DEMO_LOGINS` environment variable, written by `npm run demo-logins` (re-running it changes all three passwords). No password is in the code. Test accounts cannot add accounts or change real ones, see other people's emails masked, and the sign-in page is kept out of search engines.
 - Every console page now says what it is for, under its title.
