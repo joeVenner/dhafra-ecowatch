@@ -11,6 +11,7 @@ import { getAiClient } from "@/lib/server/ai";
 import { requireCaller } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/config";
 import { apiError, readJsonBody, serverError } from "@/lib/server/http";
+import { createThrottle } from "@/lib/server/throttle";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 /** One budgeted text call with a 30 s timeout and one retry. */
@@ -20,26 +21,7 @@ const MAX_BODY_BYTES = 2048;
 /** Enough for a run within 30 km; a lower cap keeps each plan cheap for the database. */
 const MISSION_FETCH_LIMIT = 300;
 /** One plan per person per this window, checked before any database work (security audit 2026-12-09). */
-const PLAN_INTERVAL_MS = 5000;
-/** Per server instance only: a cheap first line; the AI budget and its per-person limits are the real cap. */
-const lastPlanAt = new Map<string, number>();
-
-function isTooSoon(userId: string, now: number): boolean {
-  const last = lastPlanAt.get(userId);
-  if (last !== undefined && now - last < PLAN_INTERVAL_MS) {
-    return true;
-  }
-  lastPlanAt.set(userId, now);
-  // Keep the map small: forget people who planned long ago.
-  if (lastPlanAt.size > 500) {
-    for (const [id, at] of lastPlanAt) {
-      if (now - at > PLAN_INTERVAL_MS) {
-        lastPlanAt.delete(id);
-      }
-    }
-  }
-  return false;
-}
+const planThrottle = createThrottle(5000);
 /** Spots a run can include: never pending review (already cleaned, waiting for a check). */
 const PLANNABLE_STATUSES = ["open", "claimed"] as const;
 /** Exact coordinates of spots and of the crew: never stored by a browser or shared cache. */
@@ -86,7 +68,7 @@ async function missionResponse(request: Request): Promise<Response> {
       return body.response;
     }
     // After the cheap checks, before any database work.
-    if (isTooSoon(caller.userId, Date.now())) {
+    if (planThrottle.isTooSoon(caller.userId, Date.now())) {
       return apiError("rate_limited");
     }
     const { start, spotIds } = body.data;
