@@ -1,3 +1,4 @@
+import { missionResponseSchema, type MissionResponse } from "@/lib/mission/briefing";
 import { z } from "zod";
 import { ROLES, WORKER_ROLES, type Role } from "@/lib/auth/roles";
 import { callApi } from "@/lib/report/client-api";
@@ -67,4 +68,17 @@ export function getWorkStats(token: string): Promise<WorkStats> {
 /** One spot in full for workers: exact location, reports with photos and AI text, history. */
 export function getSpotDetail(token: string, spotId: string): Promise<SpotDetail> {
   return callApi(`/api/work/spots/${encodeURIComponent(spotId)}`, { headers: { Authorization: `Bearer ${token}` } }, spotDetailSchema);
+}
+
+/** Plans a clean-up run (worker roles). The start position is sent once and never stored. */
+export function planMissionRun(token: string, start: { readonly lat: number; readonly lng: number } | null): Promise<MissionResponse> {
+  return callApi(
+    "/api/work/mission",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ start }),
+    },
+    missionResponseSchema,
+  );
 }
