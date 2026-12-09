@@ -22,7 +22,10 @@ export function preventionFacts(hotspot: Hotspot): string {
     came_back_after_cleanup: hotspot.cameBack,
     high_risk_to_animals: hotspot.highRisk,
     top_waste_types: hotspot.types.slice(0, 3),
+    weekend_spots: hotspot.weekendSpots,
     weekend_share_percent: hotspot.weekendShare,
+    // So the draft never presents sample data as a real pattern.
+    sample_spots_included: hotspot.samples,
   });
 }
 
@@ -33,8 +36,11 @@ export function isUsableDraft(draft: PreventionDraft): boolean {
 
 const typeCountSchema = z.object({ type: z.enum(WASTE_TYPES), count: z.number().int().nonnegative() });
 
+/** "lat,lng" of the rounded centre. */
+export const HOTSPOT_KEY_PATTERN = /^-?\d{1,3}\.\d{3},-?\d{1,3}\.\d{3}(?:#\d{1,2})?$/;
+
 export const hotspotSchema = z.object({
-  key: z.string().regex(/^-?\d{1,3}\.\d{3},-?\d{1,3}\.\d{3}$/),
+  key: z.string().regex(HOTSPOT_KEY_PATTERN),
   centre: z.object({ lat: z.number(), lng: z.number() }),
   radiusMeters: z.number().int().nonnegative(),
   spots: z.number().int().positive(),
@@ -44,7 +50,8 @@ export const hotspotSchema = z.object({
   cameBack: z.number().int().nonnegative(),
   highRisk: z.number().int().nonnegative(),
   types: z.array(typeCountSchema),
-  weekendShare: z.number().int().min(0).max(100).nullable(),
+  weekendShare: z.number().int().min(0).max(100),
+  weekendSpots: z.number().int().nonnegative(),
   firstSeen: z.string(),
   lastSeen: z.string(),
   samples: z.number().int().nonnegative(),

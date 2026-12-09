@@ -60,6 +60,7 @@ test("supervisors see hotspots and get bilingual prevention drafts; workers do n
   await new Promise((resolve) => setTimeout(resolve, 5100));
   expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "1.000,1.000" } })).status()).toBe(404);
   expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "x", note: "hi" } })).status()).toBe(400);
+  expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "not-a-key" } })).status()).toBe(400);
 
   // A disabled supervisor keeps the token but is refused.
   expect((await db.from("profiles").update({ is_disabled: true }).eq("id", supervisor.userId)).error).toBeNull();

@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { findPatterns, type Patterns } from "@/lib/hotspots/patterns";
 import { AMOUNTS, ANIMAL_RISKS, SPOT_STATUSES, WASTE_TYPES } from "@/lib/rules/types";
+import { getServerConfig } from "@/lib/server/config";
+import { createTtlCache, type TtlCache } from "@/lib/server/ttl-cache";
 
 /** Far above pilot volume; past it, the newest spots are used. */
 export const PATTERN_ROW_LIMIT = 2000;
@@ -15,13 +17,24 @@ const rowSchema = z.object({
   animal_risk: z.enum(ANIMAL_RISKS).nullable(),
   amount: z.enum(AMOUNTS).nullable(),
   report_count: z.number().int(),
-  first_reported_at: z.string(),
-  cleaned_at: z.string().nullable(),
+  first_reported_at: z.iso.datetime({ offset: true }),
+  cleaned_at: z.iso.datetime({ offset: true }).nullable(),
   is_demo: z.boolean(),
 });
 
-/** Patterns from the rounded public view (about 110 m), never exact locations. Malformed rows are skipped. */
-export async function loadPatterns(admin: SupabaseClient): Promise<Patterns> {
+/**
+ * Patterns from the rounded public view (about 110 m), never exact locations, cached per
+ * instance like the public totals: one 2000-row grouping per window however often staff ask
+ * (security audit 2026-12-09). Malformed rows are skipped.
+ */
+export function loadPatterns(admin: SupabaseClient): Promise<Patterns> {
+  cache ??= createTtlCache(() => readPatterns(admin), () => getServerConfig().publicCacheSeconds * 1000);
+  return cache.get();
+}
+
+let cache: TtlCache<Patterns> | null = null;
+
+async function readPatterns(admin: SupabaseClient): Promise<Patterns> {
   const { data, error } = await admin
     .from("public_spots")
     .select("lat, lng, status, waste_types, animal_risk, amount, report_count, first_reported_at, cleaned_at, is_demo")

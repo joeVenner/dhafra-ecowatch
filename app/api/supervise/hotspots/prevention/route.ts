@@ -5,6 +5,7 @@ import { createSupabaseSpendLedger } from "@/lib/ai-spend/ledger";
 import { REVIEW_ROLES } from "@/lib/auth/roles";
 import { loadPatterns } from "@/lib/hotspots/load";
 import {
+  HOTSPOT_KEY_PATTERN,
   isUsableDraft,
   preventionFacts,
   preventionResponseSchema,
@@ -30,7 +31,9 @@ const DRAFT_REUSE_MS = 6 * 60 * 60 * 1000;
 const draftThrottle = createThrottle(5000);
 const recentDrafts = new Map<string, { readonly at: number; readonly response: PreventionResponse }>();
 
-const bodySchema = z.object({ key: z.string().max(32) }).strict();
+const bodySchema = z.object({ key: z.string().max(32).regex(HOTSPOT_KEY_PATTERN) }).strict();
+/** At most a few hotspots exist; a hard cap keeps the reuse map small whatever happens. */
+const MAX_REUSED_DRAFTS = 50;
 
 /**
  * POST /api/supervise/hotspots/prevention: AI drafts of a sign and a short message for one
@@ -54,9 +57,8 @@ async function preventionResponse(request: Request): Promise<Response> {
     if (!body.ok) {
       return body.response;
     }
-    if (draftThrottle.isTooSoon(caller.userId, Date.now())) {
-      return apiError("rate_limited");
-    }
+    // Patterns are cached per instance, so finding the hotspot is cheap; the throttle only
+    // guards real AI calls, so reusing a draft never blocks the next one (code review 2026-12-09).
     const admin = getAdminClient();
     const hotspot = (await loadPatterns(admin)).hotspots.find((candidate) => candidate.key === body.data.key);
     if (!hotspot) {
@@ -68,6 +70,10 @@ async function preventionResponse(request: Request): Promise<Response> {
     if (cached && Date.now() - cached.at < DRAFT_REUSE_MS) {
       return Response.json(cached.response);
     }
+    if (draftThrottle.isTooSoon(caller.userId, Date.now())) {
+      return apiError("rate_limited");
+    }
+    // Two first requests at the same moment can both pay; acceptable at pilot scale.
 
     let result: PreventionResponse = { status: "unavailable", draft: null };
     try {
@@ -97,6 +103,12 @@ async function preventionResponse(request: Request): Promise<Response> {
         for (const [key, entry] of recentDrafts) {
           if (Date.now() - entry.at >= DRAFT_REUSE_MS) {
             recentDrafts.delete(key);
+          }
+        }
+        if (recentDrafts.size >= MAX_REUSED_DRAFTS) {
+          const oldest = recentDrafts.keys().next().value;
+          if (oldest !== undefined) {
+            recentDrafts.delete(oldest);
           }
         }
         recentDrafts.set(cacheKey, { at: Date.now(), response: result });
