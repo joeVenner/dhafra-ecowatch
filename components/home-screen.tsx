@@ -7,6 +7,7 @@ import { ImpactNumbers } from "@/components/home/impact-numbers";
 import { Features, HowItWorks, OpenDataAndStaff } from "@/components/home/landing-sections";
 import { MyActivity } from "@/components/home/my-activity";
 import { Onboarding } from "@/components/home/onboarding";
+import { AiAtWork } from "@/components/home/ai-at-work";
 import { WhyItMatters } from "@/components/home/why-it-matters";
 import { preloadFaceDetector } from "@/lib/privacy/face-blur";
 
@@ -40,6 +41,7 @@ export function HomeScreen() {
           <WhyItMatters />
         </div>
       </div>
+      <AiAtWork />
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-16 md:gap-24">
         <HowItWorks />
         <Features />
