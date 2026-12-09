@@ -17,6 +17,7 @@ export function createSupabaseSpendLedger(admin: SupabaseClient): SpendLedger {
           p_tool: tool,
           p_usd: usd,
           p_daily_budget_usd: limits.dailyBudgetUsd,
+          p_user_daily_usd: limits.userDailyUsd,
           p_hourly_limit: limits.callsPerUserPerHour,
         })
         .single<ReserveRow>();

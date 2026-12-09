@@ -22,6 +22,7 @@ const envSchema = z.object({
   // Dollar budget for the newer AI tools (planner, hotspots, assistant); reporting is not affected.
   AI_DAILY_BUDGET_USD: z.coerce.number().positive().max(1000).default(10),
   AI_TOOL_CALLS_PER_USER_PER_HOUR: positiveInt.default(20),
+  AI_TOOL_DAILY_USD_PER_USER: z.coerce.number().positive().max(1000).default(2),
   // Text model prices in USD per million tokens. Defaults are deliberately high (they only make
   // the budget stricter); set them to the provider's list price for the configured model.
   AI_TEXT_PRICE_IN_PER_MTOK: z.coerce.number().positive().default(5),
@@ -50,6 +51,7 @@ export interface ServerConfig {
     readonly dailyCallCap: number;
     readonly dailyBudgetUsd: number;
     readonly toolCallsPerUserPerHour: number;
+    readonly toolDailyUsdPerUser: number;
     readonly textPrices: { readonly inputPerMTok: number; readonly outputPerMTok: number };
   };
   readonly dedupRadiusM: number;
@@ -92,6 +94,7 @@ export function getServerConfig(): ServerConfig {
       dailyCallCap: env.AI_DAILY_CALL_CAP,
       dailyBudgetUsd: env.AI_DAILY_BUDGET_USD,
       toolCallsPerUserPerHour: env.AI_TOOL_CALLS_PER_USER_PER_HOUR,
+      toolDailyUsdPerUser: env.AI_TOOL_DAILY_USD_PER_USER,
       textPrices: { inputPerMTok: env.AI_TEXT_PRICE_IN_PER_MTOK, outputPerMTok: env.AI_TEXT_PRICE_OUT_PER_MTOK },
     },
     dedupRadiusM: env.DEDUP_RADIUS_M,

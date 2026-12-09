@@ -3,7 +3,7 @@ import type { AiResult } from "@/lib/ai/client";
 import { costUsd, settledCostUsd, withAiSpend, type SpendLedger, type TokenPrices } from "@/lib/ai-spend/budget";
 
 const PRICES: TokenPrices = { inputPerMTok: 5, outputPerMTok: 20 };
-const LIMITS = { dailyBudgetUsd: 10, callsPerUserPerHour: 20 };
+const LIMITS = { dailyBudgetUsd: 10, userDailyUsd: 2, callsPerUserPerHour: 20 };
 const BASE = { userId: "u1", tool: "mission_plan" as const, maxInputTokens: 4000, maxOutputTokens: 1000, prices: PRICES, limits: LIMITS };
 
 function result(inputTokens: number | null, outputTokens: number | null): AiResult<string> {
@@ -31,6 +31,12 @@ describe("settledCostUsd", () => {
   it("uses the reported usage, or the reservation when usage is missing", () => {
     expect(settledCostUsd(result(1000, 100).meta, 0.04, PRICES)).toBe(0.007);
     expect(settledCostUsd(result(null, 100).meta, 0.04, PRICES)).toBe(0.04);
+  });
+
+  it("never settles a call as free when the provider reports zero or nonsense usage", () => {
+    expect(settledCostUsd(result(0, 0).meta, 0.04, PRICES)).toBe(0.04);
+    expect(settledCostUsd(result(-5, 10).meta, 0.04, PRICES)).toBe(0.04);
+    expect(settledCostUsd(result(Number.NaN, 10).meta, 0.04, PRICES)).toBe(0.04);
   });
 });
 

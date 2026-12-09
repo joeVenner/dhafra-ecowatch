@@ -15,6 +15,8 @@ export interface TokenPrices {
 
 export interface SpendLimits {
   readonly dailyBudgetUsd: number;
+  /** One person's share of the day, so a single account cannot use it up for everyone. */
+  readonly userDailyUsd: number;
   readonly callsPerUserPerHour: number;
 }
 
@@ -29,7 +31,7 @@ export type SpendOutcome<T> =
 /** The database side, injected so the logic is testable without Postgres. */
 export interface SpendLedger {
   reserve(input: {
-    readonly userId: string | null;
+    readonly userId: string;
     readonly tool: SpendTool;
     readonly usd: number;
     readonly limits: SpendLimits;
@@ -56,14 +58,18 @@ export function costUsd(inputTokens: number, outputTokens: number, prices: Token
 }
 
 /**
- * Real cost from the call's usage, or the reservation when the provider reported no usage:
- * an unknown cost is counted at its worst case, never as free.
+ * Real cost from the call's usage, or the reservation when the usage is missing, zero or
+ * nonsense: an unknown cost is counted at its worst case, never as free (security audit
+ * 2026-12-09: providers can report 0/0 on partial replies).
  */
 export function settledCostUsd(meta: AiCallMeta, reservedUsd: number, prices: TokenPrices): number {
-  if (meta.inputTokens === null || meta.outputTokens === null) {
+  const { inputTokens, outputTokens } = meta;
+  const isUsable =
+    inputTokens !== null && outputTokens !== null && Number.isFinite(inputTokens) && Number.isFinite(outputTokens) && inputTokens >= 0 && outputTokens >= 0 && inputTokens + outputTokens > 0;
+  if (!isUsable) {
     return reservedUsd;
   }
-  return costUsd(meta.inputTokens, meta.outputTokens, prices);
+  return costUsd(inputTokens, outputTokens, prices);
 }
 
 /**
@@ -74,8 +80,9 @@ export function settledCostUsd(meta: AiCallMeta, reservedUsd: number, prices: To
 export async function withAiSpend<T>(
   ledger: SpendLedger,
   input: {
-    readonly userId: string | null;
+    readonly userId: string;
     readonly tool: SpendTool;
+    /** Must bound the real prompt, and the call must send maxOutputTokens as its output cap. */
     readonly maxInputTokens: number;
     readonly maxOutputTokens: number;
     readonly prices: TokenPrices;
