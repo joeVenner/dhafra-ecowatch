@@ -20,7 +20,7 @@ export interface SpendLimits {
   readonly callsPerUserPerHour: number;
 }
 
-export type SpendTool = "mission_plan" | "hotspots" | "assistant";
+export type SpendTool = "mission_plan" | "hotspots" | "assistant" | "assign_hint";
 
 export type SpendRefusal = "user_limit" | "budget";
 

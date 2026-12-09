@@ -24,6 +24,8 @@ export const teamMemberSchema = z.object({
   role: z.enum(ROLES),
   assignedOpen: z.number().int(),
   claimed: z.number().int(),
+  /** Verified clean-ups since midnight in the UAE. */
+  cleanedToday: z.number().int(),
   cleaned7d: z.number().int(),
 });
 export type TeamMember = z.infer<typeof teamMemberSchema>;

@@ -13,6 +13,8 @@ import {
   voiceSlotsUserText,
   verifyUserText,
   visionUserText,
+  ASSIGN_HINT_SYSTEM_PROMPT,
+  assignHintUserText,
 } from "./prompts";
 import {
   ASK_JSON_SCHEMA,
@@ -21,6 +23,9 @@ import {
   MISSION_JSON_SCHEMA,
   missionBriefingSchema,
   type MissionBriefing,
+  ASSIGN_HINT_JSON_SCHEMA,
+  assignHintSchema,
+  type AssignHint,
   PREVENTION_JSON_SCHEMA,
   preventionDraftSchema,
   type PreventionDraft,
@@ -73,6 +78,8 @@ export interface AiClient {
   parseAskQuestion(input: { readonly question: string; readonly maxOutputTokens: number }): Promise<AiResult<AskQuery>>;
   /** factsJson: counts, shares and enums for one hotspot only (no coordinates, ids or reporter text). */
   draftPrevention(input: { readonly factsJson: string; readonly maxOutputTokens: number }): Promise<AiResult<PreventionDraft>>;
+  /** factsJson: one spot's enums and counts, plus workers as W1..W8 with load counts only. */
+  suggestAssignee(input: { readonly factsJson: string; readonly maxOutputTokens: number }): Promise<AiResult<AssignHint>>;
 }
 
 export type AiErrorCode = "not_configured" | "provider_error" | "invalid_output" | "refused";
@@ -225,6 +232,18 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
         maxOutputTokens,
       ),
 
+    suggestAssignee: ({ factsJson, maxOutputTokens }) =>
+      structuredCall(
+        config.textModel,
+        "assign_hint",
+        ASSIGN_HINT_JSON_SCHEMA,
+        assignHintSchema,
+        [
+          { role: "system", content: ASSIGN_HINT_SYSTEM_PROMPT },
+          { role: "user", content: assignHintUserText(factsJson) },
+        ],
+        maxOutputTokens,
+      ),
     draftPrevention: ({ factsJson, maxOutputTokens }) =>
       structuredCall(
         config.textModel,

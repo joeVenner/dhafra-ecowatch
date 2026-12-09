@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Smarter Assign page for worker admins: "Team right now" shows every worker as free, with spots waiting or cleaning now, with how many they cleaned today (since midnight UAE time) and this week and a load bar; the worker picker lists the least busy first and says what each is doing. "Suggest a worker" asks the AI which worker should take a spot, with a one-line reason in Arabic and English; it only sees counts and labels W1–W8 (no names, emails, ids or places), "Use this worker" only fills the picker and a person still presses Save. On the daily AI budget.
 - Test accounts on the sign-in page: a worker, a worker admin and an admin login, shown in full with a one-tap "Try as" button, so testers can try each role. The logins come from the `DEMO_LOGINS` environment variable, written by `npm run demo-logins` (re-running it changes all three passwords). No password is in the code. Test accounts cannot add accounts or change real ones, see other people's emails masked, and the sign-in page is kept out of search engines.
 - Every console page now says what it is for, under its title.
 - "Ask the data" for staff (top of Analytics): type a question in Arabic or English. The AI only maps it to one of seven fixed queries (spots reported, cleaned, still open, most common waste, busiest days, hotspots, or "can't answer"), with optional period, waste type and animal-risk filters; the app counts the answer from rounded data and writes every word shown, including how the question was understood. Questions are not stored; each one is on the daily AI budget.
@@ -19,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Landing page "AI at work": what the AI does at each step, one real answer from the production model on an example photo with its boxes, and live totals.
 
 ### Changed
+- Roles: only workers clean. Worker admins (assign and spread the work) and admins (monitor and manage) no longer see "My work"; the overview's main card now opens Team for worker admins and Activity for admins. Only workers are listed and offered on the Assign page.
+- Dropdowns redesigned everywhere: no browser styling, one drawn chevron at the end (left in Arabic), the same height as text fields, a hover state and a clear focus ring.
+- Landing: the camel picture now fills the height of the facts beside it; "AI at work" is about a third shorter (steps as two columns of short cards, live totals under the example photo); "How it works" shows each illustration whole on its own cream background instead of cropping it.
 - Accounts page: one summary card (total, a labelled role bar, not-signed-in and disabled counts), search and filters on one line, and one-line account rows in a single list.
 - Assign page: compact cards in two columns on wide screens, each saying "Assigned" or "Not assigned" in words, with the worker picker and Save on one line; a count of spots still without a worker. On phones the picker no longer pushes Save off the card.
 - Landing facts: "Up to 64 kg" is now the headline on the camel picture; the other facts are cards, with a 100-dot picture for "About 1%" and a bar for Al Dhafra's share of Abu Dhabi's camels (no new figures).

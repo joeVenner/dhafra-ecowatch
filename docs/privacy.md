@@ -79,6 +79,10 @@ This is a pilot that runs until the end of the hackathon (19 December 2026).
   personal details; the AI's output can only be one of a fixed set of queries.
 - Hotspot prevention drafts send the AI only counts, shares and waste types for one place: no
   coordinates, ids or words people wrote.
+- "Suggest a worker" (worker admins and admins) sends the AI the spot's waste types, amount,
+  priority, hazard flag, report count and age, and up to 8 workers as labels W1–W8 with their
+  counts of spots (cleaning now, waiting, cleaned today, this week): no names, emails, ids or
+  places. The suggestion is not stored.
 - The AI budget ledger (`ai_spend_events`) stores, per call of the newer AI tools, the staff
   account id, the tool name, the cost and the time: no prompt, answer or location. It exists to
   cap spending and per-person use; the account link is removed if the account is deleted, and

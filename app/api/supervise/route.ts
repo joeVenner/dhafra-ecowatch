@@ -1,9 +1,12 @@
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
+import { emailForViewer } from "@/lib/admin/test-accounts";
 import { REVIEW_ROLES } from "@/lib/auth/roles";
 import { requireCaller } from "@/lib/server/auth";
 import { serverError } from "@/lib/server/http";
+import { viewerOf } from "@/lib/server/test-login-viewer";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { loadTeam } from "@/lib/supervise/team-load";
 import {
   REVIEW_LIMIT,
   reviewReasonFor,
@@ -13,7 +16,6 @@ import {
   type ReviewItem,
   superviseResponseSchema,
   type SuperviseResponse,
-  type TeamMember,
 } from "@/lib/supervise/supervise";
 
 /** Signed photo links last long enough to review the queue, not to be shared around. */
@@ -34,15 +36,6 @@ interface SpotRow {
   readonly assigned_to: string | null;
 }
 
-interface TeamRow {
-  readonly id: string;
-  readonly email: string | null;
-  readonly nickname: string | null;
-  readonly role: TeamMember["role"];
-  readonly assigned_open: number;
-  readonly claimed: number;
-  readonly cleaned_7d: number;
-}
 
 function toSpotBase(row: SpotRow) {
   return {
@@ -65,15 +58,16 @@ export async function GET(request: Request): Promise<Response> {
     if (!access.ok) {
       return access.response;
     }
+    const viewer = viewerOf(access.caller);
     const db = getAdminClient();
     const [team, active, unsure, hidden] = await Promise.all([
-      db.rpc("supervise_team"),
+      loadTeam(db, new Date()),
       db.from("spots").select(SPOT_FIELDS).in("status", ["open", "claimed"]).order("priority_score", { ascending: false }).limit(SPOTS_TO_ASSIGN_LIMIT * 3),
       // Two queries, so a burst of unsure reports can never push hidden spots out of the queue.
       db.from("spots").select(SPOT_FIELDS).eq("needs_review", true).neq("status", "flagged").order("last_reported_at", { ascending: false }).limit(REVIEW_LIMIT),
       db.from("spots").select(SPOT_FIELDS).eq("status", "flagged").order("last_reported_at", { ascending: false }).limit(REVIEW_LIMIT),
     ]);
-    const failed = [team, active, unsure, hidden].find((result) => result.error);
+    const failed = [active, unsure, hidden].find((result) => result.error);
     if (failed?.error) {
       return serverError("GET /api/supervise", failed.error);
     }
@@ -86,15 +80,9 @@ export async function GET(request: Request): Promise<Response> {
 
     // Validated on the way out: a changed column fails loudly here instead of silently in the browser.
     const body: SuperviseResponse = superviseResponseSchema.parse({
-      team: ((team.data ?? []) as TeamRow[]).map((row) => ({
-        id: row.id,
-        email: row.email,
-        nickname: row.nickname,
-        role: row.role,
-        assignedOpen: row.assigned_open,
-        claimed: row.claimed,
-        cleaned7d: row.cleaned_7d,
-      })),
+      // Only workers clean, so only they are listed and offered for spots.
+      // Shared test logins see real people's emails masked, as on the admin pages.
+      team: team.filter((member) => member.role === "responder").map((member) => ({ ...member, email: emailForViewer(member.email, viewer) })),
       spots: sortSpotsToAssign(
         ((active.data ?? []) as SpotRow[]).map((row): AssignableSpot => ({ ...toSpotBase(row), priorityScore: row.priority_score, assignedTo: row.assigned_to })),
       ).slice(0, SPOTS_TO_ASSIGN_LIMIT),

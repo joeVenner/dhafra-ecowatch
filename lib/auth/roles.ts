@@ -4,8 +4,8 @@
  *
  * reporter   -> "User": reports waste (anonymous or with an optional account)
  * responder  -> "Worker": claims and cleans spots
- * supervisor -> "Worker admin": assigns spots, reviews clean-ups, plus everything a worker does
- * admin      -> "Admin": manages staff accounts, plus everything above
+ * supervisor -> "Worker admin": assigns and spreads the work, reviews clean-ups (does not clean)
+ * admin      -> "Admin": monitors everything and manages staff accounts (does not clean)
  */
 
 export const ROLES = ["reporter", "responder", "supervisor", "admin"] as const;
@@ -13,6 +13,11 @@ export type Role = (typeof ROLES)[number];
 
 /** May work the clean-up list: claim, clean, take after photos. */
 export const WORKER_ROLES: readonly Role[] = ["responder", "supervisor", "admin"];
+/**
+ * Have a "My work" clean-up list in the console. Only workers clean (Yassir, 9 Dec 2026); the API
+ * still lets the other staff roles finish a clean-up, so nothing in flight breaks.
+ */
+export const CLEANER_ROLES: readonly Role[] = ["responder"];
 /** May assign spots and review doubtful spots and clean-ups. */
 export const REVIEW_ROLES: readonly Role[] = ["supervisor", "admin"];
 /** May create staff accounts, change roles and disable accounts. */

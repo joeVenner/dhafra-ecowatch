@@ -39,8 +39,9 @@ export function HowItWorks() {
       <ol role="list" className="grid gap-5 sm:grid-cols-3">
         {STEPS.map((step, index) => (
           <li key={step.text} className="card flex flex-col overflow-hidden">
-            <div className="relative aspect-[16/9] bg-sand-deep sm:aspect-[4/3]">
-              <Image src={step.image} alt="" fill sizes="(min-width: 640px) 30vw, 100vw" className="object-cover" />
+            {/* The square art is shown whole on its own cream (#f7ecdb), so nothing is cut at the edges. */}
+            <div className="relative aspect-[4/3] bg-[#f7ecdb]">
+              <Image src={step.image} alt="" fill sizes="(min-width: 640px) 30vw, 100vw" className="object-contain p-3" />
             </div>
             <div className="flex gap-3 p-5">
               <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-ink text-sm font-bold text-sand num">

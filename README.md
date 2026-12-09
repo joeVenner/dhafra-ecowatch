@@ -47,6 +47,7 @@ Details and known failure modes: `docs/model-card.md`.
 
 - **Reporters:** the AI suggests waste type, amount and risk to animals from the photo; the reporter confirms or corrects it.
 - **Workers:** a before/after check of each clean-up, confirmed by a person; "Plan my run" orders stops with fixed rules and adds a short AI briefing.
+- **Worker admins:** "Suggest a worker" picks who should take a spot from anonymised load counts; a person saves the choice.
 - **Supervisors and admins:** hotspots ("patterns so far", counted in plain code) with AI-drafted prevention messages in Arabic and English that staff copy and edit; nothing is sent.
 - **All staff:** "Ask the data": the AI only reads the question; the app counts and writes the answer.
 - **Everyone:** `/ai` shows how often people accepted the AI's suggestions, from real reports only.
@@ -57,7 +58,7 @@ Details and known failure modes: `docs/model-card.md`.
 
 **Test accounts.** For field tests the sign-in page shows shared worker, worker admin and admin logins (from the `DEMO_LOGINS` environment variable, set with `npm run demo-logins`). Anyone with the link can use them; run the script again and redeploy to change the passwords.
 
-**Roles.** Anyone can report without an account. Reporters may create an optional account to keep their points on another phone. Staff sign in: a **worker** cleans spots, a **worker admin** assigns spots and reviews clean-ups, an **admin** manages staff accounts. Each role has its own panel; every action is checked on the server and audited.
+**Roles.** Anyone can report without an account. Reporters may create an optional account to keep their points on another phone. Staff sign in: a **worker** cleans spots, a **worker admin** assigns and spreads the work (seeing who is free or busy) and reviews clean-ups, an **admin** monitors everything and manages staff accounts; only workers clean. Each role has its own panel; every action is checked on the server and audited.
 
 The AI tools for staff were brought forward and finished on 9 December, so the field test (12–13 December) uses the build that will be submitted. The app is frozen for the field test on 11 December evening; after that only fixes for problems found in testing.
 

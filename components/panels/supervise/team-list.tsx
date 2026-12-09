@@ -1,6 +1,5 @@
 "use client";
 
-import { ROLE_LABEL_KEYS } from "@/components/auth/role-label";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { TeamMember } from "@/lib/supervise/supervise";
 
@@ -28,9 +27,8 @@ export function TeamList({ team }: { readonly team: readonly TeamMember[] }) {
               <p className="font-bold">
                 <bdi>{nameOf(member)}</bdi>
               </p>
-              <p className="text-sm">{t(ROLE_LABEL_KEYS[member.role])}</p>
               <p className="text-sm">
-                {t("teamAssigned", { count: member.assignedOpen })} · {t("teamWorking", { count: member.claimed })} · {t("teamCleaned", { count: member.cleaned7d })}
+                {t("teamAssigned", { count: member.assignedOpen })} · {t("teamWorking", { count: member.claimed })} · {t("teamCleanedToday", { count: member.cleanedToday })} · {t("teamCleaned", { count: member.cleaned7d })}
               </p>
             </li>
           ))}

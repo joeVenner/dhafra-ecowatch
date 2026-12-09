@@ -22,7 +22,7 @@ const STEPS: readonly { readonly icon: IconName; readonly title: MessageKey; rea
 function ExamplePhoto() {
   const { t, language } = useI18n();
   return (
-    <figure className="flex flex-col gap-3 lg:sticky lg:top-24">
+    <figure className="flex flex-col gap-3">
       <div dir="ltr" className="ai-scan relative aspect-square overflow-hidden rounded-3xl ring-1 ring-sand/15">
         <Image src={AI_EXAMPLE.photo} alt={t("aiExampleAlt")} fill sizes="(min-width: 1024px) 34rem, 100vw" className="object-cover" />
         {AI_EXAMPLE.boxes.map((box, index) => (
@@ -109,26 +109,25 @@ export function AiAtWork() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-40 end-[-10%] h-[36rem] w-[36rem] rounded-full bg-warn/15 blur-3xl" />
       </div>
-      <div className="relative mx-auto grid max-w-5xl gap-10 px-4 py-16 md:py-24 lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-14">
-        <div className="flex flex-col gap-6">
+      <div className="relative mx-auto grid max-w-5xl gap-10 px-4 py-14 md:py-20 lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-12">
+        <div className="flex flex-col gap-5">
           <p className="chip w-fit bg-warn text-ink">
             <Icon name="sparkle" className="h-3.5 w-3.5" />
             {t("aiSectionEyebrow")}
           </p>
-          <h2 id="ai-at-work-heading" className="text-3xl font-extrabold leading-tight md:text-5xl rtl:leading-snug">
+          <h2 id="ai-at-work-heading" className="text-3xl font-extrabold leading-tight md:text-4xl rtl:leading-snug">
             {t("aiSectionTitle")}
           </h2>
           <p className="max-w-prose text-base text-sand/80 md:text-lg">{t("aiSectionLead")}</p>
-          <ol role="list" className="flex flex-col gap-4">
+          {/* Two columns of short cards keep the band about half as tall as a single list. */}
+          <ol role="list" className="grid gap-3 sm:grid-cols-2">
             {STEPS.map((step) => (
-              <li key={step.title} className="flex gap-4">
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sand/10 text-warn ring-1 ring-sand/15">
-                  <Icon name={step.icon} className="h-5 w-5" />
-                </span>
-                <div className="flex flex-col gap-0.5">
-                  <h3 className="font-bold">{t(step.title)}</h3>
-                  <p className="text-[15px] leading-relaxed text-sand/75">{t(step.body)}</p>
-                </div>
+              <li key={step.title} className="flex flex-col gap-1.5 rounded-2xl bg-sand/[0.05] p-4 ring-1 ring-sand/10">
+                <h3 className="flex items-center gap-2 font-bold">
+                  <Icon name={step.icon} className="h-4 w-4 shrink-0 text-warn" />
+                  {t(step.title)}
+                </h3>
+                <p className="text-sm leading-relaxed text-sand/75">{t(step.body)}</p>
               </li>
             ))}
           </ol>
@@ -136,13 +135,16 @@ export function AiAtWork() {
             <Icon name="users" className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
             {t("aiPeopleInCharge")}
           </p>
+        </div>
+        {/* The example and the live totals share the second column, balancing the two sides. */}
+        <div className="flex flex-col gap-5">
+          <ExamplePhoto />
           <LiveNumbers />
           <Link href="/ai" className="btn btn-on-dark w-fit">
             <Icon name="chart" className="h-4 w-4" />
             {t("aiTrustOpenLink")}
           </Link>
         </div>
-        <ExamplePhoto />
       </div>
     </section>
   );

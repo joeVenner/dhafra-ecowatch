@@ -14,9 +14,10 @@ where they are known to fail. Last updated 9 December 2026.
 | Translate a voice note | `gpt-5.4-nano`, reasoning low (`AI_TEXT_MODEL`) | Transcript | English and Arabic translations |
 | Crew briefing for a planned run (staff) | `AI_TEXT_MODEL` | Priorities, waste types, amounts, animal risk, hazard flags, distances and counts for up to 8 stops | A short summary and per-stop notes in EN and AR |
 | Prevention drafts for a hotspot (supervisors, admins) | `AI_TEXT_MODEL` | Counts, shares and up to 3 waste types for one place | A sign, a message for visitors and the reasoning, in EN and AR |
+| Suggest a worker for a spot (worker admins, admins) | `AI_TEXT_MODEL` | Spot waste types, amount, priority, hazard, reports, days waiting; up to 8 workers as W1–W8 with load counts | One label W1–W8 and a reason under 160 characters in EN and AR |
 | "Ask the data" (staff) | `AI_TEXT_MODEL` | The staff member's typed question (max 200 characters) | One of 7 fixed query types plus optional period (1–365 days), waste type and animal risk; **no text** |
 
-The three staff tools (added 9 December) never see coordinates, ids, photos or words reporters
+The staff tools (added 9 December) never see coordinates, ids, photos or words reporters
 wrote, except that "Ask the data" sees the staff member's own question. Their routes are
 staff-only and their answers are not stored.
 
@@ -42,6 +43,7 @@ case. The app never parses free text.
   (order, bags, crew size, kit and safety steps are all plain code; the AI only summarises).
 - Draft prevention messages that staff copy, check and edit before using anywhere.
 - Read a staff question so the app can count the answer.
+- Suggest which worker should take a spot, among workers already ordered by fixed load rules.
 
 ## Out of scope
 
@@ -69,7 +71,9 @@ case. The app never parses free text.
    is computed by tested rules; the AI's notes are labelled "AI note" and dropped if they contain
    links or phone numbers or name a stop that is not in the plan. Prevention drafts are never sent
    or published by the app: staff copy and edit them, and drafts with links, emails or phone
-   numbers (in any digits) are discarded. "Ask the data" shows how it understood the question as
+   numbers (in any digits) are discarded. A worker suggestion only fills the picker: a person
+   presses Save, and a suggestion naming a label outside the list or carrying a link or phone
+   number is dropped. "Ask the data" shows how it understood the question as
    tags, and every number and sentence in the answer is written by the app.
 
 ## Evaluation
@@ -102,7 +106,8 @@ case. The app never parses free text.
   or (rarely) state something not in the facts; staff see them labelled as AI and the guards
   above remove links and numbers to call. "Ask the data" can misread a question and count the
   wrong thing; the "Understood as" tags let the person check before relying on it. Questions
-  about people or exact places map to "can't answer".
+  about people or exact places map to "can't answer". A worker suggestion can favour someone
+  for a weak reason; the load numbers are shown beside it so the person deciding can check.
 - **Prompt injection:** a voice note could contain instructions. The transcript is sent as
   marked, untrusted data and the output is schema-checked, so the worst case is a misleading
   note, shown as text.

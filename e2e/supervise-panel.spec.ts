@@ -23,8 +23,19 @@ test("a worker admin assigns a spot and reviews doubtful items", async ({ browse
   await expect(page).toHaveURL(/\/console\/assign$/);
   await expect(page.getByRole("heading", { name: "Spots to assign" })).toBeVisible();
 
-  // Assign the new spot to the worker.
+  // The team's load comes first: every worker with what they are doing now.
+  const board = page.getByRole("region", { name: "Team right now" });
+  await expect(board.getByRole("row").filter({ hasText: worker.email })).toContainText("Free");
+
+  // The AI suggests a worker (demo mode: the least busy one); "Use this worker" only fills the picker.
   const row = page.locator(`[data-spot-id="${spotId}"]`).filter({ has: page.getByLabel("Assign to") });
+  await row.getByRole("button", { name: "Suggest a worker" }).click();
+  await expect(row.getByRole("status").filter({ hasText: "AI suggests" })).toBeVisible();
+  await row.getByRole("button", { name: "Use this worker" }).click();
+  await expect(row.getByLabel("Assign to")).not.toHaveValue("");
+
+  // Assign the new spot to the worker; the picker says who is free.
+  await expect(row.getByLabel("Assign to").locator("option", { hasText: `${worker.email} · free` })).toHaveCount(1);
   await row.getByLabel("Assign to").selectOption(worker.userId);
   await row.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("main").getByRole("status").first()).toHaveText("Assignment saved.");
@@ -77,6 +88,11 @@ test("only worker admins and admins can assign or review", async ({ browser, req
   expect((await request.get("/api/supervise")).status()).toBe(401);
   expect((await request.post(`/api/spots/${spotId}/assign`, { headers: bearer(worker.token), data: { assigneeId: worker.userId } })).status()).toBe(403);
   expect((await request.post(`/api/spots/${spotId}/review`, { headers: bearer(worker.token), data: { action: "flag" } })).status()).toBe(403);
+  expect((await request.post("/api/supervise/assign-suggestion", { headers: bearer(worker.token), data: { spotId } })).status()).toBe(403);
+  expect((await request.post("/api/supervise/assign-suggestion", { headers: bearer(supervisor.token), data: { spotId: "not-a-uuid" } })).status()).toBe(400);
+  // Only workers are offered: worker admins and admins do not clean.
+  const team = (await (await request.get("/api/supervise", { headers: bearer(supervisor.token) })).json()) as { team: { role: string }[] };
+  expect(team.team.every((member) => member.role === "responder")).toBe(true);
 
   // A reporter cannot be assigned work; unknown actions are refused.
   const reporterId = await userIdOf(reporter.page);
