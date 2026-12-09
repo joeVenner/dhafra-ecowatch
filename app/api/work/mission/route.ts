@@ -3,7 +3,7 @@ import { z } from "zod";
 import { withAiSpend } from "@/lib/ai-spend/budget";
 import { createSupabaseSpendLedger } from "@/lib/ai-spend/ledger";
 import { REVIEW_ROLES, WORKER_ROLES } from "@/lib/auth/roles";
-import { BRIEFING_MAX_INPUT_TOKENS, BRIEFING_MAX_OUTPUT_TOKENS, briefingFacts, toMissionResponse, missionResponseSchema, type BriefingStatus } from "@/lib/mission/briefing";
+import { BRIEFING_MAX_INPUT_TOKENS, BRIEFING_MAX_OUTPUT_TOKENS, briefingFacts, toMissionResponse, missionResponseSchema, type BriefingInput, type BriefingStatus } from "@/lib/mission/briefing";
 import { MISSION_MAX_STOPS, planMission, type MissionSpot } from "@/lib/mission/plan";
 import { buildWorklist, type Coordinates, type SpotRow } from "@/lib/responders/worklist";
 import { isValidLatLng } from "@/lib/rules/geo";
@@ -81,12 +81,13 @@ async function missionResponse(request: Request): Promise<Response> {
       return access.response;
     }
     const { caller } = access;
-    if (isTooSoon(caller.userId, Date.now())) {
-      return apiError("rate_limited");
-    }
     const body = await readJsonBody(request, bodySchema, MAX_BODY_BYTES);
     if (!body.ok) {
       return body.response;
+    }
+    // After the cheap checks, before any database work.
+    if (isTooSoon(caller.userId, Date.now())) {
+      return apiError("rate_limited");
     }
     const { start, spotIds } = body.data;
 
@@ -139,7 +140,7 @@ async function missionResponse(request: Request): Promise<Response> {
     }
 
     // The briefing is a bonus: any failure (budget, provider, missing migration) still returns the plan.
-    let briefing: Parameters<typeof toMissionResponse>[1] = null;
+    let briefing: BriefingInput | null = null;
     let status: BriefingStatus = "unavailable";
     try {
       const config = getServerConfig();

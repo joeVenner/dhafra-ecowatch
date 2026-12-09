@@ -29,12 +29,13 @@ test("a worker plans a run: ordered stops, kit, safety steps, map links and an A
   expect(plan.stops[0]).toMatchObject({ id: spotId });
   expect(plan.stops[0].legMeters).toBeGreaterThan(50);
   expect(plan.people).toBeGreaterThanOrEqual(2);
-  expect(plan.kit[0].en).toMatch(/strong rubbish bags/);
+  expect(plan.kit[0].en).toMatch(/Strong rubbish bags: about/);
   expect(plan.safetySteps.length).toBeGreaterThan(0);
   expect(plan.mapsLinks).toHaveLength(1);
   expect(plan.mapsLinks[0]).toContain("https://www.google.com/maps/dir/?api=1");
   expect(plan.briefingStatus).toBe("ready");
-  expect(plan.briefing.summary.en).toContain("1 stops");
+  expect(plan.briefing.summary.en).toContain("Stops: 1");
+  expect(plan.hasStart).toBe(true);
   expect(plan.briefing.model).toBe("mock");
 
   // Nothing about who reported it leaves the server, and the start is not stored.
@@ -42,6 +43,10 @@ test("a worker plans a run: ordered stops, kit, safety steps, map links and an A
   expect(text).not.toContain(reporterId);
   const { data: spend } = await adminClient().from("ai_spend_events").select("user_id, tool").eq("user_id", worker.userId);
   expect(spend).toEqual([{ user_id: worker.userId, tool: "mission_plan" }]);
+
+  // A second plan straight away is refused before any database work.
+  const again = await request.post("/api/work/mission", { headers: bearer(worker.token), data: { start, spotIds: [spotId] } });
+  expect(again.status()).toBe(429);
 
   // Bad input is refused without echoing it.
   const bad = await request.post("/api/work/mission", { headers: bearer(worker.token), data: { start: { lat: 200, lng: 0 } } });
