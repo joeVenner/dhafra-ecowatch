@@ -13,8 +13,17 @@ export interface FactSource {
   readonly url: string;
 }
 
+/**
+ * A small picture of a fact's own numbers (no new figure is printed): a 10 x 10 grid with some
+ * dots filled, or a bar showing part of a whole.
+ */
+export type FactVisual =
+  | { readonly kind: "dots"; readonly filled: number; readonly of: 100 }
+  | { readonly kind: "share"; readonly part: number; readonly whole: number };
+
 export interface CamelFact {
   readonly id: string;
+  readonly visual?: FactVisual;
   readonly value: Bilingual;
   readonly label: Bilingual;
   readonly source: FactSource;
@@ -33,18 +42,28 @@ const STUDY_REPORT: FactSource = {
   url: "https://www.sciencenews.org/article/camel-eating-plastic-trash-waste-deadly-masses",
 };
 
-/** The headline fact, shown large. */
+/** The headline fact, shown large on the picture. */
 export const HEADLINE_FACT: CamelFact = {
-  id: "share",
-  value: { en: "About 1%", ar: "نحو 1%" },
+  id: "weight",
+  value: { en: "Up to 64 kg", ar: "حتى 64 كغ" },
   label: {
-    en: "of camel deaths in the UAE are estimated to be caused by swallowed plastic, mostly plastic bags.",
-    ar: "من نفوق الإبل في الإمارات يُقدَّر أن سببه بلاستيك ابتلعته، معظمه أكياس بلاستيكية.",
+    en: "of plastic in a single camel's stomach, among five camels the researchers weighed.",
+    ar: "من البلاستيك في معدة جمل واحد، ضمن خمسة إبل وزنها الباحثون.",
   },
-  source: STUDY,
+  source: STUDY_REPORT,
 };
 
 export const CAMEL_FACTS: readonly CamelFact[] = [
+  {
+    id: "share",
+    value: { en: "About 1%", ar: "نحو 1%" },
+    label: {
+      en: "of camel deaths in the UAE are estimated to be caused by swallowed plastic, mostly plastic bags.",
+      ar: "من نفوق الإبل في الإمارات يُقدَّر أن سببه بلاستيك ابتلعته، معظمه أكياس بلاستيكية.",
+    },
+    source: STUDY,
+    visual: { kind: "dots", filled: 1, of: 100 },
+  },
   {
     id: "examined",
     value: { en: "300 of 30,000", ar: "300 من 30,000" },
@@ -55,21 +74,13 @@ export const CAMEL_FACTS: readonly CamelFact[] = [
     source: STUDY_REPORT,
   },
   {
-    id: "weight",
-    value: { en: "Up to 64 kg", ar: "حتى 64 كغ" },
-    label: {
-      en: "of plastic in a single camel's stomach, among five camels the researchers weighed.",
-      ar: "من البلاستيك في معدة جمل واحد، ضمن خمسة إبل وزنها الباحثون.",
-    },
-    source: STUDY_REPORT,
-  },
-  {
     id: "herd",
     value: { en: "122,977", ar: "122,977" },
     label: {
       en: "camels live in Al Dhafra, out of 476,082 across Abu Dhabi emirate.",
       ar: "جملاً تعيش في الظفرة، من أصل 476,082 في إمارة أبوظبي.",
     },
+    visual: { kind: "share", part: 122_977, whole: 476_082 },
     source: {
       name: { en: "Abu Dhabi Agriculture and Food Safety Authority, 2024, via Gulf News", ar: "هيئة أبوظبي للزراعة والسلامة الغذائية، 2024، عبر غلف نيوز" },
       url: "https://gulfnews.com/uae/world-camel-day-camel-population-in-abu-dhabi-increased-to-nearly-476000-1.103234048",

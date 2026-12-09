@@ -62,6 +62,7 @@ test("the facts about camels name and link their sources", async ({ browser }) =
   await page.goto("/");
   const facts = page.getByRole("region", { name: "Plastic left in the desert kills camels" });
   await expect(facts).toContainText("About 1%");
+  await expect(facts).toContainText("Up to 64 kg");
   const sources = facts.getByRole("link");
   await expect(sources).toHaveCount(5);
   for (const link of await sources.all()) {
