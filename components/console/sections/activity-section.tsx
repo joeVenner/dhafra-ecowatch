@@ -14,7 +14,7 @@ export function ActivitySection() {
   const { data, error, isLoading } = useLoaded(getOverview, token);
   return (
     <>
-      <PageHeading title={t("consoleActivity")} status={isLoading ? "loading" : null} error={error} />
+      <PageHeading title={t("consoleActivity")} lead={t("consoleActivityLead")} status={isLoading ? "loading" : null} error={error} />
       {data && <ActivityFeed activity={data.activity} />}
     </>
   );

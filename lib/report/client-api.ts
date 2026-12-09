@@ -105,6 +105,9 @@ export function messageForError(status: number, error: string | undefined, detai
   if (error === "invalid_request" && detail === "invalid_assignee") {
     return "errorInvalidAssignee";
   }
+  if (error === "forbidden" && detail === "test_login_limit") {
+    return "errorTestLoginLimit";
+  }
   if (error === "forbidden" && detail === "cannot_change_self") {
     return "errorCannotChangeSelf";
   }

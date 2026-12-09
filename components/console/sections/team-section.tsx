@@ -11,7 +11,7 @@ export function TeamSection() {
   const { data, error, isLoading } = useSupervise();
   return (
     <>
-      <PageHeading title={t("consoleTeam")} status={isLoading ? "loading" : null} error={error} />
+      <PageHeading title={t("consoleTeam")} lead={t("consoleTeamLead")} status={isLoading ? "loading" : null} error={error} />
       {data && <TeamList team={data.team} />}
     </>
   );

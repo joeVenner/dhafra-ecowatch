@@ -18,7 +18,16 @@ import {
 import { listAccounts } from "@/lib/admin/client-api";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
+import type { Role } from "@/lib/auth/roles";
 import { useStaff } from "../console-shell";
+
+/** Bar and legend colours per role; the legend always names the role and its count. */
+const ROLE_BAR_COLOURS: Readonly<Record<Role, string>> = {
+  admin: "bg-ink",
+  supervisor: "bg-dune",
+  responder: "bg-leaf",
+  reporter: "bg-line-strong",
+};
 import { PageHeading } from "../page-heading";
 import { useLoaded } from "../use-loaded";
 
@@ -58,12 +67,11 @@ export function AccountsSection() {
   const filterLabel = (value: AccountFilter): MessageKey => (value === "all" ? "accountsFilterAll" : value === "disabled" ? "statusDisabled" : ROLE_LABEL_KEYS[value]);
   const filters = filterOptions(summary);
   // Active accounts per role plus disabled ones add up to the total, like the filter buttons.
-  const tiles: readonly { readonly label: MessageKey; readonly value: number }[] = [
-    { label: "accountsSummaryTotal", value: summary.total },
-    ...ROLES_BY_POWER.filter((role) => role !== "reporter" || summary.activeByRole.reporter > 0).map((role) => ({ label: ROLE_LABEL_KEYS[role], value: summary.activeByRole[role] })),
-    { label: "statusDisabled", value: summary.disabled },
-    { label: "accountsSummaryNever", value: summary.neverSignedIn },
-  ];
+  const roleParts = ROLES_BY_POWER.filter((role) => role !== "reporter" || summary.activeByRole.reporter > 0).map((role) => ({
+    role,
+    label: ROLE_LABEL_KEYS[role],
+    value: summary.activeByRole[role],
+  }));
 
   const unpin = () => {
     setPinnedIds(new Set());
@@ -78,7 +86,7 @@ export function AccountsSection() {
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeading title={t("consoleAccounts")} status={isLoading ? "loading" : null} error={error} />
+        <PageHeading title={t("consoleAccounts")} lead={t("consoleAccountsLead")} status={isLoading ? "loading" : null} error={error} />
         {/* One stable name; aria-expanded says whether the form is open. */}
         <button type="button" aria-expanded={isAdding} aria-controls={formId} onClick={() => setIsAdding((value) => !value)} className={`btn ${isAdding ? "btn-secondary" : "btn-primary"}`}>
           <Icon name={isAdding ? "close" : "user"} className="h-4 w-4" />
@@ -93,28 +101,56 @@ export function AccountsSection() {
 
       {data && (
         <>
-          <section aria-label={t("accountsSummaryLabel")}>
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {tiles.map((tile) => (
-                <div key={tile.label} className="rounded-xl bg-paper p-3 ring-1 ring-line">
-                  <dt className="text-sm text-muted">{t(tile.label)}</dt>
-                  <dd className="text-2xl font-extrabold num">{number(tile.value)}</dd>
-                </div>
-              ))}
+          {/* One summary card: the total, a bar of who has which role (labelled, never colour alone), and two watch-outs. */}
+          <section aria-label={t("accountsSummaryLabel")} className="card grid gap-5 p-5 md:grid-cols-[auto_1fr_auto] md:items-center md:gap-8">
+            <div className="flex items-baseline gap-2">
+              <span className="text-5xl font-extrabold num">{number(summary.total)}</span>
+              <span className="text-sm font-semibold text-muted">{t("accountsSummaryTotal")}</span>
+            </div>
+            <div className="flex flex-col gap-3">
+              <div aria-hidden="true" className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-line/60">
+                {roleParts
+                  .filter((part) => part.value > 0)
+                  .map((part) => (
+                    <span key={part.role} className={`h-full ${ROLE_BAR_COLOURS[part.role]}`} style={{ flexGrow: part.value }} />
+                  ))}
+              </div>
+              <dl className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+                {roleParts.map((part) => (
+                  <div key={part.role} className="flex items-center gap-1.5">
+                    <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${ROLE_BAR_COLOURS[part.role]}`} />
+                    <dt className="text-muted">{t(part.label)}</dt>
+                    <dd className="font-bold num">{number(part.value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <dl className="flex gap-6 border-line max-md:border-t max-md:pt-4 md:border-s md:ps-8">
+              <div className="flex flex-col">
+                <dt className="text-sm text-muted">{t("accountsSummaryNever")}</dt>
+                <dd className="text-2xl font-extrabold num">{number(summary.neverSignedIn)}</dd>
+              </div>
+              <div className="flex flex-col">
+                <dt className="text-sm text-muted">{t("statusDisabled")}</dt>
+                <dd className={`text-2xl font-extrabold num ${summary.disabled > 0 ? "text-danger" : ""}`}>{number(summary.disabled)}</dd>
+              </div>
             </dl>
           </section>
 
-          <div className="flex flex-col gap-3 rounded-2xl bg-sand-deep/50 p-3 ring-1 ring-line">
-            <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+            <div className="flex flex-col gap-1 lg:w-80">
               <label htmlFor={searchId} className="text-sm font-semibold">
                 {t("accountsSearchLabel")}
               </label>
-              <input id={searchId} type="search" dir="auto" autoComplete="off" value={query} onChange={(event) => {
-                  setQuery(event.target.value);
-                  unpin();
-                }} className="field" />
+              <div className="relative">
+                <Icon name="search" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                <input id={searchId} type="search" dir="auto" autoComplete="off" value={query} onChange={(event) => {
+                    setQuery(event.target.value);
+                    unpin();
+                  }} className="field ps-9" />
+              </div>
             </div>
-            <div role="group" aria-label={t("accountsFilterLabel")} className="flex flex-wrap gap-2">
+            <div role="group" aria-label={t("accountsFilterLabel")} className="flex flex-wrap gap-1.5 lg:ms-auto">
               {filters.map((option) => (
                 <button
                   key={option.value}
@@ -124,7 +160,7 @@ export function AccountsSection() {
                     setFilter(option.value);
                     unpin();
                   }}
-                  className={`btn btn-sm ${filterNow === option.value ? "btn-primary" : "btn-quiet ring-1 ring-line"}`}
+                  className={`btn btn-sm ${filterNow === option.value ? "btn-primary" : "btn-quiet bg-paper ring-1 ring-line"}`}
                 >
                   {t(filterLabel(option.value))} <span className="num opacity-80">{number(option.count)}</span>
                 </button>

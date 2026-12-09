@@ -39,7 +39,7 @@ describe("camel facts on the landing page", () => {
   });
 
   it("keeps the small sample behind the 64 kg figure visible in both languages", () => {
-    const weight = CAMEL_FACTS.find((fact) => fact.id === "weight");
+    const weight = ALL_FACTS.find((fact) => fact.id === "weight");
     expect(weight?.label.en).toContain("five camels");
     expect(weight?.label.ar).toContain("خمسة إبل");
   });

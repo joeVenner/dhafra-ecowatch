@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Test accounts on the sign-in page: a worker, a worker admin and an admin login, shown in full with a one-tap "Try as" button, so testers can try each role. The logins come from the `DEMO_LOGINS` environment variable, written by `npm run demo-logins` (re-running it changes all three passwords). No password is in the code. Test accounts cannot add accounts or change real ones, see other people's emails masked, and the sign-in page is kept out of search engines.
+- Every console page now says what it is for, under its title.
 - "Ask the data" for staff (top of Analytics): type a question in Arabic or English. The AI only maps it to one of seven fixed queries (spots reported, cleaned, still open, most common waste, busiest days, hotspots, or "can't answer"), with optional period, waste type and animal-risk filters; the app counts the answer from rounded data and writes every word shown, including how the question was understood. Questions are not stored; each one is on the daily AI budget.
 - Accounts page reworked: counts per role, disabled and not-yet-signed-in at the top; search by email or name; role and status filters; "Add staff member" folds away until needed; shorter rows with your own account first and disabled accounts last.
 - Hotspots for supervisors and admins (`/console/hotspots`): places with 5 or more spots within about 1.5 km of each other, with reports, open spots, litter that came back after a clean-up, high risk to animals, weekend share and waste mix, plus spots by weekday and the most common waste. Counted in plain code from rounded locations and labelled "so far", not a prediction. On request the AI drafts a sign and a message for visitors in Arabic and English, to copy and edit; nothing is sent.
@@ -17,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Landing page "AI at work": what the AI does at each step, one real answer from the production model on an example photo with its boxes, and live totals.
 
 ### Changed
+- Accounts page: one summary card (total, a labelled role bar, not-signed-in and disabled counts), search and filters on one line, and one-line account rows in a single list.
+- Assign page: compact cards in two columns on wide screens, each saying "Assigned" or "Not assigned" in words, with the worker picker and Save on one line; a count of spots still without a worker. On phones the picker no longer pushes Save off the card.
+- Landing facts: "Up to 64 kg" is now the headline on the camel picture; the other facts are cards, with a 100-dot picture for "About 1%" and a bar for Al Dhafra's share of Abu Dhabi's camels (no new figures).
 - Sample data is now disclosed by a small (i) beside the totals (map, insights, console overview, hotspots, "Ask the data", sample spot pages) instead of a yellow banner or badge. The note opens on hover, keyboard focus or tap and is read by screen readers. Sample AI descriptions keep their "Sample description" title. Proof screenshots no longer show the Next.js development badge.
 - Proof refreshed for the staff AI tools: model card (tasks, oversight, failure modes, dollar budget), README (status on 9 December, "How AI is used"), datasheet and privacy notes, and 38 screenshots in English and Arabic, now including `/ai`, Hotspots, a prevention draft, a mission plan and an "Ask the data" answer.
 

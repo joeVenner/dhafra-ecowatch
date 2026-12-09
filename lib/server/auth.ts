@@ -1,4 +1,5 @@
 import "server-only";
+import { isTestLogin } from "@/lib/admin/test-accounts";
 import { isRole, REVIEW_ROLES, type Role } from "@/lib/auth/roles";
 import { apiError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -17,6 +18,8 @@ export interface Caller {
   readonly isAnonymous: boolean;
   /** Set for staff and optional reporter accounts; null for anonymous sessions. */
   readonly email: string | null;
+  /** One of the shared test logins shown on the sign-in page (lib/admin/test-accounts.ts). */
+  readonly isTestLogin: boolean;
 }
 
 const BEARER_PREFIX = "Bearer ";
@@ -57,6 +60,7 @@ async function getCaller(request: Request): Promise<Caller | null> {
     isDisabled: profile.is_disabled === true,
     isAnonymous: data.user.is_anonymous === true,
     email: data.user.email ?? null,
+    isTestLogin: isTestLogin(data.user.app_metadata),
   };
 }
 

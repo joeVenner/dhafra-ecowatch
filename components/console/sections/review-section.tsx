@@ -21,7 +21,7 @@ export function ReviewSection() {
   );
   return (
     <>
-      <PageHeading title={t("consoleReview")} status={isLoading ? "loading" : announcement} error={error} />
+      <PageHeading title={t("consoleReview")} lead={t("consoleReviewLead")} status={isLoading ? "loading" : announcement} error={error} />
       {data && <ReviewQueue items={data.review} token={token} now={loadedAt} onChanged={handleReviewed} headingRef={reviewHeading} />}
     </>
   );

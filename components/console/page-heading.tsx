@@ -27,7 +27,7 @@ export function PageHeading({
       <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-extrabold outline-none">
         {title}
       </h1>
-      {lead && <p className="text-base">{lead}</p>}
+      {lead && <p className="max-w-prose text-base text-ink/75">{lead}</p>}
       <p role="status" className="font-semibold">
         {status ? t(status) : null}
       </p>

@@ -5,6 +5,8 @@ import { ADMIN_ROLES } from "@/lib/auth/roles";
 import { requireCaller } from "@/lib/server/auth";
 import { serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { emailForViewer } from "@/lib/admin/test-accounts";
+import { viewerOf } from "@/lib/server/test-login-viewer";
 
 const ACTIVITY_LIMIT = 25;
 
@@ -43,7 +45,8 @@ export async function GET(request: Request): Promise<Response> {
     if (emails.error) {
       return serverError("GET /api/admin/overview emails", emails.error);
     }
-    const emailsById = new Map(((emails.data ?? []) as { id: string; email: string | null }[]).map((row) => [row.id, row.email]));
+    const viewer = viewerOf(access.caller);
+    const emailsById = new Map(((emails.data ?? []) as { id: string; email: string | null }[]).map((row) => [row.id, emailForViewer(row.email, viewer)]));
     const body: OverviewResponse = {
       totals: {
         openSpots: open.count ?? 0,

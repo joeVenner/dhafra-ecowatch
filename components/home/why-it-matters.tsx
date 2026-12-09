@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Icon } from "@/components/nav/icons";
-import { CAMEL_FACTS, HEADLINE_FACT, type CamelFact } from "@/lib/content/camel-facts";
+import { CAMEL_FACTS, HEADLINE_FACT, type CamelFact, type FactVisual } from "@/lib/content/camel-facts";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 
 /**
@@ -31,6 +31,24 @@ function SourceLink({ fact, tone = "plain" }: { readonly fact: CamelFact; readon
   );
 }
 
+/** A picture of the fact's own numbers; the figure and sentence beside it carry the meaning. */
+function FactPicture({ visual }: { readonly visual: FactVisual }) {
+  if (visual.kind === "dots") {
+    return (
+      <div aria-hidden="true" className="grid w-full max-w-60 grid-cols-[repeat(20,minmax(0,1fr))] gap-[3px]">
+        {Array.from({ length: visual.of }, (_, index) => (
+          <span key={index} className={`aspect-square w-full rounded-full ${index < visual.filled ? "bg-dune" : "bg-ink/15"}`} />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div aria-hidden="true" className="h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
+      <span className="block h-full rounded-full bg-dune" style={{ width: `${(visual.part / visual.whole) * 100}%` }} />
+    </div>
+  );
+}
+
 /**
  * Why the app exists, in published numbers with their sources (lib/content/camel-facts.ts).
  * Every figure links to where it comes from; none is derived or estimated by us.
@@ -50,7 +68,7 @@ export function WhyItMatters() {
         />
         {/* The headline figure sits on the art; the darker scrim keeps it readable over the pale bag (RTL). */}
         <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-t from-ink/90 via-ink/70 to-transparent p-5 pt-20 text-sand">
-          <p className="text-4xl font-extrabold num md:text-5xl">{HEADLINE_FACT.value[language]}</p>
+          <p className="text-5xl font-extrabold tracking-tight num md:text-7xl">{HEADLINE_FACT.value[language]}</p>
           <p className="max-w-sm text-sm font-medium md:text-base">{HEADLINE_FACT.label[language]}</p>
           <SourceLink fact={HEADLINE_FACT} tone="onDark" />
         </div>
@@ -65,12 +83,15 @@ export function WhyItMatters() {
           <p className="max-w-prose text-base text-ink/80">{t("whyIntro")}</p>
         </div>
         {/* role="list": Safari drops list semantics when list-style is none. */}
-        <ul role="list" className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <ul role="list" className="grid gap-3 sm:grid-cols-2">
           {CAMEL_FACTS.map((fact) => (
-            <li key={fact.id} className="flex flex-col gap-1.5 border-t border-line pt-4">
-              <p className="text-2xl font-extrabold num text-ink md:text-3xl">{fact.value[language]}</p>
+            <li key={fact.id} className="flex flex-col gap-2 rounded-2xl bg-paper p-4 ring-1 ring-line">
+              <p className="text-3xl font-extrabold tracking-tight num text-dune lg:text-[2rem]">{fact.value[language]}</p>
+              {fact.visual && <FactPicture visual={fact.visual} />}
               <p className="text-sm">{fact.label[language]}</p>
-              <SourceLink fact={fact} />
+              <div className="mt-auto">
+                <SourceLink fact={fact} />
+              </div>
             </li>
           ))}
         </ul>
