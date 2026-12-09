@@ -29,4 +29,13 @@ describe("createTtlCache", () => {
     await cache.get();
     expect(load).toHaveBeenCalledTimes(2);
   });
+
+  it("still shares one load between concurrent callers when the window is zero", async () => {
+    const load = vi.fn(async () => "fresh");
+    const cache = createTtlCache(load, () => 0);
+    await Promise.all([cache.get(), cache.get(), cache.get()]);
+    expect(load).toHaveBeenCalledTimes(1);
+    await cache.get();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
 });

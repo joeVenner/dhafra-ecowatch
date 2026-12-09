@@ -300,6 +300,26 @@ body {
  * (both legs on one side together, like real camels), the body rises slightly twice per
  * stride. Transforms only. Still pose: centred in the band.
  */
+@keyframes ai-box-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ai-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(560%);
+  }
+}
+
 @keyframes caravan-cross {
   from {
     transform: translateX(-100%);
@@ -451,7 +471,28 @@ body {
     animation: camel-head-nod var(--stride) ease-in-out var(--phase, 0s) infinite;
   }
 
+  /* AI section: the AI's boxes appear one after the other, then a scan line sweeps the photo. */
+  .ai-box {
+    animation: ai-box-in 0.6s ease-out both;
+  }
+
+  .ai-scan::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 18%;
+    background: linear-gradient(to bottom, transparent, rgb(245 179 1 / 0.22), transparent);
+    animation: ai-scan 4.5s ease-in-out 1.6s infinite;
+    pointer-events: none;
+  }
+
   html[data-motion="paused"] :is(.hero-pan, .caravan-row, .camel-svg *) {
+    animation-play-state: paused;
+  }
+
+  /* Pseudo-elements cannot sit inside :is(), so the scan line needs its own rule. */
+  html[data-motion="paused"] .ai-scan::after {
     animation-play-state: paused;
   }
 }
