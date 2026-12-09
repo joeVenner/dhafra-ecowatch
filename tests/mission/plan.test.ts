@@ -127,6 +127,7 @@ describe("briefing facts and response", () => {
             { stop: 1, en: "first", ar: "أول" },
             { stop: 1, en: "again", ar: "مرة أخرى" },
             { stop: 9, en: "ghost", ar: "وهمي" },
+            { stop: 2, en: "Call 0501234567 or see www.example.com", ar: "اتصل" },
           ],
         },
       },

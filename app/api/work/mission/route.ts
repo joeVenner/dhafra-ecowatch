@@ -5,18 +5,41 @@ import { createSupabaseSpendLedger } from "@/lib/ai-spend/ledger";
 import { REVIEW_ROLES, WORKER_ROLES } from "@/lib/auth/roles";
 import { BRIEFING_MAX_INPUT_TOKENS, BRIEFING_MAX_OUTPUT_TOKENS, briefingFacts, toMissionResponse, missionResponseSchema, type BriefingStatus } from "@/lib/mission/briefing";
 import { MISSION_MAX_STOPS, planMission, type MissionSpot } from "@/lib/mission/plan";
-import { buildWorklist, WORKLIST_FETCH_LIMIT, type Coordinates, type SpotRow } from "@/lib/responders/worklist";
+import { buildWorklist, type Coordinates, type SpotRow } from "@/lib/responders/worklist";
 import { isValidLatLng } from "@/lib/rules/geo";
 import { getAiClient } from "@/lib/server/ai";
 import { requireCaller } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/config";
-import { readJsonBody, serverError } from "@/lib/server/http";
+import { apiError, readJsonBody, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 /** One budgeted text call with a 30 s timeout and one retry. */
 export const maxDuration = 75;
 
 const MAX_BODY_BYTES = 2048;
+/** Enough for a run within 30 km; a lower cap keeps each plan cheap for the database. */
+const MISSION_FETCH_LIMIT = 300;
+/** One plan per person per this window, checked before any database work (security audit 2026-12-09). */
+const PLAN_INTERVAL_MS = 5000;
+/** Per server instance only: a cheap first line; the AI budget and its per-person limits are the real cap. */
+const lastPlanAt = new Map<string, number>();
+
+function isTooSoon(userId: string, now: number): boolean {
+  const last = lastPlanAt.get(userId);
+  if (last !== undefined && now - last < PLAN_INTERVAL_MS) {
+    return true;
+  }
+  lastPlanAt.set(userId, now);
+  // Keep the map small: forget people who planned long ago.
+  if (lastPlanAt.size > 500) {
+    for (const [id, at] of lastPlanAt) {
+      if (now - at > PLAN_INTERVAL_MS) {
+        lastPlanAt.delete(id);
+      }
+    }
+  }
+  return false;
+}
 /** Spots a run can include: never pending review (already cleaned, waiting for a check). */
 const PLANNABLE_STATUSES = ["open", "claimed"] as const;
 /** Exact coordinates of spots and of the crew: never stored by a browser or shared cache. */
@@ -58,6 +81,9 @@ async function missionResponse(request: Request): Promise<Response> {
       return access.response;
     }
     const { caller } = access;
+    if (isTooSoon(caller.userId, Date.now())) {
+      return apiError("rate_limited");
+    }
     const body = await readJsonBody(request, bodySchema, MAX_BODY_BYTES);
     if (!body.ok) {
       return body.response;
@@ -70,7 +96,7 @@ async function missionResponse(request: Request): Promise<Response> {
       .select("id, status, waste_types, amount, animal_risk, priority_level, priority_score, priority_reasons, is_hazard, needs_review, report_count, first_reported_at, claimed_by, assigned_to")
       .in("status", [...PLANNABLE_STATUSES])
       .order("priority_score", { ascending: false })
-      .limit(WORKLIST_FETCH_LIMIT);
+      .limit(MISSION_FETCH_LIMIT);
     if (spotIds && spotIds.length > 0) {
       query = query.in("id", spotIds);
     }
@@ -78,7 +104,10 @@ async function missionResponse(request: Request): Promise<Response> {
     if (spotsError) {
       return serverError("mission spots", spotsError);
     }
-    const spotRows = (rows ?? []) as SpotRow[];
+    // Spots someone else holds are never planned: leave them out before the coordinates lookup.
+    const spotRows = ((rows ?? []) as SpotRow[]).filter(
+      (row) => row.status === "open" || row.claimed_by === caller.userId || row.assigned_to === caller.userId,
+    );
     const coordinates = new Map<string, Coordinates>();
     if (spotRows.length > 0) {
       const { data: details, error: detailsError } = await admin.rpc("worklist_details", { spot_ids: spotRows.map((row) => row.id) });
@@ -141,7 +170,13 @@ async function missionResponse(request: Request): Promise<Response> {
       unstable_rethrow(error);
       console.error("[api] mission briefing failed; returning the plan without it", error);
     }
-    return Response.json(missionResponseSchema.parse(toMissionResponse(plan, briefing, status)));
+    const checked = missionResponseSchema.safeParse(toMissionResponse(plan, briefing, status));
+    if (checked.success) {
+      return Response.json(checked.data);
+    }
+    // A briefing that does not fit is dropped rather than losing the plan.
+    console.error("[api] mission response failed validation; returning the plan alone", checked.error);
+    return Response.json(missionResponseSchema.parse(toMissionResponse(plan, null, "unavailable")));
   } catch (error) {
     unstable_rethrow(error);
     return serverError("POST /api/work/mission", error);

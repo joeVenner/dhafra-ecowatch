@@ -107,7 +107,8 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
     jsonSchema: Readonly<Record<string, unknown>>,
     zodSchema: S,
     messages: ChatMessages,
-    // Caps billed output (reasoning included), so a budget reservation is a true worst case.
+    // Budgeted calls cap billed output (reasoning included) and do not retry, so the budget
+    // reservation is a true worst case (security audit 2026-12-09).
     maxCompletionTokens?: number,
   ): Promise<AiResult<z.output<S>>> {
     const started = Date.now();
@@ -122,7 +123,7 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
           type: "json_schema",
           json_schema: { name: schemaName, strict: true, schema: { ...jsonSchema } },
         },
-      });
+      }, maxCompletionTokens ? { maxRetries: 0 } : undefined);
     } catch (error) {
       throw new AiError("provider_error", `AI request failed for ${schemaName}`, { cause: error });
     }

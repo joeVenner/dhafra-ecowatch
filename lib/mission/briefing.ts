@@ -34,6 +34,9 @@ export const BRIEFING_MAX_OUTPUT_TOKENS = 2000;
 
 const bilingualSchema = z.object({ en: z.string(), ar: z.string() });
 
+/** A note is about a stop, never a link or a number to call: those come only from people. */
+const LINK_OR_PHONE = /https?:|www\.|\d{3,}/i;
+
 export const BRIEFING_STATUSES = ["ready", "budget", "user_limit", "unavailable"] as const;
 
 export const missionResponseSchema = z.object({
@@ -80,7 +83,8 @@ export function toMissionResponse(
 ): MissionResponse {
   const notes = new Map<number, { en: string; ar: string }>();
   for (const note of briefing?.output.stop_notes ?? []) {
-    if (note.stop >= 1 && note.stop <= plan.stops.length && !notes.has(note.stop)) {
+    const isSafeText = !LINK_OR_PHONE.test(note.en) && !LINK_OR_PHONE.test(note.ar);
+    if (isSafeText && note.stop >= 1 && note.stop <= plan.stops.length && !notes.has(note.stop)) {
       notes.set(note.stop, { en: note.en, ar: note.ar });
     }
   }

@@ -191,7 +191,7 @@ export const missionBriefingSchema = z
     summary_en: z.string().min(1).max(MISSION_SUMMARY_MAX),
     summary_ar: z.string().min(1).max(MISSION_SUMMARY_MAX),
     stop_notes: z
-      .array(z.object({ stop: z.number().int().min(1), en: z.string().max(MISSION_NOTE_MAX), ar: z.string().max(MISSION_NOTE_MAX) }).strict())
+      .array(z.object({ stop: z.number().int().min(1), en: z.string().min(1).max(MISSION_NOTE_MAX), ar: z.string().min(1).max(MISSION_NOTE_MAX) }).strict())
       .max(12),
   })
   .strict();
