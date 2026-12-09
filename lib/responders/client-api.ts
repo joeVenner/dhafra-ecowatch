@@ -1,3 +1,4 @@
+import { askResponseSchema, type AskResponse } from "@/lib/ask/answer";
 import type { Patterns } from "@/lib/hotspots/patterns";
 import { patternsResponseSchema, preventionResponseSchema, type PreventionResponse } from "@/lib/hotspots/prevention";
 import { missionResponseSchema, type MissionResponse } from "@/lib/mission/briefing";
@@ -100,5 +101,18 @@ export function draftPrevention(token: string, key: string): Promise<PreventionR
       body: JSON.stringify({ key }),
     },
     preventionResponseSchema,
+  );
+}
+
+/** "Ask the data": a staff question answered by counts from the app (budgeted). */
+export function askTheData(token: string, question: string): Promise<AskResponse> {
+  return callApi(
+    "/api/work/ask",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    },
+    askResponseSchema,
   );
 }

@@ -1,6 +1,8 @@
 import OpenAI from "openai";
 import type { z } from "zod";
 import {
+  ASK_SYSTEM_PROMPT,
+  askUserText,
   MISSION_SYSTEM_PROMPT,
   missionUserText,
   PREVENTION_SYSTEM_PROMPT,
@@ -13,6 +15,9 @@ import {
   visionUserText,
 } from "./prompts";
 import {
+  ASK_JSON_SCHEMA,
+  askQuerySchema,
+  type AskQuery,
   MISSION_JSON_SCHEMA,
   missionBriefingSchema,
   type MissionBriefing,
@@ -64,6 +69,8 @@ export interface AiClient {
   extractVoiceSlots(input: { readonly transcript: string }): Promise<AiResult<VoiceSlots>>;
   /** factsJson: enums, counts and distances only (no free text from people, no coordinates). */
   writeMissionBriefing(input: { readonly factsJson: string; readonly maxOutputTokens: number }): Promise<AiResult<MissionBriefing>>;
+  /** Maps a staff question to a fixed query; the app computes the answer. */
+  parseAskQuestion(input: { readonly question: string; readonly maxOutputTokens: number }): Promise<AiResult<AskQuery>>;
   /** factsJson: counts, shares and enums for one hotspot only (no coordinates, ids or reporter text). */
   draftPrevention(input: { readonly factsJson: string; readonly maxOutputTokens: number }): Promise<AiResult<PreventionDraft>>;
 }
@@ -201,6 +208,19 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
         [
           { role: "system", content: MISSION_SYSTEM_PROMPT },
           { role: "user", content: missionUserText(factsJson) },
+        ],
+        maxOutputTokens,
+      ),
+
+    parseAskQuestion: ({ question, maxOutputTokens }) =>
+      structuredCall(
+        config.textModel,
+        "ask_query",
+        ASK_JSON_SCHEMA,
+        askQuerySchema,
+        [
+          { role: "system", content: ASK_SYSTEM_PROMPT },
+          { role: "user", content: askUserText(question) },
         ],
         maxOutputTokens,
       ),

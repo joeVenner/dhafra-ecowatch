@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { findPatterns, type Patterns } from "@/lib/hotspots/patterns";
+import { findPatterns, type PatternSpot, type Patterns } from "@/lib/hotspots/patterns";
 import { AMOUNTS, ANIMAL_RISKS, SPOT_STATUSES, WASTE_TYPES } from "@/lib/rules/types";
 import { getServerConfig } from "@/lib/server/config";
 import { createTtlCache, type TtlCache } from "@/lib/server/ttl-cache";
@@ -27,14 +27,19 @@ const rowSchema = z.object({
  * instance like the public totals: one 2000-row grouping per window however often staff ask
  * (security audit 2026-12-09). Malformed rows are skipped.
  */
-export function loadPatterns(admin: SupabaseClient): Promise<Patterns> {
-  cache ??= createTtlCache(() => readPatterns(admin), () => getServerConfig().publicCacheSeconds * 1000);
+export async function loadPatterns(admin: SupabaseClient): Promise<Patterns> {
+  return findPatterns(await loadPatternSpots(admin));
+}
+
+/** The rounded spots behind the patterns, also used by "Ask the data". Cached per instance. */
+export function loadPatternSpots(admin: SupabaseClient): Promise<readonly PatternSpot[]> {
+  cache ??= createTtlCache(() => readSpots(admin), () => getServerConfig().publicCacheSeconds * 1000);
   return cache.get();
 }
 
-let cache: TtlCache<Patterns> | null = null;
+let cache: TtlCache<readonly PatternSpot[]> | null = null;
 
-async function readPatterns(admin: SupabaseClient): Promise<Patterns> {
+async function readSpots(admin: SupabaseClient): Promise<readonly PatternSpot[]> {
   const { data, error } = await admin
     .from("public_spots")
     .select("lat, lng, status, waste_types, animal_risk, amount, report_count, first_reported_at, cleaned_at, is_demo")
@@ -63,5 +68,5 @@ async function readPatterns(admin: SupabaseClient): Promise<Patterns> {
       },
     ];
   });
-  return findPatterns(spots);
+  return spots;
 }

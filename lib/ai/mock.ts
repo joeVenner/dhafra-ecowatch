@@ -1,5 +1,5 @@
 import type { AiClient, AiResult } from "./client";
-import type { VerifyAnalysis, VisionAnalysis, VoiceSlots } from "./schemas";
+import type { AskQuery, VerifyAnalysis, VisionAnalysis, VoiceSlots } from "./schemas";
 
 /**
  * Deterministic stand-in for the AI provider, used when DEMO_MODE=true and in
@@ -60,6 +60,25 @@ export function createMockAiClient(): AiClient {
       return result(output);
     },
     transcribe: async () => result({ text: "There are bags near the camels.", language: "en" }),
+    // Keyword matching stands in for the model, so tests get a predictable query.
+    parseAskQuestion: async ({ question }) => {
+      const text = question.toLowerCase();
+      const intent: AskQuery["intent"] = /clean|نظف/.test(text)
+        ? "spots_cleaned"
+        : /open|waiting|مفتوح/.test(text)
+          ? "spots_open"
+          : /type|kind|waste|common|نوع|شيوع/.test(text)
+            ? "waste_mix"
+            : /\bdays?\b|أيام/.test(text)
+              ? "busiest_days"
+              : /hotspot|بؤر/.test(text)
+                ? "hotspots"
+                : /how many|كم/.test(text)
+                  ? "spots_reported"
+                  : "unsupported";
+      const periodDays = /week|أسبوع/.test(text) ? 7 : /month|شهر/.test(text) ? 30 : /today|اليوم/.test(text) ? 1 : null;
+      return result({ intent, period_days: periodDays, waste_type: /bag|كيس/.test(text) ? "plastic_bag" : null, animal_risk: null });
+    },
     draftPrevention: async () =>
       result({
         sign_en: "Sample sign (demo mode): please take your rubbish home. Plastic kills camels.",

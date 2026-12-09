@@ -7,13 +7,12 @@ import { HOTSPOT_MIN_SPOTS, type Hotspot, type Patterns } from "@/lib/hotspots/p
 import type { PreventionResponse } from "@/lib/hotspots/prevention";
 import { isolateLtr } from "@/lib/i18n/bidi";
 import { useI18n } from "@/lib/i18n/i18n-provider";
-import { WASTE_TYPE_LABELS, type MessageKey } from "@/lib/i18n/messages";
+import { WASTE_TYPE_LABELS, WEEKDAY_KEYS as WEEKDAYS, type MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
 import { draftPrevention, getHotspots } from "@/lib/responders/client-api";
 import { PageHeading } from "../page-heading";
 import { useStaff } from "../console-shell";
 
-const WEEKDAYS: readonly MessageKey[] = ["weekdaySun", "weekdayMon", "weekdayTue", "weekdayWed", "weekdayThu", "weekdayFri", "weekdaySat"];
 
 const DRAFT_FALLBACK: Readonly<Record<Exclude<PreventionResponse["status"], "ready">, MessageKey>> = {
   budget: "hotspotDraftBudget",

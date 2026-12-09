@@ -226,3 +226,34 @@ export const preventionDraftSchema = z
   .strict();
 export type PreventionDraft = z.infer<typeof preventionDraftSchema>;
 
+
+/**
+ * "Ask the data": the AI only turns a staff question into one of these fixed queries. The app
+ * counts the answer and writes every word shown; no number or sentence comes from the model.
+ */
+export const ASK_INTENTS = ["spots_reported", "spots_cleaned", "spots_open", "waste_mix", "busiest_days", "hotspots", "unsupported"] as const;
+export type AskIntent = (typeof ASK_INTENTS)[number];
+/** Longest period a question can cover, in days. */
+export const ASK_MAX_PERIOD_DAYS = 365;
+
+export const ASK_JSON_SCHEMA: JsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["intent", "period_days", "waste_type", "animal_risk"],
+  properties: {
+    intent: { type: "string", enum: [...ASK_INTENTS] },
+    period_days: { type: ["integer", "null"] },
+    waste_type: { anyOf: [{ type: "string", enum: [...WASTE_TYPES] }, { type: "null" }] },
+    animal_risk: { anyOf: [{ type: "string", enum: [...ANIMAL_RISKS] }, { type: "null" }] },
+  },
+};
+
+export const askQuerySchema = z
+  .object({
+    intent: z.enum(ASK_INTENTS),
+    period_days: z.number().int().min(1).max(ASK_MAX_PERIOD_DAYS).nullable(),
+    waste_type: z.enum(WASTE_TYPES).nullable(),
+    animal_risk: z.enum(ANIMAL_RISKS).nullable(),
+  })
+  .strict();
+export type AskQuery = z.infer<typeof askQuerySchema>;
