@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ASK_INTENTS, ASK_MAX_PERIOD_DAYS, type AskQuery } from "@/lib/ai/schemas";
 import { median } from "@/lib/insights/aggregate";
-import { findPatterns, type PatternSpot } from "@/lib/hotspots/patterns";
+import { findPatterns, groupNearby, HOTSPOT_MIN_SPOTS, type PatternSpot } from "@/lib/hotspots/patterns";
 import { ANIMAL_RISKS, WASTE_TYPES } from "@/lib/rules/types";
 
 /** Longest question accepted, in characters. */
@@ -36,6 +36,10 @@ export const askAnswerSchema = z.object({
   types: z.array(typeCountSchema),
   byWeekday: z.array(countSchema).length(7),
   hotspots: countSchema,
+  /** True when the spot read hit its row limit, so counts cover only the newest spots. */
+  isTruncated: z.boolean(),
+  /** How many spots the counts were taken from. */
+  basisSpots: countSchema,
 });
 export type AskAnswer = z.infer<typeof askAnswerSchema>;
 
@@ -44,7 +48,8 @@ export const askResponseSchema = z.object({ status: z.enum(ASK_STATUSES), answer
 export type AskResponse = z.infer<typeof askResponseSchema>;
 
 export function toQueryView(query: AskQuery): AskQueryView {
-  // "Still open" is about now, so a period would only confuse it.
+  // "Still open" is about now, and hotspots are grouped over all time, so a period would not
+  // match what is counted. An unsupported question is answered with nothing, so no filters.
   return {
     intent: query.intent,
     periodDays: query.intent === "spots_open" || query.intent === "hotspots" || query.intent === "unsupported" ? null : query.period_days,
@@ -57,18 +62,33 @@ function matchesFilters(spot: PatternSpot, query: AskQueryView): boolean {
   return (query.wasteType === null || spot.wasteTypes.includes(query.wasteType)) && (query.animalRisk === null || spot.animalRisk === query.animalRisk);
 }
 
+/** All time includes rows without the date (for example sample clean-ups); a period needs it. */
 function isWithin(iso: string | null, periodDays: number | null, now: number): boolean {
-  if (iso === null) {
-    return false;
+  if (periodDays === null) {
+    return true;
   }
-  return periodDays === null || now - Date.parse(iso) <= periodDays * DAY_MS;
+  return iso !== null && now - Date.parse(iso) <= periodDays * DAY_MS;
 }
 
-/** Answers a query from rounded spots. Pure: the same spots, query and time give the same answer. */
-export function answerQuery(spots: readonly PatternSpot[], query: AskQueryView, now: Date): AskAnswer {
+/**
+ * Answers a query from rounded spots. Pure: the same spots, query and time give the same answer.
+ * rowLimit: the most spots the caller reads; reaching it means older spots were left out.
+ */
+export function answerQuery(spots: readonly PatternSpot[], query: AskQueryView, now: Date, rowLimit: number): AskAnswer {
   const at = now.getTime();
   const filtered = spots.filter((spot) => matchesFilters(spot, query));
-  const empty: AskAnswer = { query, count: 0, samples: 0, medianDaysToClean: null, oldestOpenDays: null, types: [], byWeekday: [0, 0, 0, 0, 0, 0, 0], hotspots: 0 };
+  const empty: AskAnswer = {
+    query,
+    count: 0,
+    samples: 0,
+    medianDaysToClean: null,
+    oldestOpenDays: null,
+    types: [],
+    byWeekday: [0, 0, 0, 0, 0, 0, 0],
+    hotspots: 0,
+    isTruncated: spots.length >= rowLimit,
+    basisSpots: spots.length,
+  };
   const counted = (group: readonly PatternSpot[]) => ({ count: group.length, samples: group.filter((spot) => spot.isSample).length });
 
   switch (query.intent) {
@@ -78,14 +98,14 @@ export function answerQuery(spots: readonly PatternSpot[], query: AskQueryView, 
       return { ...empty, ...counted(filtered.filter((spot) => isWithin(spot.firstReportedAt, query.periodDays, at))) };
     case "spots_cleaned": {
       const cleaned = filtered.filter((spot) => spot.status === "cleaned" && isWithin(spot.cleanedAt, query.periodDays, at));
-      const days = cleaned.map((spot) => Math.max(0, (Date.parse(spot.cleanedAt ?? "") - Date.parse(spot.firstReportedAt)) / DAY_MS));
+      const days = cleaned.flatMap((spot) => (spot.cleanedAt === null ? [] : [Math.max(0, (Date.parse(spot.cleanedAt) - Date.parse(spot.firstReportedAt)) / DAY_MS)]));
       const middle = median(days);
       return { ...empty, ...counted(cleaned), medianDaysToClean: middle === null ? null : Math.round(middle * 10) / 10 };
     }
     case "spots_open": {
       const open = filtered.filter((spot) => spot.status !== "cleaned");
-      const oldest = open.reduce<number | null>((max, spot) => Math.max(max ?? 0, Math.floor((at - Date.parse(spot.firstReportedAt)) / DAY_MS)), null);
-      return { ...empty, ...counted(open), oldestOpenDays: oldest };
+      const ages = open.map((spot) => Math.floor((at - Date.parse(spot.firstReportedAt)) / DAY_MS));
+      return { ...empty, ...counted(open), oldestOpenDays: ages.length === 0 ? null : Math.max(...ages) };
     }
     case "waste_mix":
     case "busiest_days": {
@@ -94,8 +114,9 @@ export function answerQuery(spots: readonly PatternSpot[], query: AskQueryView, 
       return { ...empty, ...counted(inPeriod), types: patterns.types.slice(0, 6), byWeekday: [...patterns.byWeekday] };
     }
     case "hotspots": {
-      const patterns = findPatterns(filtered);
-      return { ...empty, ...counted(filtered), hotspots: patterns.hotspots.length };
+      // Every qualifying group, not the page's top 10; samples counted among their members.
+      const groups = groupNearby(filtered).filter((group) => group.length >= HOTSPOT_MIN_SPOTS);
+      return { ...empty, ...counted(groups.flat()), hotspots: groups.length };
     }
   }
 }

@@ -12,7 +12,7 @@ import {
   type AskResponse,
 } from "@/lib/ask/answer";
 import { WORKER_ROLES } from "@/lib/auth/roles";
-import { loadPatternSpots } from "@/lib/hotspots/load";
+import { loadPatternSpots, PATTERN_ROW_LIMIT } from "@/lib/hotspots/load";
 import { getAiClient } from "@/lib/server/ai";
 import { requireCaller } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/config";
@@ -57,6 +57,8 @@ async function askResponse(request: Request): Promise<Response> {
     }
 
     const admin = getAdminClient();
+    // Read (cached) before spending, so a database failure never costs a question.
+    const spots = await loadPatternSpots(admin);
     let result: AskResponse = { status: "unavailable", answer: null, model: null };
     try {
       const config = getServerConfig();
@@ -80,8 +82,11 @@ async function askResponse(request: Request): Promise<Response> {
       if (!outcome.ok) {
         result = { status: outcome.reason, answer: null, model: null };
       } else {
-        const spots = await loadPatternSpots(admin);
-        result = { status: "ready", answer: answerQuery(spots, toQueryView(outcome.result.output), new Date()), model: outcome.result.meta.model };
+        result = {
+          status: "ready",
+          answer: answerQuery(spots, toQueryView(outcome.result.output), new Date(), PATTERN_ROW_LIMIT),
+          model: outcome.result.meta.model,
+        };
       }
     } catch (error) {
       unstable_rethrow(error);
