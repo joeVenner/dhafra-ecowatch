@@ -35,8 +35,8 @@ test.beforeAll(async () => {
 test("the sign-in page offers a test login for every staff role, and each one works", async ({ browser }) => {
   const landings: readonly { readonly name: string; readonly url: RegExp; readonly menuItems: number }[] = [
     { name: "Try as Worker", url: /\/console\/work$/, menuItems: 3 },
-    { name: "Try as Worker admin", url: /\/console$/, menuItems: 7 },
-    { name: "Try as Admin", url: /\/console$/, menuItems: 9 },
+    { name: "Try as Worker admin", url: /\/console$/, menuItems: 6 },
+    { name: "Try as Admin", url: /\/console$/, menuItems: 8 },
   ];
   for (const [index, landing] of landings.entries()) {
     const { context, page } = await newPerson(browser);
@@ -81,4 +81,9 @@ test("the shared test admin cannot add accounts, change a real account, or read 
   expect(list.accounts.find((account) => account.id === owner.userId)?.email).toMatch(/^e\*\*\*@example\.test$/);
   const real = (await (await request.get("/api/admin/accounts", { headers: bearer(owner.token) })).json()) as { accounts: { id: string; email: string | null }[] };
   expect(real.accounts.find((account) => account.id === owner.userId)?.email).toBe(owner.email);
+
+  // The same on the Assign page's team list: a real worker's email is masked for the test admin.
+  const realWorker = await createStaff("responder");
+  const team = (await (await request.get("/api/supervise", { headers: bearer(token) })).json()) as { team: { id: string; email: string | null }[] };
+  expect(team.team.find((member) => member.id === realWorker.userId)?.email).toMatch(/^e\*\*\*@example\.test$/);
 });
