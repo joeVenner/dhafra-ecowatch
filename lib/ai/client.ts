@@ -1,6 +1,8 @@
 import OpenAI from "openai";
 import type { z } from "zod";
 import {
+  MISSION_SYSTEM_PROMPT,
+  missionUserText,
   VERIFY_SYSTEM_PROMPT,
   VISION_SYSTEM_PROMPT,
   VOICE_SLOTS_SYSTEM_PROMPT,
@@ -9,6 +11,9 @@ import {
   visionUserText,
 } from "./prompts";
 import {
+  MISSION_JSON_SCHEMA,
+  missionBriefingSchema,
+  type MissionBriefing,
   VERIFY_JSON_SCHEMA,
   VISION_JSON_SCHEMA,
   VOICE_SLOTS_JSON_SCHEMA,
@@ -52,6 +57,8 @@ export interface AiClient {
   }): Promise<AiResult<VerifyAnalysis>>;
   transcribe(input: { readonly audio: Uint8Array; readonly mimeType: string }): Promise<AiResult<Transcription>>;
   extractVoiceSlots(input: { readonly transcript: string }): Promise<AiResult<VoiceSlots>>;
+  /** factsJson: enums, counts and distances only (no free text from people, no coordinates). */
+  writeMissionBriefing(input: { readonly factsJson: string; readonly maxOutputTokens: number }): Promise<AiResult<MissionBriefing>>;
 }
 
 export type AiErrorCode = "not_configured" | "provider_error" | "invalid_output" | "refused";
@@ -100,6 +107,8 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
     jsonSchema: Readonly<Record<string, unknown>>,
     zodSchema: S,
     messages: ChatMessages,
+    // Caps billed output (reasoning included), so a budget reservation is a true worst case.
+    maxCompletionTokens?: number,
   ): Promise<AiResult<z.output<S>>> {
     const started = Date.now();
     let completion: OpenAI.Chat.Completions.ChatCompletion;
@@ -108,6 +117,7 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
         model,
         messages,
         ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
+        ...(maxCompletionTokens ? { max_completion_tokens: maxCompletionTokens } : {}),
         response_format: {
           type: "json_schema",
           json_schema: { name: schemaName, strict: true, schema: { ...jsonSchema } },
@@ -173,6 +183,19 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
         { role: "system", content: VOICE_SLOTS_SYSTEM_PROMPT },
         { role: "user", content: voiceSlotsUserText(transcript) },
       ]),
+
+    writeMissionBriefing: ({ factsJson, maxOutputTokens }) =>
+      structuredCall(
+        config.textModel,
+        "mission_briefing",
+        MISSION_JSON_SCHEMA,
+        missionBriefingSchema,
+        [
+          { role: "system", content: MISSION_SYSTEM_PROMPT },
+          { role: "user", content: missionUserText(factsJson) },
+        ],
+        maxOutputTokens,
+      ),
 
     transcribe: async ({ audio, mimeType }) => {
       const started = Date.now();

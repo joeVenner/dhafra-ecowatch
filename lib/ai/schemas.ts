@@ -163,3 +163,37 @@ export const voiceSlotsSchema = z
   })
   .strict();
 export type VoiceSlots = z.infer<typeof voiceSlotsSchema>;
+
+/** Crew mission briefing: short text around a plan the app already made. */
+export const MISSION_NOTE_MAX = 200;
+export const MISSION_SUMMARY_MAX = 500;
+export const MISSION_JSON_SCHEMA: JsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary_en", "summary_ar", "stop_notes"],
+  properties: {
+    summary_en: { type: "string" },
+    summary_ar: { type: "string" },
+    stop_notes: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["stop", "en", "ar"],
+        properties: { stop: { type: "integer" }, en: { type: "string" }, ar: { type: "string" } },
+      },
+    },
+  },
+};
+
+export const missionBriefingSchema = z
+  .object({
+    summary_en: z.string().min(1).max(MISSION_SUMMARY_MAX),
+    summary_ar: z.string().min(1).max(MISSION_SUMMARY_MAX),
+    stop_notes: z
+      .array(z.object({ stop: z.number().int().min(1), en: z.string().max(MISSION_NOTE_MAX), ar: z.string().max(MISSION_NOTE_MAX) }).strict())
+      .max(12),
+  })
+  .strict();
+export type MissionBriefing = z.infer<typeof missionBriefingSchema>;
+

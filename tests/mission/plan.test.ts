@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HAZARD_STEPS } from "@/lib/content/mission-safety";
+import { briefingFacts, missionResponseSchema, toMissionResponse } from "@/lib/mission/briefing";
 import { MAPS_STOPS_PER_LINK, MISSION_MAX_STOPS, mapsLinks, planMission, type MissionSpot } from "@/lib/mission/plan";
 
 const START = { lat: 23.0, lng: 53.7 };
@@ -55,7 +56,9 @@ describe("planMission", () => {
 
   it("adds kit for the waste found and the fixed hazard steps only when needed", () => {
     const calm = planMission([spot("a", { wasteTypes: ["glass", "rope_or_net"] })], START);
-    expect(calm.kit.map((item) => item.en).join(" ")).toMatch(/cut-resistant.*rope|rope.*cut-resistant/s);
+    const kitText = calm.kit.map((item) => item.en).join(" ");
+    expect(kitText).toContain("cut-resistant");
+    expect(kitText).toContain("rope");
     expect(calm.hasHazard).toBe(false);
     expect(calm.safetySteps).not.toContain(HAZARD_STEPS[0]);
     const risky = planMission([spot("a", { isHazard: true })], START);
@@ -90,5 +93,39 @@ describe("mapsLinks", () => {
     const second = new URL(links[1]).searchParams;
     expect(second.get("origin")).toBe("23.030000,53.700000");
     expect(second.get("waypoints")?.split("|")).toHaveLength(1);
+  });
+});
+
+describe("briefing facts and response", () => {
+  it("tells the AI no coordinates, ids or free text", () => {
+    const plan = planMission([spot("secret-id", { lat: 23.123456, lng: 53.654321 })], START);
+    const facts = briefingFacts(plan);
+    expect(facts).not.toContain("secret-id");
+    expect(facts).not.toContain("23.12");
+    expect(facts).not.toContain("53.65");
+    expect(JSON.parse(facts).stops[0]).toMatchObject({ stop: 1, priority: "medium", amount: "small", bags: 1 });
+  });
+
+  it("drops AI notes for stops that do not exist and keeps one per stop", () => {
+    const plan = planMission([spot("a"), spot("b", { lat: 23.01 })], START);
+    const response = toMissionResponse(
+      plan,
+      {
+        model: "m",
+        output: {
+          summary_en: "Two stops.",
+          summary_ar: "موقعان.",
+          stop_notes: [
+            { stop: 1, en: "first", ar: "أول" },
+            { stop: 1, en: "again", ar: "مرة أخرى" },
+            { stop: 9, en: "ghost", ar: "وهمي" },
+          ],
+        },
+      },
+      "ready",
+    );
+    expect(response.stops.map((stop) => stop.note?.en ?? null)).toEqual(["first", null]);
+    expect(missionResponseSchema.parse(response)).toEqual(response);
+    expect(toMissionResponse(plan, null, "budget").briefing).toBeNull();
   });
 });
