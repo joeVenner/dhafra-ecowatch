@@ -55,16 +55,17 @@ function FactPicture({ visual }: { readonly visual: FactVisual }) {
  */
 export function WhyItMatters() {
   const { t, language } = useI18n();
+  // The picture stretches to the height of the facts beside it, so both columns start and end together.
   return (
-    <section aria-labelledby="why-heading" className="grid gap-8 md:grid-cols-[1fr_1.05fr] md:items-center md:gap-12">
-      <div className="relative overflow-hidden rounded-3xl shadow-lift">
+    <section aria-labelledby="why-heading" className="grid gap-8 md:grid-cols-[1fr_1.05fr] md:items-stretch md:gap-12">
+      <div className="relative min-h-72 overflow-hidden rounded-3xl shadow-lift sm:min-h-80">
         <Image
           src="/illustrations/facts-camel.webp"
           width={1200}
           height={800}
           alt={t("factsImageAlt")}
           sizes="(min-width: 768px) 45vw, 100vw"
-          className="h-72 w-full object-cover sm:h-80 md:h-[30rem]"
+          className="absolute inset-0 h-full w-full object-cover"
         />
         {/* The headline figure sits on the art; the darker scrim keeps it readable over the pale bag (RTL). */}
         <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-t from-ink/90 via-ink/70 to-transparent p-5 pt-20 text-sand">
