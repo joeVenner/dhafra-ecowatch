@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isUsableDraft, preventionFacts } from "@/lib/hotspots/prevention";
 import { findPatterns, groupNearby, HOTSPOT_MIN_SPOTS, type PatternSpot } from "@/lib/hotspots/patterns";
 
 // 2026-12-12 is a Saturday, 2026-12-09 a Wednesday (UAE time).
@@ -55,5 +56,22 @@ describe("findPatterns", () => {
 
   it("handles no spots", () => {
     expect(findPatterns([])).toEqual({ spots: 0, samples: 0, hotspots: [], byWeekday: [0, 0, 0, 0, 0, 0, 0], types: [] });
+  });
+});
+
+describe("prevention facts and drafts", () => {
+  it("tells the AI counts and types only, never where", () => {
+    const [hotspot] = findPatterns(Array.from({ length: 5 }, (_, index) => spot(23.123 + index / 1000))).hotspots;
+    const facts = preventionFacts(hotspot);
+    expect(facts).not.toContain("23.12");
+    expect(facts).not.toContain("53.7");
+    expect(JSON.parse(facts)).toMatchObject({ spots_so_far: 5, top_waste_types: [{ type: "plastic_bag", count: 5 }] });
+  });
+
+  it("refuses drafts that carry a link or a phone number", () => {
+    const draft = { sign_en: "Take it home", sign_ar: "خذها معك", post_en: "Thanks", post_ar: "شكراً", why_en: "5 spots", why_ar: "5 مواقع" };
+    expect(isUsableDraft(draft)).toBe(true);
+    expect(isUsableDraft({ ...draft, post_en: "Report at www.example.com" })).toBe(false);
+    expect(isUsableDraft({ ...draft, sign_ar: "اتصل 800 1234" })).toBe(false);
   });
 });
