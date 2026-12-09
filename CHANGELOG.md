@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- "How our AI is doing" (`/ai`): live totals from real reports only, including suggestions accepted without change, what people kept, removed or added per waste type, repeated corrections, how sure the AI was and clean-up checks people agreed with. A rate appears only from 10 real cases, with its count.
+- Landing page "AI at work": what the AI does at each step, one real answer from the production model on an example photo with its boxes, and live totals.
+
 ## [0.3.0] - 2026-12-09
 
 Tagged `field-test-3`.

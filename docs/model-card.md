@@ -59,8 +59,13 @@ one retry, and every response is validated again with Zod. The app never parses 
   source and lighting, before/after accuracy, latency, cost, and label agreement. **No results
   yet:** the labelled set is being built from field-test photos and a licensed public dataset.
   Results will be added here, with headline numbers from real photos only.
-- **Live use:** every reporter confirmation and correction is stored (`label_events`), so the
-  share of AI suggestions accepted unchanged can be reported after the field test.
+- **Live use:** every reporter confirmation and correction is stored (`label_events`). The public
+  page `/ai` shows live totals from real reports only (sample data and the demo mock are
+  excluded in the query): photos analysed and typical answer time, suggestions accepted without
+  change, kept/removed/added per waste type, repeated corrections, confidence, and clean-up
+  checks people agreed with. A rate appears only from 10 real cases, always with its count.
+  "Accepted without change" leans towards agreement because reporters see the suggestion
+  first; it measures usefulness, not accuracy. Accuracy comes from the offline evaluation.
 
 ## Known and likely failure modes
 
