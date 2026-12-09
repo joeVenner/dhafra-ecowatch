@@ -63,7 +63,13 @@ export function InsightsScreen({ lead }: { readonly lead?: ReactNode } = {}) {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <h1 className="text-3xl font-extrabold">{t("insightsTitle")}</h1>
       <p className="text-base">
-        {t("insightsIntro")} {state.kind === "ready" && <SampleNote count={state.insights.totals.sampleSpots} />}
+        {t("insightsIntro")}
+        {state.kind === "ready" && (
+          <>
+            {" "}
+            <SampleNote count={state.insights.totals.sampleSpots} />
+          </>
+        )}
       </p>
       {lead}
 

@@ -602,7 +602,7 @@ const en = {
   consoleHeadline: "Across Al Dhafra",
   sampleDataLabel: "About sample data",
   sampleSpotInfo: "This spot is sample data generated for the demo, not a real report.",
-  sampleDataNote: "Includes {count} sample spots generated for the demo. Downloads mark them is_sample = yes.",
+  sampleDataNote: "Includes {count} sample spots generated for the demo. Downloads mark them {flag}.",
 } as const;
 
 type Messages = { readonly [K in keyof typeof en]: string };
@@ -1195,7 +1195,7 @@ const ar: Messages = {
   consoleHeadline: "في أنحاء الظفرة",
   sampleDataLabel: "عن البيانات التجريبية",
   sampleSpotInfo: "هذا الموقع من بيانات تجريبية أُنشئت للعرض، وليس بلاغاً حقيقياً.",
-  sampleDataNote: "المواقع التجريبية المنشأة للعرض: {count}. تُعلَّم في التنزيلات بـ is_sample = yes.",
+  sampleDataNote: "تشمل الأرقام مواقع تجريبية أُنشئت للعرض، عددها: {count}. تُعلَّم في التنزيلات بـ {flag}.",
 };
 
 export type MessageKey = keyof typeof en;
