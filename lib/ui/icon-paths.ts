@@ -38,6 +38,7 @@ export type IconName =
   | "eyeoff"
   | "pause"
   | "play"
+  | "search"
   | "up"
   | "down"
   | "minus"
@@ -72,6 +73,7 @@ export const ICON_PATHS: Readonly<Record<IconName, string>> = {
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5v.01",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   release: "M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5M12 8v.01",
   mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3",
   stop: "M7 7h10v10H7z",

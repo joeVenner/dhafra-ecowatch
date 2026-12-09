@@ -81,8 +81,8 @@ function AccountRow({
   const initial = (account.nickname ?? account.email ?? "?").trim().charAt(0).toUpperCase() || "?";
 
   return (
-    <li className={`card flex flex-col gap-3 p-3 ${account.isDisabled ? "bg-sand-deep/40" : ""}`} aria-labelledby={headingId}>
-      <div className="flex items-start gap-3">
+    <li className={`flex flex-col gap-3 px-4 py-3 lg:flex-row lg:flex-wrap lg:items-center ${account.isDisabled ? "bg-sand-deep/40" : ""}`} aria-labelledby={headingId}>
+      <div className="flex min-w-0 items-start gap-3 lg:flex-1 lg:items-center">
         <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-extrabold ${account.isDisabled ? "bg-line text-muted" : "bg-ink text-sand"}`}>
           {initial}
         </span>
@@ -104,7 +104,7 @@ function AccountRow({
               : t("neverSignedIn")}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+        <div className="flex shrink-0 flex-wrap justify-end gap-1.5 lg:w-52">
           <span className="chip bg-ink/[0.08] text-ink">{t(ROLE_LABEL_KEYS[account.role])}</span>
           {/* Status is written out, never shown by colour alone. */}
           <span className={`chip ${account.isDisabled ? "bg-danger text-white" : "bg-leaf text-white"}`}>
@@ -113,7 +113,7 @@ function AccountRow({
         </div>
       </div>
       {!isSelf && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 lg:border-0 lg:pt-0">
           {/* Label beside, not around, the select: a wrapping label folds every option into its name. */}
           <label htmlFor={roleSelectId} className="text-sm font-semibold">
             {t("roleLabel")}
@@ -149,10 +149,10 @@ function AccountRow({
       )}
       {/* Live regions stay in the page (never display:none) so screen readers announce changes;
           they take no space while empty. */}
-      <p role="status" className={statusText ? "text-sm font-semibold" : "sr-only"}>
+      <p role="status" className={statusText ? "text-sm font-semibold lg:basis-full" : "sr-only"}>
         {statusText}
       </p>
-      <p role="alert" className={errorText ? "text-sm font-semibold text-danger" : "sr-only"}>
+      <p role="alert" className={errorText ? "text-sm font-semibold text-danger lg:basis-full" : "sr-only"}>
         {errorText}
       </p>
     </li>
@@ -180,7 +180,7 @@ export function AccountsList({
   return (
     <section aria-labelledby="accounts-heading" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="accounts-heading" className="text-xl font-bold">
+        <h2 id="accounts-heading" className="text-lg font-bold">
           {t("accountsTitle")}
         </h2>
         {/* Announced politely as the search or filter narrows the list. */}
@@ -191,7 +191,7 @@ export function AccountsList({
       {accounts.length === 0 ? (
         <p className="rounded-xl bg-paper p-4 text-sm ring-1 ring-line">{emptyText}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="card flex flex-col divide-y divide-line overflow-hidden p-0">
           {accounts.map((account) => (
             // Keyed by id only: a row keeps its feedback and focus across a refresh.
             <AccountRow key={account.id} account={account} isSelf={self !== null && account.email?.toLowerCase() === self} token={token} onChanged={onChanged} />
