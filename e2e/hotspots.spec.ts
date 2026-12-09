@@ -1,0 +1,65 @@
+import { expect, test } from "@playwright/test";
+import { adminClient, bearer, createStaff } from "./helpers";
+
+interface HotspotBody {
+  readonly spots: number;
+  readonly hotspots: readonly { readonly key: string; readonly spots: number }[];
+}
+
+test.afterAll(async () => {
+  await adminClient().from("ai_spend_events").delete().eq("tool", "hotspots");
+});
+
+/** Patterns so far for supervisors: counted from rounded locations, AI drafts on the budget. */
+test("supervisors see hotspots and get bilingual prevention drafts; workers do not", async ({ request }) => {
+  const worker = await createStaff("responder");
+  expect((await request.get("/api/supervise/hotspots", { headers: bearer(worker.token) })).status()).toBe(403);
+  expect((await request.get("/api/supervise/hotspots")).status()).toBe(401);
+
+  // Five sample spots within a few hundred metres, far from every other test spot.
+  const db = adminClient();
+  const ids: string[] = [];
+  for (let index = 0; index < 5; index += 1) {
+    const { data, error } = await db
+      .from("spots")
+      .insert({
+        location: `SRID=4326;POINT(53.9 ${(23.2 + index * 0.002).toFixed(4)})`,
+        waste_types: ["plastic_bag"],
+        amount: "small",
+        animal_risk: "high",
+        priority_level: "high",
+        priority_score: 70,
+        is_demo: true,
+      })
+      .select("id")
+      .single();
+    expect(error).toBeNull();
+    ids.push((data as { id: string }).id);
+  }
+
+  const supervisor = await createStaff("supervisor");
+  const response = await request.get("/api/supervise/hotspots", { headers: bearer(supervisor.token) });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  const body = (await response.json()) as HotspotBody;
+  const hotspot = body.hotspots.find((candidate) => candidate.key.startsWith("23.20"));
+  expect(hotspot?.spots).toBe(5);
+  const text = JSON.stringify(body);
+  for (const id of ids) {
+    expect(text).not.toContain(id);
+  }
+
+  const draft = await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: hotspot?.key } });
+  expect(draft.status()).toBe(200);
+  const drafted = await draft.json();
+  expect(drafted.status).toBe("ready");
+  expect(drafted.draft.sign.en).toContain("camels");
+  expect(drafted.draft.sign.ar.length).toBeGreaterThan(0);
+
+  // Unknown places and extra fields are refused.
+  await new Promise((resolve) => setTimeout(resolve, 5100));
+  expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "1.000,1.000" } })).status()).toBe(404);
+  expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "x", note: "hi" } })).status()).toBe(400);
+
+  await db.from("spots").delete().in("id", ids);
+});
