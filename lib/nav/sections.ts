@@ -1,4 +1,4 @@
-import { ADMIN_ROLES, REVIEW_ROLES, WORKER_ROLES, type Role } from "@/lib/auth/roles";
+import { ADMIN_ROLES, CLEANER_ROLES, REVIEW_ROLES, WORKER_ROLES, type Role } from "@/lib/auth/roles";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { IconName } from "@/components/nav/icons";
 
@@ -25,7 +25,7 @@ interface ConsoleSection extends NavItem {
 /** Every staff console section and who may open it. The API routes behind each one check again. */
 const CONSOLE_SECTIONS: readonly ConsoleSection[] = [
   { href: "/console", label: "consoleOverview", icon: "grid", roles: WORKER_ROLES },
-  { href: "/console/work", label: "consoleWork", icon: "broom", roles: WORKER_ROLES },
+  { href: "/console/work", label: "consoleWork", icon: "broom", roles: CLEANER_ROLES },
   { href: "/console/review", label: "consoleReview", icon: "inbox", roles: REVIEW_ROLES },
   { href: "/console/assign", label: "consoleAssign", icon: "pin", roles: REVIEW_ROLES },
   { href: "/console/team", label: "consoleTeam", icon: "users", roles: REVIEW_ROLES },

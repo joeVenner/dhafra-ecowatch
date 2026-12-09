@@ -18,6 +18,13 @@ import { useStaff } from "../console-shell";
 import { PageHeading } from "../page-heading";
 import { useLoaded } from "../use-loaded";
 
+const MAIN_JOB: Readonly<Record<Role, { readonly href: string; readonly label: MessageKey; readonly icon: IconName }>> = {
+  reporter: { href: "/console", label: "consoleOverview", icon: "grid" },
+  responder: { href: "/console/work", label: "consoleWork", icon: "broom" },
+  supervisor: { href: "/console/team", label: "consoleTeam", icon: "users" },
+  admin: { href: "/console/activity", label: "consoleActivity", icon: "clock" },
+};
+
 const HOURS_PER_DAY = 24;
 
 interface ActionCard {
@@ -53,6 +60,7 @@ export function OverviewSection() {
   const superviseLoad = useReviewerCounts(me.role, token);
   const overviewLoad = useAdminOverview(me.role, token);
   const supervise = superviseLoad.data;
+  const mainJob = MAIN_JOB[me.role];
   const overview = overviewLoad.data;
 
   const locale = language === "ar" ? "ar-AE" : "en-AE";
@@ -124,12 +132,13 @@ export function OverviewSection() {
             </li>
           ))}
           <li>
+            {/* The main job of each role: workers clean, worker admins watch their team, admins watch everything. */}
             <Link
-              href="/console/work"
+              href={mainJob.href}
               className="flex min-h-20 items-center gap-3 rounded-2xl bg-ink p-4 font-semibold text-sand shadow-soft transition-colors hover:bg-ink-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
-              <Icon name="broom" className="h-7 w-7 shrink-0" />
-              <span className="flex-1">{t("consoleWork")}</span>
+              <Icon name={mainJob.icon} className="h-7 w-7 shrink-0" />
+              <span className="flex-1">{t(mainJob.label)}</span>
               <Icon name="chevron" className="h-4 w-4" />
             </Link>
           </li>

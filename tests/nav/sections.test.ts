@@ -8,13 +8,14 @@ describe("console sections", () => {
     expect(hrefs("responder")).toEqual(["/console", "/console/work", "/console/analytics"]);
   });
 
-  it("adds review, assign and team for worker admins, not accounts or activity", () => {
-    expect(hrefs("supervisor")).toEqual(["/console", "/console/work", "/console/review", "/console/assign", "/console/team", "/console/hotspots", "/console/analytics"]);
+  it("gives worker admins review, assign and team but no clean-up list, and not accounts or activity", () => {
+    expect(hrefs("supervisor")).toEqual(["/console", "/console/review", "/console/assign", "/console/team", "/console/hotspots", "/console/analytics"]);
   });
 
-  it("shows admins every section", () => {
-    expect(hrefs("admin")).toHaveLength(9);
+  it("shows admins every section except the clean-up list", () => {
+    expect(hrefs("admin")).toHaveLength(8);
     expect(hrefs("admin")).toContain("/console/accounts");
+    expect(hrefs("admin")).not.toContain("/console/work");
   });
 
   it("shows reporters nothing", () => {

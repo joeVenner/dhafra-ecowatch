@@ -18,7 +18,8 @@ test("staff sign in to their own panel and sign out", async ({ browser }) => {
   await expect(adminPerson.page).toHaveURL(/\/console$/);
   await expect(adminPerson.page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
   const adminMenu = adminPerson.page.getByRole("navigation", { name: "Console menu" });
-  await expect(adminMenu.getByRole("link")).toHaveCount(9);
+  await expect(adminMenu.getByRole("link")).toHaveCount(8);
+  await expect(adminMenu.getByRole("link", { name: "My work" })).toHaveCount(0);
   await expect(adminMenu.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
 
   // Signing out returns home and the header offers staff sign-in again.
