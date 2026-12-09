@@ -38,4 +38,6 @@ test("roles are enforced on the server and disabled accounts are refused", async
     expect(await response.json()).toMatchObject({ error: "forbidden", detail: "account_disabled" });
   }
   expect((await claim(worker.token, "claim")).status()).toBe(403);
+  const mission = await request.post("/api/work/mission", { headers: bearer(worker.token), data: {} });
+  expect(mission.status()).toBe(403);
 });
