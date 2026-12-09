@@ -72,7 +72,8 @@ This is a pilot that runs until the end of the hackathon (19 December 2026).
 - Voice recordings without the "keep my voice" opt-in are never stored.
 - The AI budget ledger (`ai_spend_events`) stores, per call of the newer AI tools, the staff
   account id, the tool name, the cost and the time: no prompt, answer or location. It exists to
-  cap spending and per-person use; the account link is removed if the account is deleted.
+  cap spending and per-person use; the account link is removed if the account is deleted, and
+  the ledger is deleted with the other pilot data after the pilot.
 - Your choice "use my photo to improve the AI" is stored per report. Only reports with this
   choice may be used to train or fine-tune a model (none has been trained). All confirmed
   labels may be used in aggregate to measure accuracy.
