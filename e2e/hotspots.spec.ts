@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { adminClient, bearer, createStaff } from "./helpers";
+import { adminClient, bearer, createStaff, newPerson } from "./helpers";
 
 interface HotspotBody {
   readonly spots: number;
@@ -11,7 +11,7 @@ test.afterAll(async () => {
 });
 
 /** Patterns so far for supervisors: counted from rounded locations, AI drafts on the budget. */
-test("supervisors see hotspots and get bilingual prevention drafts; workers do not", async ({ request }) => {
+test("supervisors see hotspots and get bilingual prevention drafts; workers do not", async ({ browser, request }) => {
   const worker = await createStaff("responder");
   expect((await request.get("/api/supervise/hotspots", { headers: bearer(worker.token) })).status()).toBe(403);
   expect((await request.get("/api/supervise/hotspots")).status()).toBe(401);
@@ -61,6 +61,22 @@ test("supervisors see hotspots and get bilingual prevention drafts; workers do n
   expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "1.000,1.000" } })).status()).toBe(404);
   expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "x", note: "hi" } })).status()).toBe(400);
   expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "not-a-key" } })).status()).toBe(400);
+
+  // Sample spots are disclosed by an (i) beside the totals: hover or focus shows the note.
+  const visitor = await newPerson(browser);
+  await visitor.page.goto("/insights");
+  const info = visitor.page.getByRole("button", { name: "About sample data" });
+  await expect(info).toHaveAccessibleDescription(/sample spots generated for the demo/);
+  const tip = visitor.page.getByRole("tooltip");
+  await expect(tip).toBeHidden();
+  await info.hover();
+  await expect(tip).toBeVisible();
+  await visitor.page.mouse.move(0, 0);
+  await info.focus();
+  await expect(tip).toBeVisible();
+  await visitor.page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  await visitor.context.close();
 
   // A disabled supervisor keeps the token but is refused.
   expect((await db.from("profiles").update({ is_disabled: true }).eq("id", supervisor.userId)).error).toBeNull();

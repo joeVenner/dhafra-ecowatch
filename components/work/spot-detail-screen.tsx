@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/nav/icons";
+import { InfoTip } from "@/components/ui/info-tip";
 import { PhotoWithBoxes } from "@/components/report/photo-with-boxes";
 import { PriorityBadge } from "@/components/ui/priority-badge";
 import { AiDescription } from "@/components/work/ai-description";
@@ -427,11 +428,7 @@ export function SpotDetailScreen() {
               {t("assignedToMe")}
             </span>
           )}
-          {spot.isSample && (
-            <span className="chip bg-warn/20 text-ink ring-1 ring-inset ring-warn">
-              {t("sampleSpotBadge")}
-            </span>
-          )}
+          {spot.isSample && <InfoTip label={t("sampleDataLabel")} text={t("sampleSpotInfo")} />}
         </div>
         <h1
           id="spot-detail-heading"

@@ -12,6 +12,7 @@ import { LOW_MEDIUM_HIGH_LABELS, WASTE_TYPE_LABELS, WEEKDAY_KEYS as WEEKDAYS, ty
 import { HOTSPOT_MIN_SPOTS } from "@/lib/hotspots/patterns";
 import { ReportApiError } from "@/lib/report/client-api";
 import { askTheData } from "@/lib/responders/client-api";
+import { InfoTip } from "@/components/ui/info-tip";
 
 const INTENT_LABELS: Readonly<Record<Exclude<AskIntent, "unsupported">, MessageKey>> = {
   spots_reported: "askIntentSpotsReported",
@@ -66,6 +67,7 @@ function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAn
             </li>
           ))}
         </ul>
+        {answer.samples > 0 && <InfoTip label={t("sampleDataLabel")} text={t("askSamples", { count: number(answer.samples) })} align="end" />}
       </div>
       {isCount && (
         <p className="flex items-baseline gap-3">
@@ -96,7 +98,6 @@ function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAn
       {query.intent === "busiest_days" && (
         <ColumnChart bars={answer.byWeekday.map((value, day) => ({ key: WEEKDAYS[day], label: t(WEEKDAYS[day]), value }))} formatValue={number} />
       )}
-      {answer.samples > 0 && <p className="text-sm text-muted">{t("askSamples", { count: number(answer.samples) })}</p>}
       {answer.isTruncated && <p className="text-sm font-semibold">{t("askTruncated", { count: number(answer.basisSpots) })}</p>}
       {model && <p className="text-xs text-muted">{t("askFootnote", { model: isolateLtr(model) })}</p>}
     </div>

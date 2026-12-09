@@ -162,3 +162,9 @@ Decisions taken where the spec (`docs/spec.md`) was unclear, impossible, or need
 - **Limits:** counts are of spots, not individual reports (reports have no public timestamps per spot); "still open" ignores any period. Sample spots are counted and shown.
 - **Cost and abuse:** budgeted as tool `assistant` (output capped, no retry), one question per 5 s per person per instance, 200-character questions, 1 KB bodies. The question is not stored or logged; failures log the error name only.
 - **Impact:** `lib/ai/{client,mock,prompts,schemas}.ts`, `lib/ask/answer.ts`, `lib/hotspots/load.ts` (`loadPatternSpots`), `app/api/work/ask/route.ts`, `components/panels/work/ask-panel.tsx`, `components/insights/insights-screen.tsx` (lead slot), `components/console/sections/analytics-section.tsx`; `tests/ask`, `e2e/ask.spec.ts`.
+
+## 2026-12-09 Sample data shown by an (i), not a banner
+
+- **What changed:** Yassir asked for the sample-data notice to be quieter. Banners and the "Sample data" badge became an (i) button (`components/ui/info-tip.tsx`) beside the totals they qualify.
+- **Why it stays honest:** the note is still on every page that shows sample-inclusive numbers, it opens on hover, keyboard focus and tap (phones have no hover), it is each button's accessible description, and exports still mark `is_sample = yes`. The AI section of a sample spot still says "Sample description", so demo text is never presented as AI output. Field-test figures are still counted from real rows only.
+- **Impact:** `components/insights/sample-note.tsx`, map, insights, console overview, hotspots, Ask panel, spot detail; `e2e/hotspots.spec.ts` checks hover, focus and Escape.
