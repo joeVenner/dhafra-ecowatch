@@ -3,6 +3,8 @@ import type { z } from "zod";
 import {
   MISSION_SYSTEM_PROMPT,
   missionUserText,
+  PREVENTION_SYSTEM_PROMPT,
+  preventionUserText,
   VERIFY_SYSTEM_PROMPT,
   VISION_SYSTEM_PROMPT,
   VOICE_SLOTS_SYSTEM_PROMPT,
@@ -14,6 +16,9 @@ import {
   MISSION_JSON_SCHEMA,
   missionBriefingSchema,
   type MissionBriefing,
+  PREVENTION_JSON_SCHEMA,
+  preventionDraftSchema,
+  type PreventionDraft,
   VERIFY_JSON_SCHEMA,
   VISION_JSON_SCHEMA,
   VOICE_SLOTS_JSON_SCHEMA,
@@ -59,6 +64,8 @@ export interface AiClient {
   extractVoiceSlots(input: { readonly transcript: string }): Promise<AiResult<VoiceSlots>>;
   /** factsJson: enums, counts and distances only (no free text from people, no coordinates). */
   writeMissionBriefing(input: { readonly factsJson: string; readonly maxOutputTokens: number }): Promise<AiResult<MissionBriefing>>;
+  /** factsJson: counts, shares and enums for one hotspot only (no coordinates, ids or reporter text). */
+  draftPrevention(input: { readonly factsJson: string; readonly maxOutputTokens: number }): Promise<AiResult<PreventionDraft>>;
 }
 
 export type AiErrorCode = "not_configured" | "provider_error" | "invalid_output" | "refused";
@@ -194,6 +201,19 @@ export function createOpenAiClient(config: OpenAiClientConfig): AiClient {
         [
           { role: "system", content: MISSION_SYSTEM_PROMPT },
           { role: "user", content: missionUserText(factsJson) },
+        ],
+        maxOutputTokens,
+      ),
+
+    draftPrevention: ({ factsJson, maxOutputTokens }) =>
+      structuredCall(
+        config.textModel,
+        "prevention_draft",
+        PREVENTION_JSON_SCHEMA,
+        preventionDraftSchema,
+        [
+          { role: "system", content: PREVENTION_SYSTEM_PROMPT },
+          { role: "user", content: preventionUserText(factsJson) },
         ],
         maxOutputTokens,
       ),

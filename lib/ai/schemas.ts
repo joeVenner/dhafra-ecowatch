@@ -197,3 +197,32 @@ export const missionBriefingSchema = z
   .strict();
 export type MissionBriefing = z.infer<typeof missionBriefingSchema>;
 
+/** Prevention drafts for one hotspot: a sign and a short post, for a person to edit and use. */
+export const PREVENTION_SIGN_MAX = 140;
+export const PREVENTION_POST_MAX = 400;
+export const PREVENTION_JSON_SCHEMA: JsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["sign_en", "sign_ar", "post_en", "post_ar", "why_en", "why_ar"],
+  properties: {
+    sign_en: { type: "string" },
+    sign_ar: { type: "string" },
+    post_en: { type: "string" },
+    post_ar: { type: "string" },
+    why_en: { type: "string" },
+    why_ar: { type: "string" },
+  },
+};
+
+export const preventionDraftSchema = z
+  .object({
+    sign_en: z.string().min(1).max(PREVENTION_SIGN_MAX),
+    sign_ar: z.string().min(1).max(PREVENTION_SIGN_MAX),
+    post_en: z.string().min(1).max(PREVENTION_POST_MAX),
+    post_ar: z.string().min(1).max(PREVENTION_POST_MAX),
+    why_en: z.string().min(1).max(PREVENTION_POST_MAX),
+    why_ar: z.string().min(1).max(PREVENTION_POST_MAX),
+  })
+  .strict();
+export type PreventionDraft = z.infer<typeof preventionDraftSchema>;
+

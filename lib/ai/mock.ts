@@ -60,6 +60,15 @@ export function createMockAiClient(): AiClient {
       return result(output);
     },
     transcribe: async () => result({ text: "There are bags near the camels.", language: "en" }),
+    draftPrevention: async () =>
+      result({
+        sign_en: "Sample sign (demo mode): please take your rubbish home. Plastic kills camels.",
+        sign_ar: "لافتة تجريبية (وضع العرض): خذوا نفاياتكم معكم من فضلكم. البلاستيك يقتل الإبل.",
+        post_en: "Sample message (demo mode): litter keeps returning here. Take every bag home.",
+        post_ar: "رسالة تجريبية (وضع العرض): تعود النفايات إلى هنا. خذوا كل كيس معكم.",
+        why_en: "Sample reason (demo mode).",
+        why_ar: "سبب تجريبي (وضع العرض).",
+      }),
     writeMissionBriefing: async ({ factsJson }) => {
       // Built from the facts so tests can check the briefing matches the plan it describes.
       const stops = (JSON.parse(factsJson) as { stops?: readonly unknown[] }).stops?.length ?? 0;
