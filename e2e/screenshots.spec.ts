@@ -28,6 +28,8 @@ async function signedIn(browser: Browser, email: string, password: string): Prom
 const MAX_HEIGHT = 2600;
 
 async function capture(page: Page, file: string): Promise<void> {
+  // The Next.js development badge is not part of the app; keep it out of the proof.
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   const width = page.viewportSize()?.width ?? 390;
   await page.screenshot({ path: file, type: "jpeg", quality: 65, fullPage: true, clip: { x: 0, y: 0, width, height: Math.min(height, MAX_HEIGHT) } });
