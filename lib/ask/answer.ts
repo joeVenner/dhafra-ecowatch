@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ASK_INTENTS, ASK_MAX_PERIOD_DAYS, type AskQuery } from "@/lib/ai/schemas";
 import { median } from "@/lib/insights/aggregate";
-import { findPatterns, uaeWeekday, type PatternSpot } from "@/lib/hotspots/patterns";
+import { findPatterns, type PatternSpot } from "@/lib/hotspots/patterns";
 import { ANIMAL_RISKS, WASTE_TYPES } from "@/lib/rules/types";
 
 /** Longest question accepted, in characters. */

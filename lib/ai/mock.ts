@@ -67,7 +67,7 @@ export function createMockAiClient(): AiClient {
         ? "spots_cleaned"
         : /open|waiting|مفتوح/.test(text)
           ? "spots_open"
-          : /type|kind|نوع/.test(text)
+          : /type|kind|waste|common|نوع|شيوع/.test(text)
             ? "waste_mix"
             : /day|يوم/.test(text)
               ? "busiest_days"
