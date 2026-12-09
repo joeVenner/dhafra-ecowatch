@@ -63,7 +63,7 @@ one retry, and every response is validated again with Zod. The app never parses 
   page `/ai` shows live totals from real reports only (sample data and the demo mock are
   excluded in the query): photos analysed and typical answer time, suggestions accepted without
   change, kept/removed/added per waste type, repeated corrections, confidence, and clean-up
-  checks people agreed with. A rate appears only from 10 real cases, always with its count.
+  checks the worker or an admin agreed with. A rate appears only from 10 real cases, always with its count.
   "Accepted without change" leans towards agreement because reporters see the suggestion
   first; it measures usefulness, not accuracy. Accuracy comes from the offline evaluation.
 
