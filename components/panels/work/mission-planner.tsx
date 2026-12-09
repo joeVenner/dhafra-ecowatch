@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/nav/icons";
 import { spotDetailsHref } from "@/components/responder/spot-card";
 import { useI18n } from "@/lib/i18n/i18n-provider";
@@ -33,9 +33,18 @@ function currentPosition(): Promise<{ lat: number; lng: number } | null> {
     return Promise.resolve(null);
   }
   return new Promise((resolve) => {
+    // The browser's own timeout only starts once the permission prompt is answered; an ignored
+    // prompt must not leave the button waiting forever.
+    const giveUp = window.setTimeout(() => resolve(null), LOCATION_TIMEOUT_MS + 2000);
     navigator.geolocation.getCurrentPosition(
-      (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
-      () => resolve(null),
+      (position) => {
+        window.clearTimeout(giveUp);
+        resolve({ lat: position.coords.latitude, lng: position.coords.longitude });
+      },
+      () => {
+        window.clearTimeout(giveUp);
+        resolve(null);
+      },
       { enableHighAccuracy: false, timeout: LOCATION_TIMEOUT_MS, maximumAge: 60_000 },
     );
   });
@@ -46,12 +55,19 @@ function PlanView({ plan }: { readonly plan: MissionResponse }) {
   const locale = language === "ar" ? "ar-AE" : "en-AE";
   const number = (value: number) => value.toLocaleString(locale);
   const km = (meters: number) => (meters / 1000).toLocaleString(locale, { maximumFractionDigits: 1 });
+  const leg = (meters: number) => (meters < 1000 ? t("missionStopLegMeters", { m: number(meters) }) : t("missionStopLeg", { km: km(meters) }));
 
   if (plan.stops.length === 0) {
     return <p className="text-sm text-muted">{t("missionEmpty")}</p>;
   }
   return (
     <div className="flex flex-col gap-5">
+      {!plan.hasStart && (
+        <p className="flex items-start gap-2 rounded-xl bg-warn/15 p-3 text-sm ring-1 ring-warn/50">
+          <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0" />
+          {t("missionNoStart")}
+        </p>
+      )}
       {plan.briefing ? (
         <section aria-labelledby="mission-briefing-heading" className="rounded-2xl bg-ink p-4 text-sand">
           <h3 id="mission-briefing-heading" className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-warn">
@@ -80,6 +96,7 @@ function PlanView({ plan }: { readonly plan: MissionResponse }) {
         <p>{t("missionCrewNote", { bags: number(BAGS_PER_PERSON) })}</p>
         {plan.hasUnknownAmount && <p>{t("missionUnknownAmount", { bags: number(BAGS_IF_UNKNOWN) })}</p>}
         {plan.leftOut > 0 && <p>{t("missionLeftOut", { count: number(plan.leftOut) })}</p>}
+        {plan.outOfRange > 0 && <p>{t("missionOutOfRange", { count: number(plan.outOfRange) })}</p>}
       </div>
 
       <section aria-labelledby="mission-stops-heading" className="flex flex-col gap-3">
@@ -97,7 +114,7 @@ function PlanView({ plan }: { readonly plan: MissionResponse }) {
                   {LEVEL_LABELS[stop.priorityLevel][language]} · {stop.wasteTypes.map((type) => WASTE_TYPE_LABELS[type][language]).join(language === "ar" ? "، " : ", ")}
                 </p>
                 <p className="text-sm text-muted">
-                  {stop.legMeters === null ? t("missionStopFirst") : t("missionStopLeg", { km: km(stop.legMeters) })} · {t("missionStopBags", { count: number(stop.bags) })}
+                  {stop.legMeters === null ? t("missionStopFirst") : leg(stop.legMeters)} · {t("missionStopBags", { count: number(stop.bags) })}
                 </p>
                 {stop.isHazard && (
                   <p className="flex items-center gap-1.5 text-sm font-bold text-danger">
@@ -108,7 +125,9 @@ function PlanView({ plan }: { readonly plan: MissionResponse }) {
                 {stop.note && (
                   <p className="flex items-start gap-1.5 text-sm">
                     <Icon name="sparkle" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
-                    <span>{stop.note[language]}</span>
+                    <span>
+                      <span className="font-semibold">{t("missionAiNote")}</span> {stop.note[language]}
+                    </span>
                   </p>
                 )}
                 <Link href={spotDetailsHref(stop.id)} className="link w-fit py-[13px] text-sm font-semibold">
@@ -168,10 +187,22 @@ function PlanView({ plan }: { readonly plan: MissionResponse }) {
  * Nothing is planned until the worker asks, so opening the page never spends on AI.
  */
 export function MissionPlanner({ token }: { readonly token: string }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [state, setState] = useState<PlannerState>({ kind: "idle" });
+  const resultRef = useRef<HTMLDivElement>(null);
+  const isPlanning = state.kind === "planning";
+
+  // Move focus to the result, so keyboard and screen-reader users land on the plan or the error.
+  useEffect(() => {
+    if (state.kind === "ready" || state.kind === "error") {
+      resultRef.current?.focus();
+    }
+  }, [state.kind]);
 
   const plan = async () => {
+    if (isPlanning) {
+      return;
+    }
     setState({ kind: "planning" });
     try {
       const start = await currentPosition();
@@ -182,6 +213,15 @@ export function MissionPlanner({ token }: { readonly token: string }) {
     }
   };
 
+  const status =
+    state.kind === "planning"
+      ? t("missionPlanning")
+      : state.kind === "ready"
+        ? t("missionReadyStatus", { count: state.plan.stops.length.toLocaleString(language === "ar" ? "ar-AE" : "en-AE") })
+        : state.kind === "error"
+          ? t(state.messageKey)
+          : "";
+
   return (
     <section aria-labelledby="mission-heading" className="flex flex-col gap-3 rounded-2xl bg-sand-deep/60 p-4 ring-1 ring-line">
       <h2 id="mission-heading" className="flex items-center gap-2 text-xl font-bold">
@@ -189,16 +229,17 @@ export function MissionPlanner({ token }: { readonly token: string }) {
         {t("missionTitle")}
       </h2>
       <p className="text-sm text-muted">{t("missionIntro")}</p>
-      <button type="button" onClick={plan} disabled={state.kind === "planning"} aria-busy={state.kind === "planning"} className="btn btn-primary w-fit">
+      {/* aria-disabled keeps the button focusable while planning; the click is ignored instead. */}
+      <button type="button" onClick={plan} aria-disabled={isPlanning} className="btn btn-primary w-fit aria-disabled:opacity-60">
         <Icon name={state.kind === "ready" ? "refresh" : "list"} className="h-4 w-4" />
-        {state.kind === "planning" ? t("missionPlanning") : state.kind === "ready" ? t("missionReplan") : t("missionPlan")}
+        {isPlanning ? t("missionPlanning") : state.kind === "ready" ? t("missionReplan") : t("missionPlan")}
       </button>
-      <div aria-live="polite">
-        {state.kind === "error" && (
-          <p role="alert" className="text-sm font-semibold text-danger">
-            {t(state.messageKey)}
-          </p>
-        )}
+      {/* A short status for screen readers; the plan itself is reached by focus, not read out whole. */}
+      <p aria-live="polite" className="sr-only">
+        {status}
+      </p>
+      <div ref={resultRef} tabIndex={-1} aria-busy={isPlanning} className="outline-none focus-visible:ring-2 focus-visible:ring-focus">
+        {state.kind === "error" && <p className="text-sm font-semibold text-danger">{t(state.messageKey)}</p>}
         {state.kind === "ready" && <PlanView plan={state.plan} />}
       </div>
     </section>
