@@ -44,6 +44,14 @@ describe("planMission", () => {
     expect(plan.stops.map((stop) => stop.spot.priorityScore)).not.toContain(0);
   });
 
+  it("keeps a run within reach of its start, even when urgent spots are far away", () => {
+    const plan = planMission([spot("far", { lat: 23.5, priorityLevel: "critical", priorityScore: 99 }), spot("near", { lat: 23.01 })], START);
+    expect(plan.stops.map((stop) => stop.spot.id)).toEqual(["near"]);
+    expect(plan.leftOut).toBe(1);
+    const anchored = planMission([spot("far", { lat: 23.5, priorityLevel: "critical", priorityScore: 99 }), spot("near", { lat: 23.01 })], null);
+    expect(anchored.stops.map((stop) => stop.spot.id)).toEqual(["far"]);
+  });
+
   it("estimates bags from the top of each amount range and never fewer than two people", () => {
     const small = planMission([spot("a")], START);
     expect(small.bags).toBe(1);

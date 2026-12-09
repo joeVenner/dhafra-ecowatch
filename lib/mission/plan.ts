@@ -10,6 +10,8 @@ import type { Amount, AnimalRisk, PriorityLevel, WasteType } from "@/lib/rules/t
 
 /** Room for a sensible half-day run; also bounds what an AI briefing is asked about. */
 export const MISSION_MAX_STOPS = 8;
+/** One run stays within this distance of where it starts: a half day, not a region tour. */
+export const MISSION_RADIUS_M = 30_000;
 /** Google Maps links opened in a phone browser honour at most 3 waypoints plus the destination. */
 export const MAPS_STOPS_PER_LINK = 4;
 /** Rule of thumb: one person per this many bags, never fewer than two (nobody works alone). */
@@ -107,11 +109,14 @@ export function mapsLinks(stops: readonly LatLng[], start: LatLng | null): strin
 }
 
 /**
- * Plans one run: the highest-priority spots (up to MISSION_MAX_STOPS), urgent ones (critical,
- * high) first, each group in nearest-next order from the start.
+ * Plans one run: the highest-priority spots (up to MISSION_MAX_STOPS) within MISSION_RADIUS_M
+ * of the start (or of the most urgent spot when the start is unknown), urgent ones (critical,
+ * high) first, each group in nearest-next order.
  */
 export function planMission(spots: readonly MissionSpot[], start: LatLng | null): MissionPlan {
-  const chosen = [...spots].sort((a, b) => b.priorityScore - a.priorityScore || a.id.localeCompare(b.id)).slice(0, MISSION_MAX_STOPS);
+  const byPriority = [...spots].sort((a, b) => b.priorityScore - a.priorityScore || a.id.localeCompare(b.id));
+  const anchor = start ?? byPriority[0] ?? null;
+  const chosen = byPriority.filter((spot) => anchor === null || distanceMeters(anchor, spot) <= MISSION_RADIUS_M).slice(0, MISSION_MAX_STOPS);
   const urgent = nearestOrder(
     chosen.filter((spot) => URGENT.has(spot.priorityLevel)),
     start,
