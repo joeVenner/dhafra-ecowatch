@@ -9,11 +9,23 @@ export interface TtlCache<T> {
 
 export function createTtlCache<T>(load: () => Promise<T>, ttlMs: () => number, now: () => number = Date.now): TtlCache<T> {
   let entry: { readonly value: Promise<T>; readonly expiresAt: number } | null = null;
+  let inFlight: Promise<T> | null = null;
   return {
     get() {
       const ttl = ttlMs();
       if (ttl <= 0) {
-        return load();
+        // No caching, but concurrent callers still share one load (security audit 2026-12-09).
+        if (!inFlight) {
+          const current = load();
+          inFlight = current;
+          const clear = () => {
+            if (inFlight === current) {
+              inFlight = null;
+            }
+          };
+          current.then(clear, clear);
+        }
+        return inFlight;
       }
       if (entry && entry.expiresAt > now()) {
         return entry.value;
