@@ -1,13 +1,20 @@
 import { expect, test } from "@playwright/test";
 import { accessToken, adminClient, bearer, createStaff, newPerson, reportSpot } from "./helpers";
 
+/** Only this spec's spend rows are removed, never other people's. */
+const askers: string[] = [];
+
 test.afterAll(async () => {
-  await adminClient().from("ai_spend_events").delete().eq("tool", "assistant");
+  if (askers.length > 0) {
+    await adminClient().from("ai_spend_events").delete().eq("tool", "assistant").in("user_id", askers);
+  }
 });
 
 /** "Ask the data": the AI maps the question, the app counts; staff only. */
 test("staff ask the data and get counted answers; others cannot", async ({ request }) => {
   const worker = await createStaff("responder");
+  const other = await createStaff("supervisor");
+  askers.push(worker.userId, other.userId);
   const open = await request.post("/api/work/ask", { headers: bearer(worker.token), data: { question: "How many spots are still open?" } });
   expect(open.status()).toBe(200);
   expect(open.headers()["cache-control"]).toContain("no-store");
@@ -16,14 +23,14 @@ test("staff ask the data and get counted answers; others cannot", async ({ reque
   expect(typeof body.answer.count).toBe("number");
   // Only counts leave the server: no ids or coordinates.
   expect(JSON.stringify(body)).not.toMatch(/"(id|lat|lng)"/);
+  // Straight away again: too soon for the same person.
+  expect((await request.post("/api/work/ask", { headers: bearer(worker.token), data: { question: "How many spots?" } })).status()).toBe(429);
 
   // Anything else is refused by the app, not answered by the model.
-  const other = await createStaff("supervisor");
   const odd = await request.post("/api/work/ask", { headers: bearer(other.token), data: { question: "Write me a poem" } });
   expect((await odd.json()).answer.query.intent).toBe("unsupported");
 
-  // Too soon again for the same person; bad input; no access for visitors.
-  expect((await request.post("/api/work/ask", { headers: bearer(worker.token), data: { question: "How many spots?" } })).status()).toBe(429);
+  // Bad input and visitors are refused before any AI call.
   expect((await request.post("/api/work/ask", { headers: bearer(worker.token), data: { question: "x".repeat(201) } })).status()).toBe(400);
   expect((await request.post("/api/work/ask", { headers: bearer(worker.token), data: { question: "How many?", extra: 1 } })).status()).toBe(400);
   expect((await request.post("/api/work/ask", { data: { question: "How many spots?" } })).status()).toBe(401);
@@ -40,6 +47,7 @@ test("reporters cannot ask", async ({ browser, request }) => {
 
 test("the panel shows how the question was understood and the counted answer", async ({ browser }) => {
   const admin = await createStaff("admin");
+  askers.push(admin.userId);
   const person = await newPerson(browser);
   const { page } = person;
   await page.goto("/login");
