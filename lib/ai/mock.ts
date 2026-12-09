@@ -64,8 +64,8 @@ export function createMockAiClient(): AiClient {
       // Built from the facts so tests can check the briefing matches the plan it describes.
       const stops = (JSON.parse(factsJson) as { stops?: readonly unknown[] }).stops?.length ?? 0;
       return result({
-        summary_en: `Sample briefing (demo mode): ${stops} stops, most urgent first.`,
-        summary_ar: `ملخص تجريبي (وضع العرض): ${stops} مواقع، الأكثر إلحاحاً أولاً.`,
+        summary_en: `Sample briefing (demo mode). Stops: ${stops}, most urgent first.`,
+        summary_ar: `ملخص تجريبي (وضع العرض). عدد المواقع: ${stops}، الأكثر إلحاحاً أولاً.`,
         stop_notes: stops > 0 ? [{ stop: 1, en: "Sample note for the first stop.", ar: "ملاحظة تجريبية للموقع الأول." }] : [],
       });
     },
