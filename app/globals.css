@@ -487,7 +487,12 @@ body {
     pointer-events: none;
   }
 
-  html[data-motion="paused"] :is(.hero-pan, .caravan-row, .camel-svg *, .ai-scan::after) {
+  html[data-motion="paused"] :is(.hero-pan, .caravan-row, .camel-svg *) {
+    animation-play-state: paused;
+  }
+
+  /* Pseudo-elements cannot sit inside :is(), so the scan line needs its own rule. */
+  html[data-motion="paused"] .ai-scan::after {
     animation-play-state: paused;
   }
 }

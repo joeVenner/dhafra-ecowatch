@@ -107,9 +107,13 @@ test("the looping art can be paused, and stays still for people who ask for less
   const caravanRunning = () =>
     page.locator(".caravan-row").evaluate((row) => row.getAnimations().some((animation) => animation.playState === "running"));
   await expect.poll(caravanRunning).toBe(true);
+  const scanRunning = () =>
+    page.locator(".ai-scan").evaluate((photo) => photo.getAnimations({ subtree: true }).some((animation) => animation.playState === "running"));
+  await expect.poll(scanRunning).toBe(true);
   await pause.click();
   await expect(pause).toHaveAttribute("aria-pressed", "true");
   await expect.poll(caravanRunning).toBe(false);
+  await expect.poll(scanRunning).toBe(false);
   // Remembered on this browser.
   await page.reload();
   await expect(page.getByRole("button", { name: "Pause animation" })).toHaveAttribute("aria-pressed", "true");
