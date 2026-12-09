@@ -29,7 +29,8 @@ function Panel({ id, title, children }: { readonly id: string; readonly title: s
 }
 
 /** US-7 insights: headline numbers, five charts, hotspots and the US-8 downloads. */
-export function InsightsScreen() {
+/** `lead`: staff-only content shown under the intro (the console puts "Ask the data" here). */
+export function InsightsScreen({ lead }: { readonly lead?: ReactNode } = {}) {
   const { t, language } = useI18n();
   const [state, setState] = useState<State>({ kind: "loading" });
 
@@ -62,6 +63,7 @@ export function InsightsScreen() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <h1 className="text-3xl font-extrabold">{t("insightsTitle")}</h1>
       <p className="text-base">{t("insightsIntro")}</p>
+      {lead}
 
       {state.kind === "loading" && <p role="status">{t("loading")}</p>}
       {state.kind === "error" && (
