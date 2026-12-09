@@ -73,6 +73,12 @@ This is a pilot that runs until the end of the hackathon (19 December 2026).
 - "Plan my run" uses the worker's position once, for that answer only; it is never stored. The
   AI briefing is sent only priorities, waste types, amounts, risk to animals, hazard flags,
   distances and counts: no coordinates, ids, photos or words people wrote.
+- "Ask the data" (staff only) sends the typed question to the AI provider to be mapped to a
+  fixed query, and nothing else: the answer is counted by our server from rounded locations.
+  The question is never stored or logged by us. Staff are asked not to type names or other
+  personal details; the AI's output can only be one of a fixed set of queries.
+- Hotspot prevention drafts send the AI only counts, shares and waste types for one place: no
+  coordinates, ids or words people wrote.
 - The AI budget ledger (`ai_spend_events`) stores, per call of the newer AI tools, the staff
   account id, the tool name, the cost and the time: no prompt, answer or location. It exists to
   cap spending and per-person use; the account link is removed if the account is deleted, and
