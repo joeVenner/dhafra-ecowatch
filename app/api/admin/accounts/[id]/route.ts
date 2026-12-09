@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { changeAccountSchema, changeOutcome } from "@/lib/admin/accounts";
+import { isTestLogin } from "@/lib/admin/test-accounts";
 import { ADMIN_ROLES } from "@/lib/auth/roles";
 import { requireCaller } from "@/lib/server/auth";
 import { apiError, readJsonBody, serverError } from "@/lib/server/http";
@@ -25,6 +26,13 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/admin/acco
     const body = await readJsonBody(request, changeAccountSchema, MAX_BODY_BYTES);
     if (!body.ok) {
       return body.response;
+    }
+    // A shared test admin may only change other test accounts, so it can never lock out a real admin.
+    if (access.caller.isTestLogin) {
+      const { data: subject, error: subjectError } = await getAdminClient().auth.admin.getUserById(id);
+      if (subjectError || !subject.user || !isTestLogin(subject.user.app_metadata)) {
+        return apiError("forbidden", "test_login_limit");
+      }
     }
     const { data, error } = await getAdminClient().rpc("admin_change_account", {
       p_subject: id,

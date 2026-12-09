@@ -5,6 +5,8 @@ import { ADMIN_ROLES } from "@/lib/auth/roles";
 import { requireCaller } from "@/lib/server/auth";
 import { apiError, readJsonBody, serverError } from "@/lib/server/http";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { emailForViewer } from "@/lib/admin/test-accounts";
+import { viewerOf } from "@/lib/server/test-login-viewer";
 
 const MAX_BODY_BYTES = 2048;
 
@@ -20,7 +22,9 @@ export async function GET(request: Request): Promise<Response> {
     if (error) {
       return serverError("GET /api/admin/accounts", error);
     }
-    return Response.json({ accounts: toAccountEntries((data ?? []) as AccountRow[]) }, { headers: { "Cache-Control": "no-store" } });
+    const viewer = viewerOf(access.caller);
+    const accounts = toAccountEntries((data ?? []) as AccountRow[]).map((account) => ({ ...account, email: emailForViewer(account.email, viewer) }));
+    return Response.json({ accounts }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     unstable_rethrow(error);
     return serverError("GET /api/admin/accounts", error);
@@ -36,6 +40,10 @@ export async function POST(request: Request): Promise<Response> {
     const access = await requireCaller(request, ADMIN_ROLES);
     if (!access.ok) {
       return access.response;
+    }
+    // Shared test logins cannot create accounts: one would outlive a change of the test passwords.
+    if (access.caller.isTestLogin) {
+      return apiError("forbidden", "test_login_limit");
     }
     const body = await readJsonBody(request, createAccountSchema, MAX_BODY_BYTES);
     if (!body.ok) {
