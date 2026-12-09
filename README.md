@@ -17,35 +17,49 @@ Arabic (right to left, default) and English. No account, name or phone number ne
 
 ## Roadmap and status
 
-Build phase: 1 to 19 December 2026. Status on 8 December.
+Build phase: 1 to 19 December 2026. Status on 9 December.
 
 | Milestone | Date | Status |
 |---|---|---|
 | Report flow on a phone: camera, on-device face blur, GPS, AI suggestion, confirm, duplicate merge | 9 Dec | Done, live |
-| Responder sign-in, worklist, claim and release | 10 Dec | Done, deploying after a database update |
-| After photo, before/after AI check, human decision, points, audit trail | 11 Dec | Done, deploying after a database update |
-| Public map, insights page, CSV/GeoJSON export | 11 Dec | Done, deploying with the above |
-| Voice note: record, transcribe, translate | 14 Dec | Done, deploying with the above |
-| End-to-end tests of the whole loop | 11 Dec | Done (21 scenarios, local database, demo AI) |
-| Landing page, onboarding, staff sign-in, panels for worker, worker admin and admin, optional reporter accounts | 11 Dec | Done 8 Dec; tagged `field-test-1`, deploying after a database update |
+| Responder sign-in, worklist, claim and release | 10 Dec | Done, live |
+| After photo, before/after AI check, human decision, points, audit trail | 11 Dec | Done, live |
+| Public map, insights page, CSV/GeoJSON export | 11 Dec | Done, live |
+| Voice note: record, transcribe, translate | 14 Dec | Done, live |
+| Landing page, onboarding, staff sign-in, one console for worker, worker admin and admin, optional reporter accounts | 11 Dec | Done, live |
+| AI trust page (`/ai`): live accuracy figures from real reports only | 9 Dec | Done, live |
+| AI tools for staff, on a daily dollar budget: crew mission planner with AI briefing, hotspots with AI prevention drafts, "Ask the data" | 15–18 Dec | Done early (9 Dec), live |
+| End-to-end tests of the whole loop | 11 Dec | Done (38 scenarios, local database, demo AI) |
 | **Check-in 2:** roadmap, live link, short video | 10 Dec | In progress |
 | **Field test #1** with 2+ real people, at least one verified clean-up | 12–13 Dec | Planned (near home, not in Al Dhafra) |
 | **Milestone 3:** core tested with real people | 15 Dec | Planned |
 | Liwa remote reports via the public link | 11–19 Dec | Planned |
-| Offline AI evaluation on real photos | 15–18 Dec | Harness done; labelled set to build |
-| AI assistant: chat and in-app voice (Arabic and English), with a daily spending limit | 14–17 Dec | Planned |
-| AI tools for staff: review triage, weekly briefing; smart clean-up route for workers | 15–18 Dec | Planned (cut first if behind) |
+| Offline AI evaluation on real photos | 15–18 Dec | Harness done; labelled set to build (no results yet) |
 | Final submission: MVP, proof, demo video | 19 Dec | Planned |
 
-**Navigation.** Public pages share one bar (a bottom tab bar on phones): Home, Map, Report, Insights, My account. Staff work in one console, `/console`, whose menu shows only what their role may open: Overview, My work, Review, Assign, Team, Accounts, Activity, Analytics.
+Cut: the in-app voice assistant and review triage (planned as AI tools) were dropped to keep the
+field-test build small and stable.
+
+## How AI is used
+
+Every AI output is a suggestion with a person in the loop, checked against a strict schema.
+Details and known failure modes: `docs/model-card.md`.
+
+- **Reporters:** the AI suggests waste type, amount and risk to animals from the photo; the reporter confirms or corrects it.
+- **Workers:** a before/after check of each clean-up, confirmed by a person; "Plan my run" orders stops with fixed rules and adds a short AI briefing.
+- **Supervisors and admins:** hotspots ("patterns so far", counted in plain code) with AI-drafted prevention messages in Arabic and English that staff copy and edit; nothing is sent.
+- **All staff:** "Ask the data": the AI only reads the question; the app counts and writes the answer.
+- **Everyone:** `/ai` shows how often people accepted the AI's suggestions, from real reports only.
+
+**Navigation.** Public pages share one bar (a bottom tab bar on phones): Home, Map, Report, Insights, My account. Staff work in one console, `/console`, whose menu shows only what their role may open: Overview, My work, Review, Assign, Team, Accounts, Activity, Hotspots, Analytics.
 
 **Sample data.** The demo database also holds generated sample history (`npm run seed:demo`, removable with `-- --remove`). Every sample spot is marked: pages that show totals say how many are samples, and downloads carry `is_sample`. Field-test results must be counted from real rows only (`is_demo = false`).
 
 **Roles.** Anyone can report without an account. Reporters may create an optional account to keep their points on another phone. Staff sign in: a **worker** cleans spots, a **worker admin** assigns spots and reviews clean-ups, an **admin** manages staff accounts. Each role has its own panel; every action is checked on the server and audited.
 
-The app is frozen for the field test on 11 December evening; the AI tools are built after it, so testers use a stable version.
+The AI tools for staff were brought forward and finished on 9 December, so the field test (12–13 December) uses the build that will be submitted. The app is frozen for the field test on 11 December evening; after that only fixes for problems found in testing.
 
-Not in the MVP: WhatsApp reporting, phone-call assistant, offline queue, QR codes, badges.
+Not in the MVP: WhatsApp reporting, phone-call or in-app voice assistant, offline queue, QR codes, badges.
 
 ## Run locally
 
@@ -76,7 +90,7 @@ The end-to-end suite only ever runs against a local database and refuses any oth
 - `docs/spec.md`: full specification
 - `docs/decisions.md`: decisions taken during the build, and why
 - `docs/privacy.md`: what is collected, who sees it, how long it is kept
-- `docs/model-card.md`: AI models, intended use, human oversight, known failure modes
+- `docs/model-card.md`: AI models, intended use, human oversight, known failure modes, cost limits
 - `docs/datasheet.md`: the live and evaluation datasets
 - `docs/field-tests.md`: field test log
 - `eval/README.md`: how the AI is evaluated
