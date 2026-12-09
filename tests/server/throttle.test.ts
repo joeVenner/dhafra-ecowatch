@@ -18,5 +18,11 @@ describe("hasLinkOrPhone", () => {
     expect(hasLinkOrPhone("call 050 123 4567")).toBe(true);
     expect(hasLinkOrPhone("ok", "https://x")).toBe(true);
     expect(hasLinkOrPhone("5 spots, 40% at weekends")).toBe(false);
+    expect(hasLinkOrPhone("اتصل ٠٥٠١٢٣٤٥٦٧")).toBe(true);
+    expect(hasLinkOrPhone("اتصل ٠٥٠ ١٢٣ ٤٥٦٧")).toBe(true);
+    expect(hasLinkOrPhone("call ０５０１２３４")).toBe(true);
+    expect(hasLinkOrPhone("see bit.ly/abc")).toBe(true);
+    expect(hasLinkOrPhone("mail a@b.example")).toBe(true);
+    expect(hasLinkOrPhone("٥ مواقع، ٤٠٪ في عطلة نهاية الأسبوع")).toBe(false);
   });
 });
