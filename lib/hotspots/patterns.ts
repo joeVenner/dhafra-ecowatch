@@ -65,7 +65,7 @@ export interface Patterns {
   readonly types: readonly TypeCount[];
 }
 
-function uaeWeekday(iso: string): number {
+export function uaeWeekday(iso: string): number {
   return new Date(Date.parse(iso) + UAE_OFFSET_MS).getUTCDay();
 }
 
