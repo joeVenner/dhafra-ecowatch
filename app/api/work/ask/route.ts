@@ -25,7 +25,8 @@ export const maxDuration = 75;
 
 const MAX_BODY_BYTES = 1024;
 const NO_STORE = "private, no-store";
-const askThrottle = createThrottle(3000);
+/** A cheap first line per instance; the shared AI budget limits are the real cap. */
+const askThrottle = createThrottle(5000);
 
 const bodySchema = z.object({ question: z.string().trim().min(3).max(ASK_QUESTION_MAX) }).strict();
 
