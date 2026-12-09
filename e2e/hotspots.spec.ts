@@ -62,21 +62,45 @@ test("supervisors see hotspots and get bilingual prevention drafts; workers do n
   expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "x", note: "hi" } })).status()).toBe(400);
   expect((await request.post("/api/supervise/hotspots/prevention", { headers: bearer(supervisor.token), data: { key: "not-a-key" } })).status()).toBe(400);
 
-  // Sample spots are disclosed by an (i) beside the totals: hover or focus shows the note.
+  // Sample spots are disclosed by an (i) beside the totals.
   const visitor = await newPerson(browser);
   await visitor.page.goto("/insights");
   const info = visitor.page.getByRole("button", { name: "About sample data" });
   await expect(info).toHaveAccessibleDescription(/sample spots generated for the demo/);
   const tip = visitor.page.getByRole("tooltip");
-  await expect(tip).toBeHidden();
+  await expect(tip).toHaveCount(0);
+  // Mouse: hover opens, Escape closes from anywhere, moving away closes.
+  await info.hover();
+  await expect(tip).toBeVisible();
+  await visitor.page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+  await visitor.page.mouse.move(0, 0);
   await info.hover();
   await expect(tip).toBeVisible();
   await visitor.page.mouse.move(0, 0);
-  await info.focus();
-  await expect(tip).toBeVisible();
-  await visitor.page.keyboard.press("Escape");
-  await expect(tip).toBeHidden();
+  await expect(tip).toHaveCount(0);
   await visitor.context.close();
+
+  // Phone: tap opens, tap again closes, a tap elsewhere closes, and the note never makes the page scroll sideways.
+  const phone = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 740 } });
+  await phone.addInitScript(() => {
+    window.localStorage.setItem("dhafra.language", "en");
+    window.localStorage.setItem("dhafra.onboarding.done", "1");
+  });
+  const phonePage = await phone.newPage();
+  await phonePage.goto("/insights");
+  const phoneInfo = phonePage.getByRole("button", { name: "About sample data" });
+  const phoneTip = phonePage.getByRole("tooltip");
+  await phoneInfo.tap();
+  await expect(phoneTip).toBeVisible();
+  expect(await phonePage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await phoneInfo.tap();
+  await expect(phoneTip).toHaveCount(0);
+  await phoneInfo.tap();
+  await expect(phoneTip).toBeVisible();
+  await phonePage.getByRole("heading", { level: 1 }).tap();
+  await expect(phoneTip).toHaveCount(0);
+  await phone.close();
 
   // A disabled supervisor keeps the token but is refused.
   expect((await db.from("profiles").update({ is_disabled: true }).eq("id", supervisor.userId)).error).toBeNull();

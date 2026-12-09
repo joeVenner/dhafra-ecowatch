@@ -54,6 +54,8 @@ function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAn
     ...(query.wasteType ? [WASTE_TYPE_LABELS[query.wasteType][language]] : []),
     ...(query.animalRisk ? [t("askFilterRisk", { risk: LOW_MEDIUM_HIGH_LABELS[query.animalRisk][language] })] : []),
   ];
+  // Beside the number, or above the chart: next to the figures it qualifies.
+  const sampleTip = answer.samples > 0 ? <InfoTip label={t("sampleDataLabel")} text={t("askSamples", { count: number(answer.samples) })} /> : null;
   const isCount = query.intent === "spots_reported" || query.intent === "spots_cleaned" || query.intent === "spots_open" || query.intent === "hotspots";
 
   return (
@@ -67,7 +69,6 @@ function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAn
             </li>
           ))}
         </ul>
-        {answer.samples > 0 && <InfoTip label={t("sampleDataLabel")} text={t("askSamples", { count: number(answer.samples) })} align="end" />}
       </div>
       {isCount && (
         <p className="flex items-baseline gap-3">
@@ -76,6 +77,7 @@ function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAn
           <span aria-hidden="true" className="text-lg font-semibold">
             {t(INTENT_LABELS[query.intent])}
           </span>
+          {sampleTip}
         </p>
       )}
       {query.intent === "spots_cleaned" && answer.medianDaysToClean !== null && <p className="text-sm">{t("askMedianDays", { days: number(answer.medianDaysToClean) })}</p>}
@@ -92,6 +94,7 @@ function AnswerView({ answer, model, canOpenHotspots }: { readonly answer: AskAn
           )}
         </p>
       )}
+      {!isCount && sampleTip && <div className="flex justify-end">{sampleTip}</div>}
       {query.intent === "waste_mix" && (
         <BarList bars={answer.types.map((type) => ({ key: type.type, label: WASTE_TYPE_LABELS[type.type][language], value: type.count }))} formatValue={number} />
       )}

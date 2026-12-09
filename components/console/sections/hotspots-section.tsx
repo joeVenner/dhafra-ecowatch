@@ -148,7 +148,7 @@ function HotspotCard({ hotspot, index, token }: { readonly hotspot: Hotspot; rea
           <h3 id={headingId} className="text-lg font-bold">
             {t("hotspotTitle", { n: number(index + 1), lat: isolateLtr(hotspot.centre.lat.toFixed(3)), lng: isolateLtr(hotspot.centre.lng.toFixed(3)) })}
           </h3>
-          {hotspot.samples > 0 && <InfoTip label={t("sampleDataLabel")} text={t("hotspotSamples", { count: number(hotspot.samples) })} align="end" />}
+          {hotspot.samples > 0 && <InfoTip label={t("sampleDataLabel")} text={t("hotspotSamples", { count: number(hotspot.samples) })} />}
         </div>
         <p className="text-sm text-muted">
           {/* Locations are rounded to about 110 m, so nothing finer than 100 m is meaningful. */}
