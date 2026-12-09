@@ -79,6 +79,13 @@ export function createMockAiClient(): AiClient {
       const periodDays = /week|أسبوع/.test(text) ? 7 : /month|شهر/.test(text) ? 30 : /today|اليوم/.test(text) ? 1 : null;
       return result({ intent, period_days: periodDays, waste_type: /bag|كيس/.test(text) ? "plastic_bag" : null, animal_risk: null });
     },
+    // Always the first (least busy) worker, so tests know what to expect.
+    suggestAssignee: async () =>
+      result({
+        worker: "W1",
+        reason_en: "Sample suggestion (demo mode): this worker has the fewest spots right now.",
+        reason_ar: "اقتراح تجريبي (وضع العرض): لدى هذا العامل أقل عدد من المواقع الآن.",
+      }),
     draftPrevention: async () =>
       result({
         sign_en: "Sample sign (demo mode): please take your rubbish home. Plastic kills camels.",

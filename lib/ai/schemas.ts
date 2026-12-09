@@ -257,3 +257,31 @@ export const askQuerySchema = z
   })
   .strict();
 export type AskQuery = z.infer<typeof askQuerySchema>;
+
+/**
+ * "Suggest a worker" on the assign page: the AI picks one of up to 8 workers, shown to it only
+ * as W1..W8 with their load counts (no names, emails or locations), and gives a one-line reason.
+ * A person chooses whether to use it.
+ */
+export const ASSIGN_CANDIDATE_LABELS = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"] as const;
+export const ASSIGN_REASON_MAX = 240;
+
+export const ASSIGN_HINT_JSON_SCHEMA: JsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["worker", "reason_en", "reason_ar"],
+  properties: {
+    worker: { type: "string", enum: [...ASSIGN_CANDIDATE_LABELS] },
+    reason_en: { type: "string" },
+    reason_ar: { type: "string" },
+  },
+};
+
+export const assignHintSchema = z
+  .object({
+    worker: z.enum(ASSIGN_CANDIDATE_LABELS),
+    reason_en: z.string().min(1).max(ASSIGN_REASON_MAX),
+    reason_ar: z.string().min(1).max(ASSIGN_REASON_MAX),
+  })
+  .strict();
+export type AssignHint = z.infer<typeof assignHintSchema>;
