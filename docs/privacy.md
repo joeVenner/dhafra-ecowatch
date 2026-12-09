@@ -1,7 +1,7 @@
 # Privacy
 
 What Dhafra EcoWatch collects, where it goes, who sees it, and how long it is kept.
-Written for reporters, responders and reviewers. Last updated 8 December 2026 (pilot).
+Written for reporters, responders and reviewers. Last updated 9 December 2026 (pilot).
 
 ## In one paragraph
 

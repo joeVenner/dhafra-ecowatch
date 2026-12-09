@@ -1,7 +1,7 @@
 # Datasheet
 
 Two datasets come out of Dhafra EcoWatch. This sheet describes both, following the
-"datasheets for datasets" questions. Last updated 8 December 2026.
+"datasheets for datasets" questions. Last updated 9 December 2026.
 
 | | A. Live reports | B. Offline evaluation set |
 |---|---|---|
@@ -50,6 +50,12 @@ suggestion; the evaluation set (B) is labelled without seeing the AI.
 - Liwa festival visitors may skew towards some languages and camp areas.
 - Points for reports could encourage low-value reports; duplicates are merged, and reports
   are limited per hour.
+
+**Derived views for staff (since 9 Dec).** Hotspots, "Ask the data" and the AI trust page are
+computed from the same data: hotspots and Ask read only the rounded public view (about 100 m, no
+photos or text), and the trust page counts real reports only, with each rate shown next to its
+count and hidden below 10 cases. None of them stores new data about people; the AI budget ledger
+stores only account id, tool, cost and time.
 
 **Distribution and maintenance.** Only the anonymised spot-level export is public. See
 `docs/privacy.md` for retention and deletion. Maintained by team Fomy during the pilot.

@@ -44,6 +44,32 @@ async function shoot(page: Page, name: string, path: string): Promise<void> {
   await capture(page, `${OUT}/ar-${name}.jpg`);
 }
 
+/**
+ * A page after one action (an AI tool's answer), in both languages. Each language is a fresh load
+ * so the action runs with that language's labels; `label` gives the button text per language.
+ */
+async function shootAfterClick(page: Page, name: string, path: string, label: { readonly en: string; readonly ar: string }, waitMs = 0): Promise<void> {
+  for (const language of ["en", "ar"] as const) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    if (language === "ar") {
+      await page.getByRole("button", { name: "العربية" }).first().click();
+    }
+    // Staff AI tools allow one call per person every few seconds.
+    await page.waitForTimeout(waitMs);
+    await page.getByRole("button", { name: label[language] }).first().click();
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1200);
+    // The answer takes focus and scrolls the page; the sticky header must sit at the top of the image.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      window.scrollTo(0, 0);
+    });
+    await page.waitForTimeout(300);
+    await capture(page, `${OUT}/${language}-${name}.jpg`);
+  }
+}
+
 test("refresh proof screenshots", async ({ browser, request }) => {
   test.setTimeout(300_000);
   rmSync(OUT, { recursive: true, force: true });
@@ -70,14 +96,20 @@ test("refresh proof screenshots", async ({ browser, request }) => {
   await shoot(reporter.page, "me-save-account", "/me");
   await shoot(reporter.page, "map", "/map");
   await shoot(reporter.page, "insights", "/insights");
+  await shoot(reporter.page, "ai-trust", "/ai");
   await shoot(visitor.page, "login", "/login");
-  await shoot(await signedIn(browser, worker.email, worker.password), "console-work", "/console/work");
+  const workerPage = await signedIn(browser, worker.email, worker.password);
+  await shoot(workerPage, "console-work", "/console/work");
+  await shootAfterClick(workerPage, "console-mission-plan", "/console/work", { en: "Plan my run", ar: "خطّط جولتي" }, 5200);
   const supervisorPage = await signedIn(browser, supervisor.email, supervisor.password);
-  for (const section of ["review", "assign", "team"]) {
+  for (const section of ["review", "assign", "team", "hotspots"]) {
     await shoot(supervisorPage, `console-${section}`, `/console/${section}`);
   }
+  // The same facts reuse the first draft, so the Arabic view costs no second call.
+  await shootAfterClick(supervisorPage, "console-hotspot-draft", "/console/hotspots", { en: "Draft prevention messages", ar: "صياغة رسائل وقائية" });
   const adminPage = await signedIn(browser, admin.email, admin.password);
   for (const [name, path] of [["console-overview", "/console"], ["console-accounts", "/console/accounts"], ["console-activity", "/console/activity"], ["console-analytics", "/console/analytics"]]) {
     await shoot(adminPage, name, path);
   }
+  await shootAfterClick(adminPage, "console-ask", "/console/analytics", { en: "Which waste is most common?", ar: "ما أكثر أنواع النفايات شيوعاً؟" }, 5200);
 });
