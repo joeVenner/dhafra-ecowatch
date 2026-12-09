@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Landing page "AI at work": what the AI does at each step, one real answer from the production model on an example photo with its boxes, and live totals.
 
 ### Changed
+- Sample data is now disclosed by a small (i) beside the totals (map, insights, console overview, hotspots, "Ask the data", sample spot pages) instead of a yellow banner or badge. The note opens on hover, keyboard focus or tap and is read by screen readers. Sample AI descriptions keep their "Sample description" title. Proof screenshots no longer show the Next.js development badge.
 - Proof refreshed for the staff AI tools: model card (tasks, oversight, failure modes, dollar budget), README (status on 9 December, "How AI is used"), datasheet and privacy notes, and 38 screenshots in English and Arabic, now including `/ai`, Hotspots, a prevention draft, a mission plan and an "Ask the data" answer.
 
 ## [0.3.0] - 2026-12-09
