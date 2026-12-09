@@ -11,7 +11,7 @@ export function AssignSection() {
   const { data, loadedAt, error, isLoading, token, announcement, handleChanged } = useSupervise();
   return (
     <>
-      <PageHeading title={t("consoleAssign")} status={isLoading ? "loading" : announcement} error={error} />
+      <PageHeading title={t("consoleAssign")} lead={t("consoleAssignLead")} status={isLoading ? "loading" : announcement} error={error} />
       {data && <SpotsToAssign spots={data.spots} team={data.team} token={token} now={loadedAt} onChanged={handleChanged} />}
     </>
   );

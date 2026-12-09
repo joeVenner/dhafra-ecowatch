@@ -12,7 +12,10 @@ export function WorkSection() {
   const { token } = useStaff();
   return (
     <>
-      <h1 className="text-3xl font-extrabold">{t("panelWorkTitle")}</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-3xl font-extrabold">{t("panelWorkTitle")}</h1>
+        <p className="max-w-prose text-base text-ink/75">{t("consoleWorkLead")}</p>
+      </div>
       <MyStats token={token} />
       <MissionPlanner token={token} />
       <Worklist headingLevel={2} />
