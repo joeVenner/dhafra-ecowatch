@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type Ref } from "react";
 import { ROLE_LABEL_KEYS } from "@/components/auth/role-label";
 import { createAccountSchema, generateTemporaryPassword, MIN_PASSWORD_LENGTH } from "@/lib/admin/accounts";
 import { createAccount } from "@/lib/admin/client-api";
@@ -15,7 +15,7 @@ import { fieldClass, primaryButton, secondaryButton } from "../styles";
 type Feedback = { readonly kind: "ok"; readonly email: string; readonly password: string } | { readonly kind: "error"; readonly message: MessageKey } | null;
 
 /** Creates a staff account with a temporary password the admin hands over in person. */
-export function CreateStaffForm({ token, onCreated }: { readonly token: string; readonly onCreated: () => void }) {
+export function CreateStaffForm({ token, onCreated, emailRef }: { readonly token: string; readonly onCreated: () => void; readonly emailRef?: Ref<HTMLInputElement> }) {
   const { t } = useI18n();
   const ids = { email: useId(), password: useId(), role: useId(), nickname: useId() };
   const [email, setEmail] = useState("");
@@ -63,7 +63,7 @@ export function CreateStaffForm({ token, onCreated }: { readonly token: string; 
       <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4 sm:grid-cols-2" noValidate>
         <label htmlFor={ids.email} className="flex flex-col gap-1 font-semibold">
           {t("emailLabel")}
-          <input id={ids.email} type="email" dir="ltr" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} className={fieldClass} />
+          <input ref={emailRef} id={ids.email} type="email" dir="ltr" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} className={fieldClass} />
         </label>
         <label htmlFor={ids.nickname} className="flex flex-col gap-1 font-semibold">
           {t("nicknameLabel")}
@@ -104,10 +104,10 @@ export function CreateStaffForm({ token, onCreated }: { readonly token: string; 
           </select>
         </div>
         {/* Live regions stay in the page (never display:none) so screen readers announce changes. */}
-        <p role="status" className="min-h-5 font-semibold sm:col-span-2">
+        <p role="status" className={feedback?.kind === "ok" ? "rounded-xl bg-leaf/10 p-3 font-semibold ring-1 ring-leaf/40 sm:col-span-2" : "sr-only"}>
           {feedback?.kind === "ok" ? t("accountCreated", { email: isolateLtr(feedback.email), password: isolateLtr(feedback.password) }) : null}
         </p>
-        <p role="alert" className="min-h-5 font-semibold text-danger sm:col-span-2">
+        <p role="alert" className={feedback?.kind === "error" ? "font-semibold text-danger sm:col-span-2" : "sr-only"}>
           {feedback?.kind === "error" ? t(feedback.message) : null}
         </p>
         <button type="submit" aria-disabled={isBusy || !isValid} className={`${primaryButton} sm:col-span-2`}>

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Accounts page reworked: counts per role, disabled and not-yet-signed-in at the top; search by email or name; role and status filters; "Add staff member" folds away until needed; shorter rows with your own account first and disabled accounts last.
 - Hotspots for supervisors and admins (`/console/hotspots`): places with 5 or more spots within about 1.5 km of each other, with reports, open spots, litter that came back after a clean-up, high risk to animals, weekend share and waste mix, plus spots by weekday and the most common waste. Counted in plain code from rounded locations and labelled "so far", not a prediction. On request the AI drafts a sign and a message for visitors in Arabic and English, to copy and edit; nothing is sent.
 - "Plan my run" for workers: the most urgent spots they can take within 30 km, in order (urgent first, then nearest-next), with bags, crew size, kit, fixed safety steps written by people and Google Maps links of up to four stops each (the phone limit). A short AI briefing in Arabic and English is added when the daily AI budget allows; the plan works without it.
 - A daily dollar budget for the newer AI tools (`AI_DAILY_BUDGET_USD`, default $10) with a per-person hourly limit and daily share. Each call reserves its worst-case cost in Postgres before it runs and records its real cost after, so parallel calls cannot overspend. Reporting and clean-up checks keep their own call cap and are never blocked by it.
