@@ -181,3 +181,12 @@ Decisions taken where the spec (`docs/spec.md`) was unclear, impossible, or need
 
 - **What changed:** each console page has a one-line description; Accounts and Assign were made denser (summary card, one-line rows, two-column assign cards); "Up to 64 kg" replaced "About 1%" as the landing headline, and two facts got small pictures of their own numbers.
 - **Why:** Yassir found the Accounts and Assign pages sparse and hard to scan, and the 1% headline weak. The pictures only redraw published figures; no new number is printed.
+
+## 2026-12-09 Roles split and AI-assisted assigning
+
+- **What changed:** only workers (responders) see "My work"; worker admins assign and spread the work, admins monitor and manage. The Assign page shows each worker's load (cleaning now, waiting, cleaned today and this week) and offers an AI suggestion of who should take a spot.
+- **Why:** Yassir: admins should not clean, worker admins distribute tasks, and assigning should be smarter. The API still lets any staff role finish a clean-up, so nothing breaks if an admin has to step in; only the menu changed.
+- **How the suggestion stays safe:** fixed rules order the workers (load = cleaning now x2 + waiting, then fewer cleaned today, then this week) and only the 8 least busy are sent, as W1–W8 with counts. The AI sees no names, emails, ids or places, picks one label with a short reason, and its reason is dropped if it has a link or phone number. Nothing is assigned: "Use this worker" fills the picker and a person saves. Not stored; on the daily AI budget (tool `assign_hint`, no migration).
+- **"Cleaned today"** counts confirmed clean-ups since midnight UAE time (UTC+4, no daylight saving), from the `cleanups` table in the API, so no database change was needed before the field test. It reads up to 1000 rows (the Supabase row limit); beyond that it would undercount. Follow-up after the field test: count it in the `supervise_team` SQL function.
+- **Security review:** test logins now see real workers' emails masked on the Assign page too (as on Accounts), and the suggestion route checks its throttle before any database read.
+- **Impact:** `lib/auth/roles.ts`, `lib/nav/sections.ts`, `lib/supervise/workload.ts`, `lib/supervise/team-load.ts`, `app/api/supervise/assign-suggestion/route.ts`, Assign page components.
