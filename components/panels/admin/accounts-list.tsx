@@ -8,7 +8,7 @@ import { isRole, ROLES, type Role } from "@/lib/auth/roles";
 import { useI18n } from "@/lib/i18n/i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { ReportApiError } from "@/lib/report/client-api";
-import { fieldClass, secondaryButton } from "../styles";
+import { fieldClass, primaryButton, secondaryButton } from "../styles";
 
 type RowFeedback = { readonly kind: "ok" } | { readonly kind: "error"; readonly message: MessageKey } | { readonly kind: "warn_invite_code" };
 
@@ -70,100 +70,126 @@ function AccountRow({
     void apply({ isDisabled: true });
   };
 
+  const statusText = isConfirmingDisable
+    ? t("confirmDisable")
+    : feedback?.kind === "ok"
+      ? t("accountUpdated")
+      : feedback?.kind === "warn_invite_code"
+        ? t("inviteCodeWarning")
+        : null;
+  const errorText = feedback?.kind === "error" ? t(feedback.message) : null;
+  const initial = (account.nickname ?? account.email ?? "?").trim().charAt(0).toUpperCase() || "?";
+
   return (
-    <li className="card flex flex-col gap-3 p-3" aria-labelledby={headingId}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
+    <li className={`card flex flex-col gap-3 p-3 ${account.isDisabled ? "bg-sand-deep/40" : ""}`} aria-labelledby={headingId}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-extrabold ${account.isDisabled ? "bg-line text-muted" : "bg-ink text-sand"}`}>
+          {initial}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 id={headingId} className="font-bold">
             <bdi dir="ltr" className="break-all">
               {account.email ?? "—"}
             </bdi>{" "}
             {isSelf ? t("youMarker") : null}
           </h3>
-          {account.nickname && <p className="text-sm">{account.nickname}</p>}
-          <p className="text-sm">
-            {account.lastSignInAt ? t("lastSignIn", { date: new Date(account.lastSignInAt).toLocaleString(locale) }) : t("neverSignedIn")}
+          <p className="text-sm text-muted">
+            {account.nickname && (
+              <>
+                <bdi>{account.nickname}</bdi> ·{" "}
+              </>
+            )}
+            {account.lastSignInAt
+              ? t("lastSignIn", { date: new Date(account.lastSignInAt).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dubai" }) })
+              : t("neverSignedIn")}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
           <span className="chip bg-ink/[0.08] text-ink">{t(ROLE_LABEL_KEYS[account.role])}</span>
+          {/* Status is written out, never shown by colour alone. */}
           <span className={`chip ${account.isDisabled ? "bg-danger text-white" : "bg-leaf text-white"}`}>
             {account.isDisabled ? t("statusDisabled") : t("statusActive")}
           </span>
         </div>
       </div>
       {!isSelf && (
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
           {/* Label beside, not around, the select: a wrapping label folds every option into its name. */}
-          <div className="flex flex-col gap-1">
-            <label htmlFor={roleSelectId} className="text-sm font-semibold">
-              {t("roleLabel")}
-            </label>
-            <select
-              id={roleSelectId}
-              value={role}
-              onChange={(event) => setDraftRole(isRole(event.target.value) ? event.target.value : null)}
-              className={fieldClass}
-            >
-              {ROLES.map((option) => (
-                <option key={option} value={option}>
-                  {t(ROLE_LABEL_KEYS[option])}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button type="button" aria-disabled={isBusy || role === account.role} onClick={() => role !== account.role && void apply({ role })} className={secondaryButton}>
-            {t("changeRole")}
-          </button>
+          <label htmlFor={roleSelectId} className="text-sm font-semibold">
+            {t("roleLabel")}
+          </label>
+          <select
+            id={roleSelectId}
+            value={role}
+            onChange={(event) => setDraftRole(isRole(event.target.value) ? event.target.value : null)}
+            className={`${fieldClass} w-auto`}
+          >
+            {ROLES.map((option) => (
+              <option key={option} value={option}>
+                {t(ROLE_LABEL_KEYS[option])}
+              </option>
+            ))}
+          </select>
+          {/* Shown only once a different role is picked, so rows stay short. */}
+          {role !== account.role && (
+            <button type="button" aria-disabled={isBusy} onClick={() => void apply({ role })} className={primaryButton}>
+              {t("changeRole")}
+            </button>
+          )}
           <button
             type="button"
             aria-disabled={isBusy}
             onClick={handleDisableClick}
             onBlur={() => setIsConfirmingDisable(false)}
-            className={`${secondaryButton} ${isConfirmingDisable ? "border-danger bg-danger text-white" : ""}`}
+            className={`${secondaryButton} ms-auto ${isConfirmingDisable ? "border-danger bg-danger text-white" : ""}`}
           >
             {account.isDisabled ? t("enableAccount") : isConfirmingDisable ? t("confirmDisable") : t("disableAccount")}
           </button>
         </div>
       )}
-      {/* Live regions stay in the page (never display:none) so screen readers announce changes. */}
-      <p role="status" className="min-h-5 text-sm font-semibold">
-        {isConfirmingDisable
-          ? t("confirmDisable")
-          : feedback?.kind === "ok"
-            ? t("accountUpdated")
-            : feedback?.kind === "warn_invite_code"
-              ? t("inviteCodeWarning")
-              : null}
+      {/* Live regions stay in the page (never display:none) so screen readers announce changes;
+          they take no space while empty. */}
+      <p role="status" className={statusText ? "text-sm font-semibold" : "sr-only"}>
+        {statusText}
       </p>
-      <p role="alert" className="min-h-5 text-sm font-semibold text-danger">
-        {feedback?.kind === "error" ? t(feedback.message) : null}
+      <p role="alert" className={errorText ? "text-sm font-semibold text-danger" : "sr-only"}>
+        {errorText}
       </p>
     </li>
   );
 }
 
-/** Named accounts with role and enable/disable controls. You cannot change your own account. */
+/** Named accounts (already sorted and filtered) with role and enable/disable controls. You cannot change your own account. */
 export function AccountsList({
   accounts,
   selfEmail,
   token,
   onChanged,
+  countText,
+  emptyText,
 }: {
   readonly accounts: readonly AccountEntry[];
   readonly selfEmail: string | null;
   readonly token: string;
   readonly onChanged: () => void;
+  readonly countText: string;
+  readonly emptyText: string;
 }) {
   const { t } = useI18n();
   const self = selfEmail?.toLowerCase() ?? null;
   return (
     <section aria-labelledby="accounts-heading" className="flex flex-col gap-3">
-      <h2 id="accounts-heading" className="text-xl font-bold">
-        {t("accountsTitle")}
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="accounts-heading" className="text-xl font-bold">
+          {t("accountsTitle")}
+        </h2>
+        {/* Announced politely as the search or filter narrows the list. */}
+        <p role="status" className="text-sm text-muted">
+          {countText}
+        </p>
+      </div>
       {accounts.length === 0 ? (
-        <p>{t("accountsEmpty")}</p>
+        <p className="rounded-xl bg-paper p-4 text-sm ring-1 ring-line">{emptyText}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {accounts.map((account) => (
