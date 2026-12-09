@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasLinkOrPhone } from "@/lib/ai/text-guards";
 import type { MissionBriefing } from "@/lib/ai/schemas";
 import { AMOUNTS, ANIMAL_RISKS, PRIORITY_LEVELS, WASTE_TYPES } from "@/lib/rules/types";
 import { MISSION_MAX_STOPS, type MissionPlan } from "@/lib/mission/plan";
@@ -34,8 +35,6 @@ export const BRIEFING_MAX_OUTPUT_TOKENS = 2000;
 
 const bilingualSchema = z.object({ en: z.string(), ar: z.string() });
 
-/** A note is about a stop, never a link or a number to call: those come only from people. */
-const LINK_OR_PHONE = /https?:|www\.|\d{3,}/i;
 
 export const BRIEFING_STATUSES = ["ready", "budget", "user_limit", "unavailable"] as const;
 
@@ -90,7 +89,8 @@ export function toMissionResponse(
 ): MissionResponse {
   const notes = new Map<number, { en: string; ar: string }>();
   for (const note of briefing?.output.stop_notes ?? []) {
-    const isSafeText = !LINK_OR_PHONE.test(note.en) && !LINK_OR_PHONE.test(note.ar);
+    // A note is about a stop, never a link or a number to call: those come only from people.
+    const isSafeText = !hasLinkOrPhone(note.en, note.ar);
     if (isSafeText && note.stop <= plan.stops.length && !notes.has(note.stop)) {
       notes.set(note.stop, { en: note.en, ar: note.ar });
     }
