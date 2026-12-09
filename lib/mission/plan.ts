@@ -1,4 +1,4 @@
-import { BASE_KIT, GENERAL_STEPS, HAZARD_STEPS, KIT_BY_TYPE, type Bilingual } from "@/lib/content/mission-safety";
+import { BASE_KIT, GENERAL_STEPS, HAZARD_STEPS, KIT_BY_TYPE, LARGE_LOAD_KIT, type Bilingual } from "@/lib/content/mission-safety";
 import { distanceMeters, type LatLng } from "@/lib/rules/geo";
 import type { Amount, AnimalRisk, PriorityLevel, WasteType } from "@/lib/rules/types";
 
@@ -18,7 +18,10 @@ export const MAPS_STOPS_PER_LINK = 4;
 export const BAGS_PER_PERSON = 8;
 export const MIN_CREW = 2;
 
-/** Bags per amount: the top of each range the reporter chose from, so the crew never runs short. */
+/**
+ * Bags per amount: the top of the reporter's range for small (1) and medium (2–5); large is
+ * "5+", so 10 is a planning assumption. An estimate, shown as one.
+ */
 export const BAGS_FOR_AMOUNT: Readonly<Record<Amount, number>> = { none: 0, small: 1, medium: 5, large: 10 };
 /** An amount nobody gave is planned as medium. */
 export const BAGS_IF_UNKNOWN = BAGS_FOR_AMOUNT.medium;
@@ -53,17 +56,25 @@ export interface MissionPlan {
   readonly safetySteps: readonly Bilingual[];
   readonly hasHazard: boolean;
   readonly mapsLinks: readonly string[];
-  /** Spots left out because the run is full. */
+  /** Spots within reach left for another run because this one is full. */
   readonly leftOut: number;
+  /** Spots too far from the start for this run. */
+  readonly outOfRange: number;
+  /** False when planned without the worker's position (anchored on the most urgent spot). */
+  readonly hasStart: boolean;
 }
 
 const URGENT: ReadonlySet<PriorityLevel> = new Set(["critical", "high"]);
 
 function bagsFor(spot: MissionSpot): number {
+  // A hazard is left for the specialist team, so the crew does not bag it.
+  if (spot.isHazard) {
+    return 0;
+  }
   return spot.amount === null ? BAGS_IF_UNKNOWN : BAGS_FOR_AMOUNT[spot.amount];
 }
 
-/** Nearest-neighbour from `from` through `spots`; ties keep the higher priority first. */
+/** Nearest-neighbour from `from` through `spots`; on ties the earlier spot wins, and callers pass spots in priority order. */
 function nearestOrder(spots: readonly MissionSpot[], from: LatLng | null): MissionSpot[] {
   const left = [...spots];
   const ordered: MissionSpot[] = [];
@@ -116,7 +127,8 @@ export function mapsLinks(stops: readonly LatLng[], start: LatLng | null): strin
 export function planMission(spots: readonly MissionSpot[], start: LatLng | null): MissionPlan {
   const byPriority = [...spots].sort((a, b) => b.priorityScore - a.priorityScore || a.id.localeCompare(b.id));
   const anchor = start ?? byPriority[0] ?? null;
-  const chosen = byPriority.filter((spot) => anchor === null || distanceMeters(anchor, spot) <= MISSION_RADIUS_M).slice(0, MISSION_MAX_STOPS);
+  const inReach = byPriority.filter((spot) => anchor === null || distanceMeters(anchor, spot) <= MISSION_RADIUS_M);
+  const chosen = inReach.slice(0, MISSION_MAX_STOPS);
   const urgent = nearestOrder(
     chosen.filter((spot) => URGENT.has(spot.priorityLevel)),
     start,
@@ -138,8 +150,9 @@ export function planMission(spots: readonly MissionSpot[], start: LatLng | null)
   const types = new Set(route.flatMap((spot) => spot.wasteTypes));
   const hasHazard = route.some((spot) => spot.isHazard || spot.wasteTypes.includes("hazardous"));
   const kit = [
-    { en: `${bags} strong rubbish bags`, ar: `أكياس نفايات متينة: ${bags}` },
+    { en: `Strong rubbish bags: about ${bags}`, ar: `أكياس نفايات متينة: نحو ${bags}` },
     ...BASE_KIT,
+    ...(route.some((spot) => spot.amount === "large") ? [LARGE_LOAD_KIT] : []),
     ...[...types].sort().flatMap((type) => (KIT_BY_TYPE[type] ? [KIT_BY_TYPE[type]] : [])),
   ];
 
@@ -153,6 +166,8 @@ export function planMission(spots: readonly MissionSpot[], start: LatLng | null)
     safetySteps: hasHazard ? [...HAZARD_STEPS, ...GENERAL_STEPS] : GENERAL_STEPS,
     hasHazard,
     mapsLinks: mapsLinks(route, start),
-    leftOut: Math.max(0, spots.length - chosen.length),
+    leftOut: inReach.length - chosen.length,
+    outOfRange: spots.length - inReach.length,
+    hasStart: start !== null,
   };
 }

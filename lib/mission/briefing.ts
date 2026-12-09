@@ -66,6 +66,8 @@ export const missionResponseSchema = z.object({
   hasHazard: z.boolean(),
   mapsLinks: z.array(z.string().startsWith("https://www.google.com/maps/dir/?")),
   leftOut: z.number().int().nonnegative(),
+  outOfRange: z.number().int().nonnegative(),
+  hasStart: z.boolean(),
   briefing: z.object({ summary: bilingualSchema, model: z.string() }).nullable(),
   briefingStatus: z.enum(BRIEFING_STATUSES),
 });
@@ -76,15 +78,20 @@ export type BriefingStatus = (typeof BRIEFING_STATUSES)[number];
  * Joins the plan and the AI's briefing. Notes for stops that do not exist are dropped, and
  * only the first note per stop is kept: the AI cannot add or move stops.
  */
+export interface BriefingInput {
+  readonly output: MissionBriefing;
+  readonly model: string;
+}
+
 export function toMissionResponse(
   plan: MissionPlan,
-  briefing: { readonly output: MissionBriefing; readonly model: string } | null,
+  briefing: BriefingInput | null,
   briefingStatus: BriefingStatus,
 ): MissionResponse {
   const notes = new Map<number, { en: string; ar: string }>();
   for (const note of briefing?.output.stop_notes ?? []) {
     const isSafeText = !LINK_OR_PHONE.test(note.en) && !LINK_OR_PHONE.test(note.ar);
-    if (isSafeText && note.stop >= 1 && note.stop <= plan.stops.length && !notes.has(note.stop)) {
+    if (isSafeText && note.stop <= plan.stops.length && !notes.has(note.stop)) {
       notes.set(note.stop, { en: note.en, ar: note.ar });
     }
   }
@@ -111,6 +118,8 @@ export function toMissionResponse(
     hasHazard: plan.hasHazard,
     mapsLinks: [...plan.mapsLinks],
     leftOut: plan.leftOut,
+    outOfRange: plan.outOfRange,
+    hasStart: plan.hasStart,
     briefing: briefing ? { summary: { en: briefing.output.summary_en, ar: briefing.output.summary_ar }, model: briefing.model } : null,
     briefingStatus,
   };

@@ -47,9 +47,11 @@ describe("planMission", () => {
   it("keeps a run within reach of its start, even when urgent spots are far away", () => {
     const plan = planMission([spot("far", { lat: 23.5, priorityLevel: "critical", priorityScore: 99 }), spot("near", { lat: 23.01 })], START);
     expect(plan.stops.map((stop) => stop.spot.id)).toEqual(["near"]);
-    expect(plan.leftOut).toBe(1);
+    expect(plan.leftOut).toBe(0);
+    expect(plan.outOfRange).toBe(1);
     const anchored = planMission([spot("far", { lat: 23.5, priorityLevel: "critical", priorityScore: 99 }), spot("near", { lat: 23.01 })], null);
     expect(anchored.stops.map((stop) => stop.spot.id)).toEqual(["far"]);
+    expect(anchored.hasStart).toBe(false);
   });
 
   it("estimates bags from the top of each amount range and never fewer than two people", () => {
@@ -71,6 +73,8 @@ describe("planMission", () => {
     expect(calm.safetySteps).not.toContain(HAZARD_STEPS[0]);
     const risky = planMission([spot("a", { isHazard: true })], START);
     expect(risky.hasHazard).toBe(true);
+    expect(risky.bags).toBe(0);
+    expect(calm.safetySteps.some((step) => step.en.includes("999"))).toBe(true);
     expect(risky.safetySteps.slice(0, HAZARD_STEPS.length)).toEqual(HAZARD_STEPS);
   });
 
