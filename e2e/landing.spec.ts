@@ -122,6 +122,8 @@ test("the looping art can be paused, and stays still for people who ask for less
   await expect(stillPage.locator(".caravan-row")).toBeAttached();
   const animations = await stillPage.locator(".caravan-row").evaluate((row) => row.getAnimations({ subtree: true }).length);
   expect(animations).toBe(0);
+  const aiAnimations = await stillPage.locator(".ai-scan").evaluate((photo) => photo.getAnimations({ subtree: true }).length);
+  expect(aiAnimations).toBe(0);
   await expect(stillPage.getByRole("button", { name: "إيقاف الحركة" })).toBeHidden();
   await still.close();
 });
