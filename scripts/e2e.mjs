@@ -5,6 +5,7 @@
  * so every run starts from the same state. Usage: npm run test:e2e [-- playwright args]
  */
 import { execFileSync, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 
 function localSupabaseEnv() {
   let output;
@@ -54,6 +55,10 @@ const childEnv = {
   E2E_RESPONDER_CODE: "e2e-responder-code-0001",
   AI_API_KEY: "",
   VERCEL_OIDC_TOKEN: "",
+  // Test logins for the sign-in page; e2e/demo-logins.spec.ts creates the accounts. Fresh passwords each run.
+  DEMO_LOGINS: JSON.stringify(
+    ["responder", "supervisor", "admin"].map((role) => ({ role, email: `e2e-demo-${role}@example.test`, password: randomBytes(12).toString("base64url") })),
+  ),
 };
 if (childEnv.NEXT_PUBLIC_SUPABASE_URL !== local.API_URL || childEnv.DEMO_MODE !== "true") {
   console.error("E2E environment is not pointing at the local stack in demo mode; aborting.");
