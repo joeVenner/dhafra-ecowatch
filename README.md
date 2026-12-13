@@ -31,6 +31,7 @@ Build phase: 1 to 19 December 2026. Status on 9 December.
 | AI tools for staff, on a daily dollar budget: crew mission planner with AI briefing, hotspots with AI prevention drafts, "Ask the data" | 15–18 Dec | Done early (9 Dec), live |
 | End-to-end tests of the whole loop | 11 Dec | Done (38 scenarios, local database, demo AI) |
 | **Check-in 2:** roadmap, live link, short video | 10 Dec | Done (submitted 9 Dec) |
+| Dry run on the live app with the real AI (one person, all roles): full loop verified | 13 Dec | Done (`docs/field-tests.md`) |
 | **Field test #1** with 2+ real people, at least one verified clean-up | 14 Dec | Planned (near home, not in Al Dhafra; plan in `docs/field-tests.md`) |
 | **Milestone 3:** core tested with real people | 15 Dec | Planned |
 | Liwa remote reports via the public link | 11–19 Dec | Planned |
