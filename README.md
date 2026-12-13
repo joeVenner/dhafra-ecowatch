@@ -30,8 +30,8 @@ Build phase: 1 to 19 December 2026. Status on 9 December.
 | AI trust page (`/ai`): live accuracy figures from real reports only | 9 Dec | Done, live |
 | AI tools for staff, on a daily dollar budget: crew mission planner with AI briefing, hotspots with AI prevention drafts, "Ask the data" | 15–18 Dec | Done early (9 Dec), live |
 | End-to-end tests of the whole loop | 11 Dec | Done (38 scenarios, local database, demo AI) |
-| **Check-in 2:** roadmap, live link, short video | 10 Dec | In progress |
-| **Field test #1** with 2+ real people, at least one verified clean-up | 12–13 Dec | Planned (near home, not in Al Dhafra) |
+| **Check-in 2:** roadmap, live link, short video | 10 Dec | Done (submitted 9 Dec) |
+| **Field test #1** with 2+ real people, at least one verified clean-up | 14 Dec | Planned (near home, not in Al Dhafra; plan in `docs/field-tests.md`) |
 | **Milestone 3:** core tested with real people | 15 Dec | Planned |
 | Liwa remote reports via the public link | 11–19 Dec | Planned |
 | Offline AI evaluation on real photos | 15–18 Dec | Harness done; labelled set to build (no results yet) |
@@ -60,7 +60,7 @@ Details and known failure modes: `docs/model-card.md`.
 
 **Roles.** Anyone can report without an account. Reporters may create an optional account to keep their points on another phone. Staff sign in: a **worker** cleans spots, a **worker admin** assigns and spreads the work (seeing who is free or busy) and reviews clean-ups, an **admin** monitors everything and manages staff accounts; only workers clean. Each role has its own panel; every action is checked on the server and audited.
 
-The AI tools for staff were brought forward and finished on 9 December, so the field test (12–13 December) uses the build that will be submitted. The app is frozen for the field test on 11 December evening; after that only fixes for problems found in testing.
+The AI tools for staff were brought forward and finished on 9 December, so the field test (14 December) uses the build that will be submitted. The app is frozen for the field test on 11 December evening; after that only fixes for problems found in testing.
 
 Not in the MVP: WhatsApp reporting, phone-call or in-app voice assistant, offline queue, QR codes, badges. These are on the roadmap: `docs/roadmap.md`.
 
