@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Field test log: 13 December dry run on the live app with the real AI, from report to a verified clean-up, including the after-photo check catching a bag left behind.
 - Field test plan (`docs/field-tests.md`): three roles (camper, crew, dispatcher) and four scenarios, from report to verified clean-up and the data afterwards.
 - Roadmap (`docs/roadmap.md`): ten next steps after the hackathon, from a call-to-report voice agent and WhatsApp reporting to predictive hotspots, herder alerts and open data for partners.
 - Smarter Assign page for worker admins: "Team right now" shows every worker as free, with spots waiting or cleaning now, with how many they cleaned today (since midnight UAE time) and this week and a load bar; the worker picker lists the least busy first and says what each is doing. "Suggest a worker" asks the AI which worker should take a spot, with a one-line reason in Arabic and English; it only sees counts and labels W1–W8 (no names, emails, ids or places), "Use this worker" only fills the picker and a person still presses Save. On the daily AI budget.

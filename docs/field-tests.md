@@ -28,6 +28,57 @@ away problems: they are the point.
 
 ---
 
+## Session 0: 13 December, solo dry run by the developer (near home, not in Al Dhafra)
+
+**Not the Milestone 3 test:** one person (Yassir) played all three roles on one phone, to check
+the live app end to end with the real AI the evening before the session with two testers.
+Numbers below are from the live database (reports, AI analyses, clean-ups, audit trail) for
+13 December 21:00 to 21:35 UAE time.
+
+**Found first:** the live app had been running in demo mode (fixed sample AI answers), and once
+demo mode was turned off the OpenAI key turned out to have expired, so every report showed "The
+AI is busy right now". Fixed the same evening: `DEMO_MODE=false`, new key, redeployed. Every AI
+answer below is from the real models.
+
+### What happened, step by step (UAE time)
+
+| Time | Role | Step | Result |
+|---|---|---|---|
+| 21:18 | Camper | First photo | AI analysis in 4.9 s; not confirmed (photo taken again) |
+| 21:19 | Camper | Second photo, voice note, confirm | AI in 3.7 s: plastic bag and other waste, small amount, high risk to animals. Voice note transcribed (2.0 s) and translated (2.2 s). Label confirmed unchanged |
+| 21:19 | System | Duplicate check | Report joined the open spot already at that place (from an earlier test on 8 December): now 3 reports |
+| 21:28 | Dispatcher | Assign page, "Suggest a worker", "Use this worker", Save | Spot assigned to the worker test account |
+| 21:28 | Crew | Claim | Spot claimed |
+| 21:30 | Crew | After photo with one bag **left on purpose** | AI: **partly cleaned**, medium confidence, box drawn on the bag still visible ("some waste is still visible in the after image at the upper right") |
+| 21:30 | Dispatcher | Decision | Agreed with the AI; spot went back to open |
+| 21:31 | Crew | Claimed again, cleaned the rest, new after photo | AI: **cleaned**, high confidence ("none of the waste seen before is visible") |
+| 21:31 | Dispatcher | Decision | Confirmed: spot cleaned |
+
+### Results
+
+| Measure | Result |
+|---|---|
+| Reports filed / confirmed | 2 / 1 |
+| AI labels accepted unchanged | 1 / 1 |
+| Photo analysis time | 3.7 s and 4.9 s |
+| Upload to confirmed report (incl. voice note) | 43 s |
+| Full loop: report, assign, claim, clean, after photo, verified | Yes, in 12 minutes |
+| After-photo check caught the bag left behind | Yes (partly cleaned, then cleaned) |
+| Clean-ups verified | 1 (after one partial) |
+| Bags / kg entered | 2 bags, 1 kg (entered on both after photos) |
+| Errors | "AI is busy" on every report until the expired key was replaced |
+
+### Problems found
+
+| # | What happened | Severity | Fix | Status |
+|---|---|---|---|---|
+| 1 | Live app was still in demo mode, so no real AI ran in production before today | High | `DEMO_MODE=false` in Vercel, redeployed | Fixed 13 Dec |
+| 2 | Expired OpenAI key: every report failed with "The AI is busy right now", which hides the real cause from staff | High | New key, redeployed; check the key before each session | Fixed 13 Dec |
+| 3 | A new report at a place tested before joins that old spot, so test numbers mix with earlier tests | Medium | Run the 14 Dec session at a new litter spot | Planned |
+| 4 | Bags and kg were entered on both the partial and the final after photo; totals may count the same clean-up twice | Low | Check how totals add up partial clean-ups before the final submission | Open |
+
+---
+
 ## Session 1 plan: 14 December, near home (not in Al Dhafra)
 
 Status: **planned, not yet run.** Results below are filled in only from the session itself and
